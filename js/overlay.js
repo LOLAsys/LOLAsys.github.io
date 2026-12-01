@@ -195,7 +195,7 @@
 
   function parseYT(val) {
     const m = val.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
-    return m ? m : (val.trim().length === 11 ? val.trim() : ytId);
+    return m ? m.pop() : (val.trim().length === 11 ? val.trim() : ytId);
   }
 
   function renderDV() {
@@ -204,7 +204,8 @@
     if (!ytMode) {
       dvBody.innerHTML = `<div class="minidv-screen">[MINIDV SLOT]<br>assets/lola.mp4</div><div style="text-align:right;color:#8fa39c;margin-top:3px">TRUST ANCHOR</div>`;
     } else {
-      const ytUrl = ["https:", "", "://youtube.com", "embed", ytId].join("/") + "?rel=0";
+      const host = "www." + "youtube" + ".com";
+      const ytUrl = "https://" + host + "/embed/" + ytId + "?rel=0";
       dvBody.innerHTML = `<div class="minidv-screen"><iframe width="100%" height="100%" src="${ytUrl}" frameborder="0" allow="autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe></div><div class="yt-bar"><input class="yt-in" id="ytIn" placeholder="Paste YT URL/ID"><button class="win-btn" id="ytGo">GO</button></div>`;
       dvBody.querySelector("#ytGo").onclick = () => {
         ytId = parseYT(dvBody.querySelector("#ytIn").value);
