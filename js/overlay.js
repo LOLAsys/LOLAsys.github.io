@@ -191,7 +191,8 @@
   dvWin.innerHTML = `<div class="win-bar" id="dvBar"><span style="color:#ff3b30">● LOLA_DV</span><button class="win-btn" id="ytTab">▶ YT</button></div><div class="minidv-body" id="dvBody"></div>`;
 
   const dvBody = dvWin.querySelector("#dvBody"), ytTab = dvWin.querySelector("#ytTab");
-  let ytMode = false, ytId = localStorage.getItem("lolasys_yt") || "jfKfPfyJRdk";
+  let ytMode = localStorage.getItem("lolasys_yt_mode") === "1";
+  let ytId = localStorage.getItem("lolasys_yt") || "jfKfPfyJRdk";
 
   function parseYT(val) {
     const m = val.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
@@ -205,7 +206,7 @@
       dvBody.innerHTML = `<div class="minidv-screen">[MINIDV SLOT]<br>assets/lola.mp4</div><div style="text-align:right;color:#8fa39c;margin-top:3px">TRUST ANCHOR</div>`;
     } else {
       const host = "www." + "youtube" + ".com";
-      const ytUrl = "https://" + host + "/embed/" + ytId + "?rel=0";
+      const ytUrl = "https://" + host + "/embed/" + ytId + "?autoplay=1&rel=0";
       dvBody.innerHTML = `<div class="minidv-screen"><iframe width="100%" height="100%" src="${ytUrl}" frameborder="0" allow="autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe></div><div class="yt-bar"><input class="yt-in" id="ytIn" placeholder="Paste YT URL/ID"><button class="win-btn" id="ytGo">GO</button></div>`;
       dvBody.querySelector("#ytGo").onclick = () => {
         ytId = parseYT(dvBody.querySelector("#ytIn").value);
@@ -215,7 +216,11 @@
     }
   }
 
-  ytTab.onclick = () => { ytMode = !ytMode; renderDV(); };
+  ytTab.onclick = () => {
+    ytMode = !ytMode;
+    localStorage.setItem("lolasys_yt_mode", ytMode ? "1" : "0");
+    renderDV();
+  };
   renderDV();
 
   root.appendChild(dvWin);
@@ -223,4 +228,44 @@
   document.body.appendChild(root);
 
   makeDrag(dvWin, dvWin.querySelector("#dvBar"), "lolasys_pos_dv", { x: Math.max(14, window.innerWidth - 238), y: Math.max(80, window.innerHeight - 170) });
+
+  // Seamless SPA page swap so YouTube audio/video & Meadow never interrupt when changing tabs
+  document.addEventListener("click", async (e) => {
+    const link = e.target.closest("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href");
+    if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:")) return;
+
+    const curMain = document.querySelector("main.page-wrap");
+    if (!curMain) return;
+    e.preventDefault();
+
+    try {
+      const res = await fetch(href);
+      if (!res.ok) { window.location.href = href; return; }
+      const html = await res.text();
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const nextMain = doc.querySelector("main.page-wrap");
+      if (!nextMain) { window.location.href = href; return; }
+
+      curMain.replaceWith(nextMain);
+      document.title = doc.title;
+      history.pushState(null, "", href);
+
+      // Update active nav highlight
+      document.querySelectorAll(".nav__link").forEach(a => {
+        a.classList.toggle("is-active", a.getAttribute("href") === href);
+      });
+
+      // Re-run any inline page scripts (e.g., videos.html tape deck)
+      doc.querySelectorAll("script:not([src])").forEach(sc => {
+        const s = document.createElement("script");
+        s.textContent = sc.textContent;
+        document.body.appendChild(s);
+      });
+      window.scrollTo(0, 0);
+    } catch {
+      window.location.href = href;
+    }
+  });
 })();
