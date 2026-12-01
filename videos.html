@@ -3,98 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LOLAsys // Dame Time &amp; Footage Vault</title>
+  <title>LOLAsys // Dame Time &amp; Video Archive</title>
   <link rel="stylesheet" href="css/style.css" />
-  <style>
-    /* CRT / MiniDV Deck Monitor Styling */
-    .vault-monitor {
-      background: #060908;
-      border: 3px solid var(--vine);
-      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.9);
-      padding: 14px;
-      margin-top: 12px;
-      position: relative;
-    }
-    .monitor-hud {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.78rem;
-      color: var(--vine-bright);
-      margin-bottom: 8px;
-      border-bottom: 1px dashed var(--border);
-      padding-bottom: 6px;
-    }
-    .monitor-screen {
-      position: relative;
-      width: 100%;
-      height: 320px;
-      background: #030504;
-      border: 2px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-    @media (max-width: 600px) { .monitor-screen { height: 220px; } }
-    .monitor-screen video,
-    .monitor-screen img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #000;
-    }
-    .standby-msg {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.85rem;
-      padding: 20px;
-    }
-    .deck-controls {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .deck-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-
-    /* Interactive Tape Cards */
-    .tape-card {
-      background: var(--surface-alt);
-      border: 2px solid var(--border);
-      padding: 12px;
-      cursor: pointer;
-      transition: transform 0.12s steps(2), border-color 0.12s;
-      text-align: left;
-    }
-    .tape-card:hover {
-      border-color: var(--vine-bright);
-      transform: translateY(-2px);
-    }
-    .tape-card.is-loaded {
-      border-color: var(--gold);
-      box-shadow: 3px 3px 0 #000;
-    }
-    .tape-card__label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.75rem;
-      color: var(--gold);
-      margin-bottom: 4px;
-    }
-    .tape-card__title {
-      font-weight: bold;
-      font-size: 0.9rem;
-      color: var(--text);
-    }
-    .tape-card__file {
-      font-size: 0.74rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-  </style>
 </head>
 <body>
 
@@ -111,131 +21,32 @@
   <main class="page-wrap">
     <section class="panel">
       <span class="eyebrow" style="background:var(--accent); border-color:#ff8fa3;">DAME TIME × LOLA × ARCHIVE</span>
-      <h2>MiniDV Deck &amp; Footage Vault</h2>
-      <p style="color:var(--muted); font-size:0.88rem; margin-top:4px;">Select any tape below to load it into the monitor. Tune the FM dial on the bottom-left for soundtrack.</p>
+      <h2>Dame Time &amp; Footage Vault</h2>
+      <p style="color:var(--muted); font-size:0.88rem; margin-top:4px;">Rip City tribute, Lola's MiniDV tape transfer, and personal footage shot over the years.</p>
 
-      <!-- Main Interactive CRT / MiniDV Monitor -->
-      <div class="vault-monitor">
-        <div class="monitor-hud">
-          <span id="deckStatus" style="color:#ff3b30; font-weight:bold;">● TAPE 01 LOADED</span>
-          <span id="deckTitle">LOLA // MINIDV MASTER TRANSFER</span>
-          <span id="deckTime">SP 00:00:00</span>
+      <div class="hero-combo">
+        <div class="media-card">
+          <strong style="color:var(--gold);">DAME TIME // 0.9s</strong>
+          <div class="media-slot">[DAME IMAGE SLOT]<br>Drop <code>assets/dame.jpg</code> here later</div>
         </div>
-
-        <div class="monitor-screen" id="monitorScreen">
-          <!-- Media element injected dynamically by JS -->
-        </div>
-
-        <div class="deck-controls">
-          <div class="deck-btns">
-            <button class="btn" onclick="stepTape(-1)">◀ PREV TAPE</button>
-            <button class="btn" onclick="controlMedia('play')">▶ PLAY</button>
-            <button class="btn" onclick="controlMedia('pause')">⏸ PAUSE</button>
-            <button class="btn" onclick="stepTape(1)">NEXT TAPE ▶</button>
-          </div>
-          <span id="deckFileHint" style="font-size:0.76rem; color:var(--muted);">File: assets/lola.mp4</span>
+        <div class="media-card">
+          <strong style="color:var(--vine-bright);">LOLA // MINIDV MASTER</strong>
+          <div class="media-slot">[LOLA VIDEO SLOT]<br>Drop <code>assets/lola.mp4</code> here later</div>
         </div>
       </div>
 
-      <!-- Featured Tapes: Lola & Dame Time -->
-      <h3 style="margin-top:24px; color:var(--gold);">Featured Reels</h3>
-      <div class="hero-combo" id="featuredGrid"></div>
-
-      <!-- Shot Over The Years Backup Archive -->
-      <h3 style="margin-top:24px; color:var(--vine-bright);">Shot Over The Years (Backup Roll)</h3>
-      <div class="archive-grid" id="archiveGrid"></div>
+      <h3 style="margin-top:24px; color:var(--gold);">Shot Over The Years (Backup Roll)</h3>
+      <div class="archive-grid">
+        <div class="archive-item">[CLIP / PHOTO 01]<br>assets/shot1.mp4 or .jpg</div>
+        <div class="archive-item">[CLIP / PHOTO 02]<br>assets/shot2.mp4 or .jpg</div>
+        <div class="archive-item">[CLIP / PHOTO 03]<br>assets/shot3.mp4 or .jpg</div>
+        <div class="archive-item">[CLIP / PHOTO 04]<br>assets/shot4.mp4 or .jpg</div>
+        <div class="archive-item">[CLIP / PHOTO 05]<br>assets/shot5.mp4 or .jpg</div>
+        <div class="archive-item">[CLIP / PHOTO 06]<br>assets/shot6.mp4 or .jpg</div>
+      </div>
     </section>
   </main>
 
   <script src="js/overlay.js"></script>
-  <script>
-    // Master Tape Catalog — Update filenames/titles anytime as you add media to assets/
-    const tapes = [
-      { id: "TAPE 01", group: "featured", title: "LOLA // MINIDV MASTER", type: "video", src: "assets/lola.mp4", note: "Original MiniDV transfer • Trust Anchor" },
-      { id: "TAPE 02", group: "featured", title: "DAME TIME // 0.9s TRIBUTE", type: "image", src: "assets/dame.jpg", note: "Rip City clutch archive" },
-      { id: "REEL 01", group: "archive", title: "Archive Shot 01", type: "video", src: "assets/shot1.mp4", note: "MiniDV / Camcorder clip" },
-      { id: "REEL 02", group: "archive", title: "Archive Shot 02", type: "video", src: "assets/shot2.mp4", note: "MiniDV / Camcorder clip" },
-      { id: "REEL 03", group: "archive", title: "Archive Shot 03", type: "image", src: "assets/shot3.jpg", note: "35mm / Digital still" },
-      { id: "REEL 04", group: "archive", title: "Archive Shot 04", type: "image", src: "assets/shot4.jpg", note: "35mm / Digital still" },
-      { id: "REEL 05", group: "archive", title: "Archive Shot 05", type: "video", src: "assets/shot5.mp4", note: "Throwback footage" },
-      { id: "REEL 06", group: "archive", title: "Archive Shot 06", type: "image", src: "assets/shot6.jpg", note: "Throwback still" }
-    ];
-
-    let activeIdx = 0;
-
-    function renderCards() {
-      const featEl = document.getElementById("featuredGrid");
-      const archEl = document.getElementById("archiveGrid");
-      featEl.innerHTML = "";
-      archEl.innerHTML = "";
-
-      tapes.forEach((t, idx) => {
-        const card = document.createElement("div");
-        card.className = "tape-card" + (idx === activeIdx ? " is-loaded" : "");
-        card.innerHTML = `
-          <div class="tape-card__label"><span>${t.id}</span><span>${t.type.toUpperCase()}</span></div>
-          <div class="tape-card__title">${t.title}</div>
-          <div class="tape-card__file">${t.note} (${t.src})</div>
-        `;
-        card.onclick = () => loadTape(idx);
-        (t.group === "featured" ? featEl : archEl).appendChild(card);
-      });
-    }
-
-    function loadTape(idx) {
-      activeIdx = (idx + tapes.length) % tapes.length;
-      const tape = tapes[activeIdx];
-      const screen = document.getElementById("monitorScreen");
-
-      document.getElementById("deckStatus").textContent = `● ${tape.id} LOADED`;
-      document.getElementById("deckTitle").textContent = tape.title;
-      document.getElementById("deckFileHint").textContent = `File: ${tape.src}`;
-      document.getElementById("deckTime").textContent = "SP 00:00:00";
-
-      screen.innerHTML = "";
-      if (tape.type === "video") {
-        const vid = document.createElement("video");
-        vid.id = "activeMedia";
-        vid.src = tape.src;
-        vid.controls = true;
-        vid.autoplay = true;
-        vid.loop = true;
-        vid.playsInline = true;
-        vid.ontimeupdate = () => {
-          const s = Math.floor(vid.currentTime);
-          const mins = String(Math.floor(s / 60)).padStart(2, "0");
-          const secs = String(s % 60).padStart(2, "0");
-          document.getElementById("deckTime").textContent = `SP 00:${mins}:${secs}`;
-        };
-        vid.onerror = () => {
-          screen.innerHTML = `<div class="standby-msg">[NO SIGNAL — STANDBY]<br>Drop <code>${tape.src}</code> into your repo to play this tape.</div>`;
-        };
-        screen.appendChild(vid);
-      } else {
-        const img = document.createElement("img");
-        img.src = tape.src;
-        img.alt = tape.title;
-        img.onerror = () => {
-          screen.innerHTML = `<div class="standby-msg">[NO SIGNAL — STANDBY]<br>Drop <code>${tape.src}</code> into your repo to view this frame.</div>`;
-        };
-        screen.appendChild(img);
-      }
-
-      renderCards();
-    }
-
-    function stepTape(dir) {
-      loadTape(activeIdx + dir);
-    }
-
-    function controlMedia(action) {
-      const vid = document.getElementById("activeMedia");
-      if (!vid) return;
-      if (action === "play") vid.play();
-      if (action === "pause") vid.pause();
-    }
-
-    loadTape(0);
-  </script>
 </body>
 </html>
