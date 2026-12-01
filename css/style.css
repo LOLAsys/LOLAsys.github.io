@@ -1,0 +1,264 @@
+:root {
+  --bg: #0a0e0d;
+  --surface: #111816;
+  --surface-alt: #17211e;
+  --border: #263832;
+  --vine: #2d6a4f;
+  --vine-bright: #52b788;
+  --accent: #e63946;
+  --gold: #f4a261;
+  --text: #f1faee;
+  --muted: #8fa39c;
+  --gb-darkest: #0f380f;
+  --gb-dark: #306230;
+  --gb-light: #8bac0f;
+  --gb-lightest: #9bbc0f;
+  --font-mono: 'Courier New', Courier, monospace;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* Sticky Top Navigation */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  background: rgba(17, 24, 22, 0.96);
+  border-bottom: 3px solid var(--vine);
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: bold; text-decoration: none; color: var(--text); }
+.brand__tag {
+  background: var(--accent);
+  color: #fff;
+  padding: 2px 8px;
+  border: 2px solid #ff8fa3;
+  box-shadow: 2px 2px 0 #000;
+}
+.nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.nav__link {
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.82rem;
+  padding: 5px 10px;
+  background: var(--surface-alt);
+  border: 2px solid var(--border);
+}
+.nav__link:hover, .nav__link.is-active {
+  border-color: var(--vine-bright);
+  color: var(--gold);
+}
+
+/* Layout Container & Panels */
+.page-wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 36px 16px 130px;
+  position: relative;
+  z-index: 10;
+}
+.panel {
+  background: var(--surface);
+  border: 3px solid var(--vine);
+  box-shadow: 6px 6px 0 #050807;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.eyebrow {
+  display: inline-block;
+  background: var(--vine);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: bold;
+  padding: 2px 8px;
+  margin-bottom: 12px;
+  border: 1px solid var(--vine-bright);
+}
+.btn {
+  display: inline-block;
+  background: var(--vine);
+  color: #fff;
+  border: 2px solid var(--vine-bright);
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  font-weight: bold;
+  font-size: 0.84rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover { background: var(--vine-bright); color: #080b0a; }
+.btn--accent { background: var(--accent); border-color: #ff8fa3; }
+
+/* Landing Page Directory Grid */
+.dir-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.dir-card {
+  background: var(--surface-alt);
+  border: 2px solid var(--border);
+  padding: 18px;
+  text-decoration: none;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.12s steps(2), border-color 0.12s;
+}
+.dir-card:hover {
+  border-color: var(--vine-bright);
+  transform: translateY(-3px);
+}
+.dir-card h3 { color: var(--gold); margin-bottom: 6px; font-size: 1.05rem; }
+.dir-card p { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
+
+/* Resume Page Styling */
+.resume { font-family: var(--font-sans); }
+.role {
+  background: var(--surface-alt);
+  border: 2px solid var(--border);
+  border-left: 5px solid var(--vine-bright);
+  padding: 18px;
+  margin-top: 14px;
+}
+.role__top {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.role__top h3 { color: var(--gold); font-size: 1.05rem; }
+.role__top span { font-family: var(--font-mono); font-size: 0.82rem; color: var(--vine-bright); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tag-chip {
+  background: var(--bg);
+  border: 1px solid var(--vine);
+  color: #b7e4c7;
+  padding: 2px 9px;
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
+}
+
+/* Game Boy JRPG Shell (game.html) */
+.gb-shell {
+  max-width: 480px;
+  margin: 0 auto;
+  background: #c4c0b8;
+  border: 4px solid #7d7970;
+  border-radius: 12px 12px 42px 12px;
+  padding: 18px;
+  box-shadow: 8px 8px 0 #050807;
+  color: var(--gb-darkest);
+}
+.gb-bezel {
+  background: #545863;
+  padding: 16px 20px;
+  border-radius: 8px 8px 28px 8px;
+  border: 3px solid #2e3138;
+}
+.gb-bezel__label {
+  color: #d1d5db;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+canvas#gb-screen {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--gb-lightest);
+  border: 3px solid var(--gb-darkest);
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+.gb-dialogue {
+  margin-top: 10px;
+  background: var(--gb-lightest);
+  border: 3px solid var(--gb-darkest);
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  font-weight: bold;
+  color: var(--gb-darkest);
+  min-height: 70px;
+  line-height: 1.45;
+}
+.gb-pad {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding: 0 12px;
+}
+.dpad { display: grid; grid-template-columns: repeat(3, 32px); gap: 2px; }
+.dpad button, .ab-btns button {
+  background: #22252a;
+  color: #fff;
+  border: 2px solid #000;
+  font-family: var(--font-mono);
+  font-weight: bold;
+  cursor: pointer;
+  height: 32px;
+}
+.ab-btns { display: flex; gap: 10px; }
+.ab-btns button { background: #8f1d3b; border-radius: 50%; width: 38px; height: 38px; }
+
+/* Video & Archive Grid (videos.html) */
+.hero-combo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 12px;
+}
+@media (max-width: 680px) { .hero-combo { grid-template-columns: 1fr; } }
+.media-card {
+  background: var(--surface-alt);
+  border: 2px solid var(--border);
+  padding: 14px;
+}
+.media-slot {
+  height: 230px;
+  background: #070a09;
+  border: 2px dashed var(--vine);
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.82rem;
+  padding: 12px;
+}
+.archive-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.archive-item {
+  height: 165px;
+  background: var(--surface-alt);
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.78rem;
+  padding: 10px;
+}

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LOLAsys // JRPG Dog Walker</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <a href="index.html" class="brand"><span class="brand__tag">LOLASYS</span><span>LotsOfLoveAlwaysys</span></a>
+    <nav class="nav">
+      <a href="index.html" class="nav__link">Home</a>
+      <a href="resume.html" class="nav__link">Resume</a>
+      <a href="game.html" class="nav__link is-active">Dog Walker</a>
+      <a href="videos.html" class="nav__link">Videos</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+    <section class="panel">
+      <span class="eyebrow">INTERACTIVE DEMO // GAME BOY JRPG ENGINE</span>
+      <div class="gb-shell">
+        <div class="gb-bezel">
+          <div class="gb-bezel__label">
+            <span>● BATTERY</span>
+            <span>DOT MATRIX WALK</span>
+          </div>
+          <canvas id="gb-screen" width="288" height="224"></canvas>
+          <div class="gb-dialogue" id="gbText">
+            LOLA &amp; PACK WALK!<br>Use WASD/Arrows, Click, or D-Pad. Press B to swap lead dog!
+          </div>
+        </div>
+
+        <div class="gb-pad">
+          <div class="dpad">
+            <div></div><button onclick="step(0,-1)" aria-label="Up">▲</button><div></div>
+            <button onclick="step(-1,0)" aria-label="Left">◀</button><div></div><button onclick="step(1,0)" aria-label="Right">▶</button>
+            <div></div><button onclick="step(0,1)" aria-label="Down">▼</button><div></div>
+          </div>
+          <div style="font-size:0.7rem; font-weight:bold; color:#4a4842; text-align:center;">DOT MATRIX<br>LOLA-BOY</div>
+          <div class="ab-btns">
+            <button onclick="interact()" title="A: Greet / Inspect">A</button>
+            <button onclick="cycleDog()" title="B: Swap Companion">B</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/overlay.js"></script>
+  <script>
+    const cvs = document.getElementById("gb-screen");
+    const ctx = cvs.getContext("2d");
+    const T = 32, COLS = 9, ROWS = 7;
+    const PAL = { darkest: "#0f380f", dark: "#306230", light: "#8bac0f", lightest: "#9bbc0f" };
+
+    const pack = ["LOLA", "SHARK", "MIA", "LD", "KARI", "OONA", "HUNTER"];
+    let companionIdx = 0;
+
+    const p = { x: 1, y: 3 };
+    const dog = { x: 0, y: 3 };
+
+    const map = [,
+ ,
+ ,
+ ,
+ ,
+ ,
+      [2, 2, 2, 0, 1, 0, 2, 2, 2]
+    ];
+
+    const landmarks = [
+      { x: 2, y: 1, tag: "CODE", msg: "DEV SIGN: Pure HTML5 Canvas & CSS—zero external game libraries." },
+      { x: 4, y: 5, tag: "PACK", msg: "DOG PARK: Shark, Mia, LD, Kari, Oona & Hunter are hanging out here!" },
+      { x: 7, y: 1, tag: "DAME", msg: "COURT SIGN: 0.9s left on the clock. Check the Videos page for the archive!" }
+    ];
+
+    function drawGB() {
+      ctx.fillStyle = PAL.lightest;
+      ctx.fillRect(0, 0, cvs.width, cvs.height);
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const tile = map[r][c], px = c * T, py = r * T;
+          if (tile === 1) {
+            ctx.fillStyle = PAL.light;
+            ctx.fillRect(px, py, T, T);
+            ctx.strokeStyle = PAL.dark;
+            ctx.strokeRect(px + 1, py + 1, T - 2, T - 2);
+          } else if (tile === 2) {
+            ctx.fillStyle = PAL.dark;
+            ctx.fillRect(px + 4, py + 4, T - 8, T - 8);
+            ctx.fillStyle = PAL.darkest;
+            ctx.fillRect(px + 8, py + 8, T - 16, T - 16);
+          } else {
+            ctx.fillStyle = PAL.dark;
+            ctx.fillRect(px + 14, py + 14, 3, 3);
+          }
+        }
+      }
+
+      landmarks.forEach(l => {
+        ctx.fillStyle = PAL.darkest;
+        ctx.fillRect(l.x * T + 4, l.y * T + 4, T - 8, T - 8);
+        ctx.fillStyle = PAL.lightest;
+        ctx.font = "bold 9px monospace";
+        ctx.fillText(l.tag, l.x * T + 5, l.y * T + 19);
+      });
+
+      // Trailing Companion Dog
+      ctx.fillStyle = PAL.darkest;
+      ctx.fillRect(dog.x * T + 9, dog.y * T + 11, 14, 12);
+      ctx.fillStyle = PAL.lightest;
+      ctx.fillRect(dog.x * T + 9, dog.y * T + 20, 4, 3);
+      ctx.fillRect(dog.x * T + 19, dog.y * T + 20, 4, 3);
+
+      // Player Walker
+      ctx.fillStyle = PAL.darkest;
+      ctx.fillRect(p.x * T + 8, p.y * T + 6, 16, 20);
+      ctx.fillStyle = PAL.light;
+      ctx.fillRect(p.x * T + 10, p.y * T + 8, 12, 6);
+    }
+
+    function step(dx, dy) {
+      const nx = p.x + dx, ny = p.y + dy;
+      if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return;
+      if (map[ny][nx] === 2) return;
+      dog.x = p.x; dog.y = p.y;
+      p.x = nx; p.y = ny;
+      interact();
+      drawGB();
+    }
+
+    function interact() {
+      const hit = landmarks.find(l => l.x === p.x && l.y === p.y);
+      const box = document.getElementById("gbText");
+      if (hit) box.textContent = hit.msg;
+      else box.textContent = `Walking ${pack[companionIdx]}... (${p.x},${p.y}) | Press B to swap lead dog.`;
+    }
+
+    function cycleDog() {
+      companionIdx = (companionIdx + 1) % pack.length;
+      document.getElementById("gbText").textContent = `${pack[companionIdx]} took the lead on the leash!`;
+    }
+
+    window.addEventListener("keydown", e => {
+      if (["ArrowUp","w","W"].includes(e.key)) { e.preventDefault(); step(0, -1); }
+      if (["ArrowDown","s","S"].includes(e.key)) { e.preventDefault(); step(0, 1); }
+      if (["ArrowLeft","a","A"].includes(e.key)) { e.preventDefault(); step(-1, 0); }
+      if (["ArrowRight","d","D"].includes(e.key)) { e.preventDefault(); step(1, 0); }
+    });
+
+    cvs.addEventListener("click", e => {
+      const r = cvs.getBoundingClientRect();
+      const tx = Math.floor(((e.clientX - r.left) * (cvs.width / r.width)) / T);
+      const ty = Math.floor(((e.clientY - r.top) * (cvs.height / r.height)) / T);
+      const dx = Math.sign(tx - p.x), dy = Math.sign(ty - p.y);
+      if (dx) step(dx, 0);
+      else if (dy) step(0, dy);
+    });
+
+    drawGB();
+  </script>
+</body>
+</html>
