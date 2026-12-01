@@ -8,6 +8,7 @@
     .vine--tr { top: 50px; right: 0; transform: scaleX(-1); }
     .vine--bl { bottom: 0; left: 0; transform: scaleY(-1); }
 
+    /* Top-Bar Perched Buddies */
     .perch-dock { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; z-index: 95; pointer-events: none; }
     .buddy { width: 30px; height: 30px; pointer-events: auto; cursor: pointer; position: relative; transition: transform 0.12s steps(2); }
     .buddy:hover { transform: translateY(-4px); }
@@ -19,6 +20,41 @@
       padding: 2px 8px; font-size: 0.72rem; white-space: nowrap; box-shadow: 3px 3px 0 #000; pointer-events: none;
     }
 
+    /* Bottom-Left Tunable Analog FM Radio Deck */
+    .radio-deck {
+      position: fixed; bottom: 14px; left: 14px; width: 255px;
+      background: #070a09; border: 3px solid #2d6a4f; box-shadow: 5px 5px 0 #000;
+      padding: 8px 10px; z-index: 92; pointer-events: auto;
+      font-family: 'Courier New', monospace; font-size: 0.72rem; color: #f1faee;
+    }
+    .radio-deck__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .radio-deck__freq { color: #f4a261; font-weight: bold; font-size: 0.85rem; }
+    .radio-deck__station { color: #52b788; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px; font-size: 0.72rem; }
+    
+    .tuner-scale { position: relative; margin: 6px 0 8px; }
+    .tuner-slider {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 14px;
+      background: repeating-linear-gradient(90deg, #17211e, #17211e 4px, #263832 4px, #263832 6px);
+      border: 1px solid #2d6a4f; outline: none; cursor: pointer;
+    }
+    .tuner-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 8px; height: 18px;
+      background: #e63946; border: 1px solid #ff8fa3; cursor: pointer;
+    }
+    .tuner-slider::-moz-range-thumb {
+      width: 8px; height: 18px; background: #e63946; border: 1px solid #ff8fa3; border-radius: 0; cursor: pointer;
+    }
+    .tuner-ticks { display: flex; justify-content: space-between; font-size: 0.62rem; color: #8fa39c; margin-top: 2px; }
+
+    .radio-deck__controls { display: flex; gap: 4px; }
+    .radio-deck__btn {
+      flex: 1; background: #17211e; color: #f1faee; border: 1px solid #2d6a4f;
+      padding: 4px 6px; font-family: inherit; font-size: 0.72rem; font-weight: bold; cursor: pointer;
+    }
+    .radio-deck__btn:hover { background: #2d6a4f; color: #fff; }
+    .radio-deck__btn.is-live { background: #e63946; border-color: #ff8fa3; color: #fff; }
+
+    /* Bottom-Right MiniDV Corner Widget */
     .minidv-card {
       position: fixed; bottom: 14px; right: 14px; width: 200px; height: 128px;
       background: #070a09; border: 3px solid #2d6a4f; box-shadow: 5px 5px 0 #000;
@@ -29,12 +65,18 @@
       flex: 1; border: 1px dashed #263832; margin: 4px 0; display: flex;
       align-items: center; justify-content: center; text-align: center; color: #8fa39c;
     }
+
+    @media (max-width: 540px) {
+      .radio-deck { width: 185px; font-size: 0.65rem; }
+      .minidv-card { width: 145px; height: 105px; }
+    }
   `;
   document.head.appendChild(style);
 
   const root = document.createElement("div");
   root.className = "overlay-layer";
 
+  // 1. Creeping Corner Vines
   const makeVineSVG = (stage) => `
     <svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges">
       <path fill="#1b4332" d="M0 0h13v2H9v2H6v3H4v4H2v4H0z"/>
@@ -58,6 +100,7 @@
     root.appendChild(el);
   });
 
+  // 2. Top-Bar Perched Buddies
   const dock = document.createElement("div");
   dock.className = "perch-dock";
   [
@@ -82,13 +125,78 @@
     dock.appendChild(item);
   });
 
-  const dv = document.createElement("aside");
-  dv.className = "minidv-card";
-  dv.innerHTML = `
-    <div style="display:flex;justify-content:space-between;"><span style="color:#ff3b30;font-weight:bold;">● STBY</span><span>LOLA_DV</span></div>
-    <div class="minidv-card__screen">[MINIDV SLOT]<br>assets/lola.mp4</div>
-    <div style="text-align:right;color:#8fa39c;">TRUST ANCHOR</div>`;
+  // 3. Tunable FM Radio Dial (88.1 MHz – 107.9 MHz)
+  const dialStations = [
+    { freq: 90.3, name: "KEXP 90.3 FM (PNW INDIE)", url: "https://streamguys1.com" },
+    { freq: 94.7, name: "BOOT LIQUOR (AMERICANA)", url: "https://somafm.com" },
+    { freq: 98.5, name: "GROOVE SALAD (AMBIENT)", url: "https://somafm.com" },
+    { freq: 102.7, name: "OUTLAW FM 102.7 (CAMAS)", url: "https://securenetsystems.net" },
+    { freq: 106.5, name: "DEF CON RADIO (SYNTH)", url: "https://somafm.com" }
+  ];
 
-  root.append(dock, dv);
-  document.body.appendChild(root);
-})();
+  let currentFreq = parseFloat(localStorage.getItem("lolasys_freq") || "102.7");
+  let isPowered = false;
+  let activeUrl = "";
+
+  const audio = document.createElement("audio");
+  audio.preload = "none";
+
+  // Web Audio FM Static Generator (Plays softly when between stations)
+  let staticCtx = null, staticGain = null;
+  function setStaticVolume(vol) {
+    if (!isPowered) vol = 0;
+    if (vol > 0 && !staticCtx) {
+      staticCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const bufferSize = staticCtx.sampleRate * 2;
+      const buffer = staticCtx.createBuffer(1, bufferSize, staticCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      const noise = staticCtx.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+      const filter = staticCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 1400;
+      staticGain = staticCtx.createGain();
+      staticGain.gain.value = 0;
+      noise.connect(filter);
+      filter.connect(staticGain);
+      staticGain.connect(staticCtx.destination);
+      noise.start();
+    }
+    if (staticCtx && staticGain) {
+      if (staticCtx.state === "suspended" && vol > 0) staticCtx.resume();
+      staticGain.gain.setTargetAtTime(vol, staticCtx.currentTime, 0.04);
+    }
+  }
+
+  const radio = document.createElement("aside");
+  radio.className = "radio-deck";
+  radio.innerHTML = `
+    <div class="radio-deck__top">
+      <span id="ovFreq" class="radio-deck__freq">102.7 MHz</span>
+      <span id="ovSignal" style="color:#8fa39c;">● OFF</span>
+    </div>
+    <div id="ovStation" class="radio-deck__station">OUTLAW FM 102.7 (CAMAS)</div>
+    <div class="tuner-scale">
+      <input type="range" id="ovDial" class="tuner-slider" min="88.1" max="107.9" step="0.2" value="${currentFreq}">
+      <div class="tuner-ticks"><span>88</span><span>94</span><span>98</span><span>102.7</span><span>108</span></div>
+    </div>
+    <div class="radio-deck__controls">
+      <button class="radio-deck__btn" id="ovStepDown" title="Tune Down 0.2 MHz">◀</button>
+      <button class="radio-deck__btn" id="ovPower">▶ POWER</button>
+      <button class="radio-deck__btn" id="ovSeek" title="Seek Next Station">SEEK</button>
+      <button class="radio-deck__btn" id="ovStepUp" title="Tune Up 0.2 MHz">▶</button>
+    </div>
+  `;
+
+  const freqEl = radio.querySelector("#ovFreq");
+  const sigEl = radio.querySelector("#ovSignal");
+  const stEl = radio.querySelector("#ovStation");
+  const dialEl = radio.querySelector("#ovDial");
+  const pwrBtn = radio.querySelector("#ovPower");
+
+  function tuneTo(freq) {
+    currentFreq = Math.round(Math.max(88.1, Math.min(107.9, freq)) * 10) / 10;
+    dialEl.value = currentFreq.toFixed(1);
+    freqEl.textContent = `${currentFreq.toFixed(1)} MHz`;
