@@ -1,205 +1,94 @@
-
-/* LOLASYS overlay: corner vines, perched buddies, YouTube mini-player, MiniDV widget */
 (function initLolaOverlay() {
-  // CHANGE THIS to your YouTube video ID
-  const YOUTUBE_VIDEO_ID = "jNQXAC9IVRw";
+  const style = document.createElement("style");
+  style.textContent = `
+    .overlay-layer { position: fixed; inset: 0; pointer-events: none; z-index: 80; }
+    .vine { position: absolute; width: 136px; height: 136px; pointer-events: auto; cursor: pointer; transition: filter 0.15s steps(2); }
+    .vine:hover { filter: brightness(1.3); }
+    .vine--tl { top: 50px; left: 0; }
+    .vine--tr { top: 50px; right: 0; transform: scaleX(-1); }
+    .vine--bl { bottom: 0; left: 0; transform: scaleY(-1); }
 
-  // Prevent duplicate overlays
-  if (document.querySelector(".overlay-layer")) return;
+    .perch-dock { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; z-index: 95; pointer-events: none; }
+    .buddy { width: 30px; height: 30px; pointer-events: auto; cursor: pointer; position: relative; transition: transform 0.12s steps(2); }
+    .buddy:hover { transform: translateY(-4px); }
+    .buddy.is-hopping { animation: hop 0.35s steps(3); }
+    @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-11px) rotate(6deg); } }
+    .buddy__quip {
+      position: absolute; top: 36px; left: 50%; transform: translateX(-50%);
+      background: #0a0e0d; color: #f4a261; border: 2px solid #52b788;
+      padding: 2px 8px; font-size: 0.72rem; white-space: nowrap; box-shadow: 3px 3px 0 #000; pointer-events: none;
+    }
 
-  // =========================================
-  // CORNER VINES
-  // =========================================
+    .minidv-card {
+      position: fixed; bottom: 14px; right: 14px; width: 200px; height: 128px;
+      background: #070a09; border: 3px solid #2d6a4f; box-shadow: 5px 5px 0 #000;
+      padding: 6px; z-index: 90; pointer-events: auto; display: flex; flex-direction: column;
+      justify-content: space-between; font-size: 0.68rem;
+    }
+    .minidv-card__screen {
+      flex: 1; border: 1px dashed #263832; margin: 4px 0; display: flex;
+      align-items: center; justify-content: center; text-align: center; color: #8fa39c;
+    }
+  `;
+  document.head.appendChild(style);
+
   const root = document.createElement("div");
   root.className = "overlay-layer";
 
   const makeVineSVG = (stage) => `
-    <svg viewBox="0 0 16 16" width="100%" height="100%"
-      shape-rendering="crispEdges" aria-hidden="true">
+    <svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges">
       <path fill="#1b4332" d="M0 0h13v2H9v2H6v3H4v4H2v4H0z"/>
       <path fill="#2d6a4f" d="M0 0h10v1H7v2H5v3H3v3H1v4H0z"/>
       <path fill="#52b788" d="M2 1h2v1H2zm4 1h2v1H6zM4 4h2v2H4zM1 7h2v2H1z"/>
-      ${stage >= 1 ? '<path fill="#e63946" d="M8 2h2v2H8zM2 9h2v2H2z"/>' : ""}
-      ${stage >= 2 ? '<path fill="#2d6a4f" d="M12 0h4v2h-4zM0 12h2v4H0z"/><path fill="#f4a261" d="M14 1h1v1h-1zM1 14h1v1H1z"/>' : ""}
+      ${stage >= 1 ? '<path fill="#e63946" d="M8 2h2v2H8zM2 9h2v2H2z"/>' : ''}
+      ${stage >= 2 ? '<path fill="#2d6a4f" d="M12 0h4v2h-4zM0 12h2v4H0z"/><path fill="#f4a261" d="M14 1h1v1h-1zM1 14h1v1H1z"/>' : ''}
     </svg>`;
 
-  ["vine--tl", "vine--tr", "vine--bl"].forEach((cls) => {
+  ["vine--tl", "vine--tr", "vine--bl"].forEach(cls => {
     const el = document.createElement("div");
     el.className = `vine ${cls}`;
     el.dataset.stage = "0";
     el.title = "Click to grow vines";
     el.innerHTML = makeVineSVG(0);
-
-    el.addEventListener("click", () => {
-      const next = (Number(el.dataset.stage) + 1) % 3;
-      el.dataset.stage = String(next);
+    el.onclick = () => {
+      const next = (+el.dataset.stage + 1) % 3;
+      el.dataset.stage = next;
       el.innerHTML = makeVineSVG(next);
-    });
-
+    };
     root.appendChild(el);
   });
 
-  document.body.appendChild(root);
-
-  // =========================================
-  // PERCHED BUDDIES
-  // =========================================
   const dock = document.createElement("div");
   dock.className = "perch-dock";
-
-  const buddies = [
-    {
-      quip: "☀ Praise the build!",
-      svg: `<svg viewBox="0 0 12 12" shape-rendering="crispEdges">
-        <path fill="#f4a261" d="M5 0h2v2H5zM5 10h2v2H5zM0 5h2v2H0zM10 5h2v2h-2zM2 2h1v1H2zm7 0h1v1H9zM2 9h1v1H2zm7 0h1v1H9z"/>
-        <path fill="#ffd166" d="M3 3h6v6H3z"/>
-        <path fill="#0a0e0d" d="M4 5h1v1H4zm3 0h1v1H7zM4 7h4v1H4z"/>
-      </svg>`
-    },
-    {
-      quip: "🌱 Vines growing...",
-      svg: `<svg viewBox="0 0 12 12" shape-rendering="crispEdges">
-        <path fill="#52b788" d="M5 0h2v2H5zM3 1h2v1H3zm4 0h2v1H7z"/>
-        <path fill="#f1faee" d="M3 3h6v6H3zM4 2h4v1H4zM4 9h4v1H4z"/>
-        <path fill="#e63946" d="M3 4h6v1H3z"/>
-        <path fill="#0a0e0d" d="M4 6h1v1H4zm3 0h1v1H7z"/>
-      </svg>`
-    }
-  ];
-
-  buddies.forEach((b) => {
+  [
+    { quip: "☀ Praise the build!", svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#f4a261" d="M5 0h2v2H5zM5 10h2v2H5zM0 5h2v2H0zM10 5h2v2h-2zM2 2h1v1H2zm7 0h1v1H9zM2 9h1v1H2zm7 0h1v1H9z"/><path fill="#ffd166" d="M3 3h6v6H3z"/><path fill="#0a0e0d" d="M4 5h1v1H4zm3 0h1v1H7zM4 7h4v1H4z"/></svg>' },
+    { quip: "🌱 Vines growing...", svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#52b788" d="M5 0h2v2H5zM3 1h2v1H3zm4 0h2v1H7z"/><path fill="#f1faee" d="M3 3h6v6H3zM4 2h4v1H4zM4 9h4v1H4z"/><path fill="#e63946" d="M3 4h6v1H3z"/><path fill="#0a0e0d" d="M4 6h1v1H4zm3 0h1v1H7z"/></svg>' }
+  ].forEach(b => {
     const item = document.createElement("div");
     item.className = "buddy";
     item.innerHTML = b.svg;
-    item.setAttribute("role", "button");
-    item.setAttribute("tabindex", "0");
-    item.setAttribute("aria-label", "Click for a buddy message");
-
-    const activate = () => {
+    item.onclick = () => {
       item.classList.remove("is-hopping");
       void item.offsetWidth;
       item.classList.add("is-hopping");
-
-      item.querySelector(".buddy__quip")?.remove();
-
+      const old = item.querySelector(".buddy__quip");
+      if (old) old.remove();
       const q = document.createElement("div");
       q.className = "buddy__quip";
       q.textContent = b.quip;
       item.appendChild(q);
-
-      window.setTimeout(() => q.remove(), 1600);
+      setTimeout(() => q.remove(), 1600);
     };
-
-    item.addEventListener("click", activate);
-
-    item.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        activate();
-      }
-    });
-
     dock.appendChild(item);
   });
 
-  document.body.appendChild(dock);
+  const dv = document.createElement("aside");
+  dv.className = "minidv-card";
+  dv.innerHTML = `
+    <div style="display:flex;justify-content:space-between;"><span style="color:#ff3b30;font-weight:bold;">● STBY</span><span>LOLA_DV</span></div>
+    <div class="minidv-card__screen">[MINIDV SLOT]<br>assets/lola.mp4</div>
+    <div style="text-align:right;color:#8fa39c;">TRUST ANCHOR</div>`;
 
-  // =========================================
-  // MINI YOUTUBE PLAYER
-  // =========================================
-  const player = document.createElement("aside");
-  player.className = "youtube-mini";
-  player.setAttribute("aria-label", "LOLAsys mini YouTube player");
-
-  const videoSrc = YOUTUBE_VIDEO_ID === "VIDEO_ID"
-    ? ""
-    : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(YOUTUBE_VIDEO_ID)}?rel=0`;
-
-  player.innerHTML = `
-    <div class="youtube-mini__header">
-      <span class="youtube-mini__label">▶ LOLASYS VIDEO FEED</span>
-      <button type="button" class="yt-minimize"
-        title="Minimize player" aria-label="Minimize player">_</button>
-      <button type="button" class="yt-close"
-        title="Close player" aria-label="Close player">×</button>
-    </div>
-
-    <div class="youtube-mini__screen">
-      ${
-        videoSrc
-          ? `<iframe
-              src="${videoSrc}"
-              title="LOLAsys YouTube Player"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowfullscreen
-              loading="lazy"></iframe>`
-          : `<div class="youtube-mini__placeholder">
-              SET VIDEO ID IN<br>js/overlay.js
-            </div>`
-      }
-    </div>
-
-    <div class="youtube-mini__footer">
-      <span>MINIDV // MEDIA PLAYER</span>
-      <span class="youtube-mini__led">● LIVE</span>
-    </div>
-  `;
-
-  const minimizeBtn = player.querySelector(".yt-minimize");
-  const closeBtn = player.querySelector(".yt-close");
-
-  // Minimize / expand
-  minimizeBtn.addEventListener("click", () => {
-    const isMinimized = player.classList.toggle("is-minimized");
-
-    minimizeBtn.textContent = isMinimized ? "+" : "_";
-    minimizeBtn.title = isMinimized ? "Expand player" : "Minimize player";
-    minimizeBtn.setAttribute("aria-label", minimizeBtn.title);
-
-    // Pause video when minimized
-    const iframe = player.querySelector("iframe");
-
-    if (iframe) {
-      const originalSrc = iframe.dataset.src || iframe.src;
-
-      if (isMinimized) {
-        iframe.dataset.src = originalSrc;
-        iframe.src = "about:blank";
-      } else {
-        iframe.src = originalSrc;
-      }
-    }
-  });
-
-  // Close player
-  closeBtn.addEventListener("click", () => {
-    player.remove();
-  });
-
-  document.body.appendChild(player);
-
-  // =========================================
-  // MINIDV ARCHIVE WIDGET
-  // =========================================
-  const minidv = document.createElement("aside");
-  minidv.className = "minidv-card";
-
-  minidv.innerHTML = `
-    <div class="minidv-card__top">
-      <span>MINIDV ARCHIVE</span>
-      <span>●</span>
-    </div>
-
-    <div class="minidv-card__screen">
-      PERSONAL FOOTAGE<br>/ VIDEO VAULT
-    </div>
-
-    <div class="minidv-card__bottom">
-      <span>DV // 01</span>
-      <a href="videos.html">OPEN VAULT ↗</a>
-    </div>
-  `;
-
-  document.body.appendChild(minidv);
-
+  root.append(dock, dv);
+  document.body.appendChild(root);
 })();
