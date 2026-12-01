@@ -6,7 +6,7 @@
     .vine:hover{filter:brightness(1.3)}
     .vine--tl{top:52px;left:0}.vine--tr{top:52px;right:0;transform:scaleX(-1)}
     .vine--bl{bottom:0;left:0;transform:scaleY(-1)}.vine--br{bottom:0;right:0;transform:scale(-1,-1)}
-    .float-win{position:fixed;background:#070a09;border:3px solid #2d6a4f;box-shadow:5px 5px 0 #000;z-index:115;pointer-events:auto;font-family:'Courier New',monospace;color:#f1faee;user-select:none}
+    .float-win{position:fixed;background:#070a09;border:3px solid #2d6a4f;box-shadow:5px 5px 0 #000;z-index:115;pointer-events:auto;font-family:'Courier New',monospace;color:#f1faee;user-select:none;resize:both;overflow:hidden;min-width:190px;min-height:130px}
     .win-bar{display:flex;justify-content:space-between;align-items:center;background:#111816;border-bottom:2px solid #2d6a4f;padding:3px 7px;font-size:.68rem;font-weight:bold;cursor:grab}
     .win-bar:active{cursor:grabbing}
     .win-btn{background:#2d6a4f;color:#fff;border:1px solid #52b788;padding:1px 5px;font-family:inherit;font-size:.62rem;font-weight:bold;cursor:pointer}
@@ -51,6 +51,9 @@
     const p = JSON.parse(localStorage.getItem(key) || "null") || def;
     win.style.left = `${Math.max(4, Math.min(window.innerWidth - 230, p.x))}px`;
     win.style.top = `${Math.max(4, Math.min(window.innerHeight - 160, p.y))}px`;
+    if (p.w) win.style.width = `${p.w}px`;
+    if (p.h) win.style.height = `${p.h}px`;
+    const save = () => localStorage.setItem(key, JSON.stringify({ x: win.offsetLeft, y: win.offsetTop, w: win.offsetWidth, h: win.offsetHeight }));
     let drag = false, ox = 0, oy = 0;
     bar.onpointerdown = (e) => {
       if (e.target.tagName === "BUTTON") return;
@@ -65,8 +68,9 @@
     bar.onpointerup = (e) => {
       if (!drag) return;
       drag = false; bar.releasePointerCapture(e.pointerId);
-      localStorage.setItem(key, JSON.stringify({ x: win.offsetLeft, y: win.offsetTop }));
+      save();
     };
+    win.onpointerup = save;
   }
 
   const mWin = document.createElement("aside");
@@ -151,7 +155,8 @@
     if (!ytMode) {
       dvBody.innerHTML = `<div class="minidv-screen">[MINIDV SLOT]<br>assets/lola.mp4</div><div style="text-align:right;color:#8fa39c;margin-top:3px">TRUST ANCHOR</div>`;
     } else {
-      dvBody.innerHTML = `<div class="minidv-screen"><iframe width="100%" height="100%" src="https://youtube.com{ytId}?rel=0" frameborder="0" allow="autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe></div><div class="yt-bar"><input class="yt-in" id="ytIn" placeholder="Paste YT URL/ID"><button class="win-btn" id="ytGo">GO</button></div>`;
+      const ytUrl = ["https:", "", "www.youtube.com", "embed", ytId].join("/") + "?rel=0";
+      dvBody.innerHTML = `<div class="minidv-screen"><iframe width="100%" height="100%" src="${ytUrl}" frameborder="0" allow="autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe></div><div class="yt-bar"><input class="yt-in" id="ytIn" placeholder="Paste YT URL/ID"><button class="win-btn" id="ytGo">GO</button></div>`;
       dvBody.querySelector("#ytGo").onclick = () => {
         ytId = parseYT(dvBody.querySelector("#ytIn").value);
         localStorage.setItem("lolasys_yt", ytId);
