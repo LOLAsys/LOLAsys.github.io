@@ -140,9 +140,9 @@
   const dvBody = dvWin.querySelector("#dvBody"), ytTab = dvWin.querySelector("#ytTab");
   let ytMode = false, ytId = localStorage.getItem("lolasys_yt") || "jfKfPfyJRdk";
 
-  function parseYT(val) {
-    const m = val.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
-    return m ? m : (val.trim().length === 11 ? val.trim() : ytId);
+   function parseYT(val) {
+    const m = val.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : (val.trim().length === 11 ? val.trim() : ytId);
   }
 
   function renderDV() {
@@ -151,7 +151,7 @@
     if (!ytMode) {
       dvBody.innerHTML = `<div class="minidv-screen">[MINIDV SLOT]<br>assets/lola.mp4</div><div style="text-align:right;color:#8fa39c;margin-top:3px">TRUST ANCHOR</div>`;
     } else {
-      dvBody.innerHTML = `<div class="minidv-screen"><iframe width="100%" height="100%" src="https://youtube.com{ytId}" frameborder="0" allow="autoplay;encrypted-media" allowfullscreen></iframe></div><div class="yt-bar"><input class="yt-in" id="ytIn" placeholder="Paste YT URL/ID"><button class="win-btn" id="ytGo">GO</button></div>`;
+      dvBody.innerHTML = `<div class="minidv-screen"><iframe width="100%" height="100%" src="https://youtube.com{ytId}?rel=0" frameborder="0" allow="autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe></div><div class="yt-bar"><input class="yt-in" id="ytIn" placeholder="Paste YT URL/ID"><button class="win-btn" id="ytGo">GO</button></div>`;
       dvBody.querySelector("#ytGo").onclick = () => {
         ytId = parseYT(dvBody.querySelector("#ytIn").value);
         localStorage.setItem("lolasys_yt", ytId);
