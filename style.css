@@ -281,64 +281,77 @@ canvas#gb-screen {
   0%, 100% { background: var(--surface-alt); }
   50% { background: var(--vine); }
 }
- 
-/* ===== WORLD-AS-PAGE ===== */
-.world-page { overflow: hidden; height: 100vh; }
-#world { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; touch-action: none; z-index: 0; display: block; }
-.vignette {
-  position: fixed; inset: 0; pointer-events: none; z-index: 5;
-  background:
-    linear-gradient(rgba(5,8,7,.92), rgba(5,8,7,0) 150px),
-    radial-gradient(ellipse at 50% 58%, rgba(0,0,0,0) 52%, rgba(5,8,7,.7) 100%);
-}
-.hud { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 22px; }
-.hud__brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: bold; letter-spacing: .5px; }
-.hud__nav { display: flex; gap: 8px; flex-wrap: wrap; }
-.hud__link, .hub__tab {
-  background: rgba(17,24,22,.72); color: var(--text); border: 1px solid var(--border);
-  padding: 6px 13px; font-family: var(--font-mono); font-size: .8rem; cursor: pointer; backdrop-filter: blur(4px);
-}
-.hud__link:hover, .hub__tab:hover, .hub__tab.is-active { border-color: var(--vine-bright); color: var(--gold); }
-.hud__link--hl { border-color: var(--gold); color: var(--gold); animation: hlPulse 2.2s ease-in-out infinite; }
-@keyframes hlPulse { 0%,100% { box-shadow: 0 0 0 rgba(244,162,97,0); } 50% { box-shadow: 0 0 12px rgba(244,162,97,.55); } }
-.world-hud { position: fixed; left: 16px; bottom: 14px; z-index: 20; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .72rem; text-shadow: 1px 1px 0 #000; }
-.hub { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; align-items: flex-start; padding: 84px 16px 24px; }
-.hub[hidden] { display: none; }
-.hub__veil { position: absolute; inset: 0; background: rgba(5,8,7,.74); backdrop-filter: blur(3px); }
-.hub__card { position: relative; width: 100%; max-width: 880px; max-height: 100%; display: flex; flex-direction: column; background: rgba(17,24,22,.97); border: 2px solid var(--vine); box-shadow: 0 24px 70px rgba(0,0,0,.65); }
-.hub__bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 2px solid var(--vine); }
-.hub__tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.hub__body { overflow: auto; padding: 24px; }
-.hub__pane h1, .hub__pane h2 { color: var(--gold); margin-bottom: 10px; }
-.hub__pane p { color: #cfe3d9; margin-bottom: 10px; }
-.hub__pane ul { margin: 0 0 10px 18px; color: #cfe3d9; }
-.gate { display: flex; gap: 8px; margin: 12px 0; }
-.gate input { flex: 1; background: var(--bg); border: 1px solid var(--vine); color: var(--text); font-family: var(--font-mono); padding: 7px 10px; }
-@media (max-width: 640px) { .hub { padding-top: 112px; } .hud { padding: 10px 12px; } }
- 
-/* ===== RESPONSIVE + MODES ===== */
-body.world-page { background: #26456e; }
-#world { inset: auto; left: 0; bottom: 0; }
-.hud__stat { color: var(--gold); font-size: .72rem; margin-left: 6px; font-weight: normal; }
-.play-btn { display: none; }
-body.is-full .play-btn { display: inline-block; }
-body.in-game .hud .play-btn { display: none; }
-.hud__link--hl:not(.play-btn) { animation: none; border-color: var(--border); color: var(--text); }
-body.in-game .hud__link--hl:not(.play-btn) { animation: hlPulse 2.2s ease-in-out infinite; border-color: var(--gold); color: var(--gold); }
-.world-hud { display: none; left: 50%; transform: translateX(-50%); bottom: 12px; white-space: nowrap; }
-body.in-game .world-hud { display: flex; }
-.touchpad { display: none; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 25; justify-content: space-between; align-items: flex-end; pointer-events: none; }
-.touchpad > div { display: flex; gap: 10px; }
-.touchpad button { pointer-events: auto; width: 66px; height: 66px; font-size: 1.4rem; color: #fff; background: rgba(17,24,22,.7); border: 2px solid var(--vine-bright); border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
-.touchpad button:active { background: var(--vine); }
-@media (pointer: coarse) { body.in-game .touchpad { display: flex; } body.in-game .world-hud { bottom: 92px; } }
-.hub { padding-bottom: 24px; }
+
+/* ================= MOBILE + OVERWORLD + ISO GAME ================= */
+html { -webkit-text-size-adjust: 100%; }
+.site-header { flex-wrap: wrap; gap: 8px; padding-top: max(12px, env(safe-area-inset-top)); }
 @media (max-width: 640px) {
-  .hub { padding: 100px 8px 92px; }
-  .hub__body { padding: 16px; }
-  .hud__link, .hub__tab { padding: 5px 9px; font-size: .72rem; }
-  .hud__brand { font-size: .82rem; }
-  .hub__card { max-height: 100%; }
+  .site-header { padding: 10px 12px; }
+  .brand span:last-child { display: none; }
+  .nav { gap: 6px; }
+  .nav__link { padding: 6px 9px; font-size: .74rem; }
+  .page-wrap { padding: 20px 10px 130px; }
+  .panel { padding: 16px; box-shadow: 4px 4px 0 #050807; }
+  .role { padding: 14px; }
 }
-@media (max-height: 460px) and (orientation: landscape) { .hub { padding-top: 60px; padding-bottom: 12px; } .hud { padding: 6px 12px; } }
- 
+
+/* --- Overworld main menu (index.html) --- */
+body.ow { overflow: hidden; }
+body.ow .site-header { background: rgba(10,14,13,.55); backdrop-filter: blur(3px); border-bottom-color: rgba(45,106,79,.5); }
+.page-wrap.overworld { position: fixed; inset: 0; max-width: none; margin: 0; padding: 0; z-index: 1; }
+#ow { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: block; touch-action: manipulation; }
+.ow-vignette {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background:
+    radial-gradient(ellipse at 50% 52%, rgba(0,0,0,0) 38%, rgba(5,8,7,.82) 100%),
+    linear-gradient(rgba(5,8,7,.8), rgba(5,8,7,0) 110px, rgba(5,8,7,0) calc(100% - 190px), rgba(5,8,7,.85));
+}
+.ow-title { position: absolute; z-index: 3; left: 5vw; top: 24vh; max-width: 340px; pointer-events: none; text-shadow: 2px 2px 0 #000; }
+.ow-title h1 { font-size: clamp(2rem, 5vw, 3.2rem); color: var(--gold); letter-spacing: 2px; line-height: 1.05; margin: 6px 0; }
+.ow-title p { color: #cfe3d9; font-size: .88rem; }
+.ow-menu { position: absolute; z-index: 4; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: min(92vw, 640px); }
+.ow-item {
+  flex: 1 1 150px; text-align: center; text-decoration: none; color: var(--text); font-weight: bold; font-size: .86rem; letter-spacing: .5px;
+  background: rgba(17,24,22,.82); border: 2px solid var(--vine); padding: 11px 14px; box-shadow: 3px 3px 0 #000; backdrop-filter: blur(3px);
+  transition: transform .12s steps(2), border-color .12s;
+}
+.ow-item:hover, .ow-item:focus-visible { border-color: var(--gold); color: var(--gold); transform: translateY(-2px); outline: none; }
+.ow-hint { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(max(22px, env(safe-area-inset-bottom)) + 70px); text-align: center; color: var(--muted); font-size: .7rem; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+@media (max-width: 760px) {
+  .ow-title { left: 0; right: 0; top: 86px; margin: 0 auto; text-align: center; max-width: 92vw; }
+  .ow-menu { flex-direction: column; width: min(86vw, 320px); }
+  .ow-item { flex: none; padding: 13px 14px; }
+  .ow-hint { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .ow-title { top: 70px; left: 3vw; } .ow-title h1 { font-size: 1.6rem; } .ow-title p { display: none; }
+  .ow-menu { flex-direction: row; bottom: 10px; } .ow-hint { display: none; } .ow-item { padding: 8px 10px; }
+}
+
+/* --- Isometric Dog Walker Pro (game.html) --- */
+.iso-frame { max-width: 700px; margin: 0 auto; background: #070a09; border: 3px solid var(--vine); box-shadow: 6px 6px 0 #050807; padding: 10px; }
+.iso-hud { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .7rem; color: var(--gold); margin-bottom: 6px; letter-spacing: .5px; }
+.iso-view { position: relative; }
+.iso-view::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 50%, rgba(5,8,7,.7) 100%); }
+.iso-view canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; border: 2px solid #0a0e0d; cursor: pointer; touch-action: manipulation; }
+.iso-log { margin-top: 8px; background: #0a0e0d; border: 2px solid var(--vine); color: var(--text); padding: 9px 11px; font-size: .8rem; min-height: 58px; line-height: 1.45; }
+.iso-pad { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+.isodpad { display: grid; grid-template-columns: repeat(2, 54px); gap: 6px; }
+.isodpad button, .iso-pad .ab-btns button { background: #22252a; color: #fff; border: 2px solid #000; font-family: var(--font-mono); font-weight: bold; cursor: pointer; height: 54px; font-size: 1.1rem; touch-action: manipulation; }
+.isodpad button:active { background: var(--vine); }
+.iso-pad .ab-btns button { width: 54px; height: 54px; border-radius: 50%; background: #8f1d3b; }
+.iso-hintbox { font-size: .66rem; color: var(--muted); text-align: center; line-height: 1.5; }
+
+/* mobile polish */
+@media (max-width: 640px) {
+  .site-header { padding: 6px 8px; gap: 6px; flex-wrap: nowrap; }
+  .brand__tag { font-size: .66rem; padding: 2px 6px; }
+  .nav { flex-wrap: nowrap; gap: 4px; }
+  .nav__link { padding: 4px 7px; font-size: .66rem; }
+}
+@media (max-width: 760px) {
+  .ow-title { top: 58px; }
+  .ow-title h1 { font-size: 1.9rem; }
+  .ow-menu { flex-direction: row; width: 94vw; gap: 6px; }
+  .ow-item { flex: 1 1 0; font-size: .68rem; padding: 12px 4px; }
+}

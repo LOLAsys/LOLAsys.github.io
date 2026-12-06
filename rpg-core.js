@@ -21,23 +21,24 @@ window.LolaRPG = (() => {
       svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#b07d48" d="M2 2h2v3H2zm6 0h2v3h-2zM3 3h2v3H3z"/><path fill="#f1faee" d="M5 3h4v6H5zM3 6h6v3H3zM3 9h2v3H3zm4 0h2v3H7z"/><path fill="#b07d48" d="M6 6h3v2H6z"/><path fill="#181a1f" d="M4 5h1v1H4zm3 0h1v1H7zm-1 2h1v1H6z"/></svg>'
     }
   };
- 
+
   const DEFAULT_STATE = {
     xp: 0, lvl: 1, rupees: 15, treats: 5, floor: 1, maxFloor: 1,
     lead: "LOLA", party: new Array("LOLA"), badges: new Array(), recruiterMode: false
   };
- 
+
   const state = Object.assign({}, DEFAULT_STATE, JSON.parse(localStorage.getItem("lolasys_rpg") || "null"));
- 
+  state.recruiterMode = true; // every page is open to everyone; the game only adds bonuses
+
   function save() {
     state.lvl = 1 + Math.floor(state.xp / 40);
     localStorage.setItem("lolasys_rpg", JSON.stringify(state));
     syncNavLocks();
     window.dispatchEvent(new CustomEvent("lolasys:rpg-update", { detail: state }));
   }
- 
+
   const isFullClear = () => state.badges.length >= 2 && state.party.includes("CASSINI");
- 
+
   function unlockBadge(key) {
     if (!key || state.badges.includes(key)) return;
     state.badges.push(key);
@@ -45,7 +46,7 @@ window.LolaRPG = (() => {
     const link = document.querySelector(`.nav__link[href*="${key}"]`);
     if (link) link.classList.add("just-unlocked");
   }
- 
+
   function recruitPet(id, customMsg) {
     if (!DEX[id] || state.party.includes(id)) return false;
     state.party.push(id);
@@ -54,7 +55,7 @@ window.LolaRPG = (() => {
     if (customMsg) openModal({ tag: "NEW COMPANION", title: `${id} JOINED!`, body: customMsg });
     return true;
   }
- 
+
   function syncNavLocks() {
     document.querySelectorAll(".nav__link").forEach(link => {
       const href = link.getAttribute("href") || "";
@@ -72,12 +73,12 @@ window.LolaRPG = (() => {
       };
     });
   }
- 
+
   function openModal({ tag = "HUB", title, body, actions = new Array() }) {
     const layer = document.querySelector(".overlay-layer") || document.body;
     const old = layer.querySelector(".rpg-modal");
     if (old) old.remove();
- 
+
     const win = document.createElement("aside");
     win.className = "float-win rpg-modal";
     Object.assign(win.style, {
@@ -90,7 +91,7 @@ window.LolaRPG = (() => {
         <div>${body}</div>
         <div class="rpg-acts" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"></div>
       </div>`;
- 
+
     const box = win.querySelector(".rpg-acts");
     actions.forEach(a => {
       const b = document.createElement("button");
@@ -153,23 +154,23 @@ window.LolaRPG = (() => {
     },
     HUNTER: () => openModal({
       tag: "RIFT WARDEN", title: "HUNTER // BOUNTY BOARD",
-      body: `🗡️ <em>"Run the Meadow to the scroll at the far end. Stomp slimes, grab treats, and check the suspicious bush."</em>`,
-      actions: new Array({ label: "🌿 OPEN MEADOW", fn: () => window.spawnMeadow && window.spawnMeadow() })
+      body: `🗡️ <em>"Step onto the blue portal to enter the Wilds, grind monsters, catch wild pets (Mia spawns on F3+), and warp home!"</em>`,
+      actions: new Array({ label: "🌀 ENTER WILDS", fn: () => document.querySelector('.nav__link[href*="game"]')?.click() })
     })
   };
- 
+
   const talkNPC = (id) => NPCS[id]?.();
- 
+
   function startBattle({ foeName, baseHp = 24, catchPet = null, isFloorBoss = false }) {
     const scale = 1 + (state.floor - 1) * 0.35;
     const maxHp = Math.round(baseHp * scale);
     let hp = maxHp;
- 
+
     const render = (log) => {
       const lead = DEX[state.lead] || DEX.LOLA;
       const foeSvg = catchPet && DEX[catchPet] ? DEX[catchPet].svg : '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="2" y="3" width="8" height="7" fill="#e63946"/><rect x="4" y="5" width="1" height="2" fill="#ffd166"/><rect x="7" y="5" width="1" height="2" fill="#ffd166"/></svg>';
       const acts = new Array();
- 
+
       if (hp > 0) {
         acts.push({
           label: `⚔ ${lead.move}`, keepOpen: true,
@@ -210,7 +211,7 @@ window.LolaRPG = (() => {
           }
         });
       }
- 
+
       openModal({
         tag: `FLOOR ${state.floor} BATTLE`, title: foeName,
         body: `
@@ -225,8 +226,7 @@ window.LolaRPG = (() => {
     };
     render(`A wild ${foeName} (F${state.floor}) attacks!`);
   }
- 
+
   document.addEventListener("DOMContentLoaded", syncNavLocks);
   return { state, DEX, save, isFullClear, unlockBadge, recruitPet, syncNavLocks, openModal, talkNPC, startBattle };
 })();
- 
