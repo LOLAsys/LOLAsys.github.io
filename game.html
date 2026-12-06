@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LOLAsys // JRPG Dog Walker</title>
+  <title>LOLAsys // Dog Walker Pro: The Wilds</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -20,148 +20,220 @@
 
   <main class="page-wrap">
     <section class="panel">
-      <span class="eyebrow">INTERACTIVE DEMO // GAME BOY JRPG ENGINE</span>
-      <div class="gb-shell">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <span class="eyebrow" style="margin:0;background:var(--accent);border-color:#ff8fa3">THE WILDS // ESCALATING DUNGEON</span>
+        <a href="index.html" class="win-btn" style="text-decoration:none;padding:4px 8px">🌀 TOWN PORTAL (HOME)</a>
+      </div>
+      <h1 style="color:var(--gold); font-size:1.35rem; margin-bottom:6px;">Dog Walker Pro // Wilds &amp; Rift</h1>
+      <p style="color:var(--muted); font-size:0.86rem; margin-bottom:14px;">
+        Walk tall grass to grind XP/Rupees &amp; throw Treats to catch wild pets (<strong>Mia</strong> spawns on Floor 3+). Defeat the <strong>[BOSS]</strong> to unlock deeper floors, then warp home!
+      </p>
+
+      <div class="gb-shell" style="max-width:560px">
         <div class="gb-bezel">
           <div class="gb-bezel__label">
-            <span>● BATTERY</span>
-            <span>DOT MATRIX WALK</span>
+            <span id="wFloor">FLOOR 1 // MOSSY TRAIL</span>
+            <span id="wStats">LV.1 • XP:0 • TREATS:5</span>
           </div>
-          <canvas id="gb-screen" width="288" height="224"></canvas>
-          <div class="gb-dialogue" id="gbText">
-            LOLA &amp; PACK WALK!<br>Use WASD/Arrows, Click, or D-Pad. Press B to swap lead dog!
+          <canvas id="wild-canvas" width="384" height="256" style="width:100%;height:auto;display:block;background:#0f380f;border:3px solid #0a0e0d;image-rendering:pixelated;cursor:pointer"></canvas>
+          <div class="gb-dialogue" id="wildLog" style="background:#0a0e0d;color:#f1faee;border-color:#2d6a4f;min-height:58px">
+            Use WASD/Arrows or click tiles. Step on [BOSS] to clear the floor, or [TOWN] to warp back to Portland!
           </div>
         </div>
-
         <div class="gb-pad">
           <div class="dpad">
-            <div></div><button onclick="step(0,-1)" aria-label="Up">▲</button><div></div>
-            <button onclick="step(-1,0)" aria-label="Left">◀</button><div></div><button onclick="step(1,0)" aria-label="Right">▶</button>
-            <div></div><button onclick="step(0,1)" aria-label="Down">▼</button><div></div>
+            <div></div><button onclick="wStep(0,-1)" aria-label="Up">▲</button><div></div>
+            <button onclick="wStep(-1,0)" aria-label="Left">◀</button><div></div><button onclick="wStep(1,0)" aria-label="Right">▶</button>
+            <div></div><button onclick="wStep(0,1)" aria-label="Down">▼</button><div></div>
           </div>
-          <div style="font-size:0.7rem; font-weight:bold; color:#4a4842; text-align:center;">DOT MATRIX<br>LOLA-BOY</div>
+          <div style="font-size:0.68rem;font-weight:bold;color:#4a4842;text-align:center">WILDS ENGINE<br>WASD / ARROWS</div>
           <div class="ab-btns">
-            <button onclick="interact()" title="A: Greet / Inspect">A</button>
-            <button onclick="cycleDog()" title="B: Swap Companion">B</button>
+            <button onclick="wStep(0,0)" title="A: Search">A</button>
+            <button onclick="wSwap()" title="B: Swap Lead Pet">B</button>
           </div>
         </div>
       </div>
     </section>
-  </main>
+ </main>
 
   <script src="js/overlay.js"></script>
   <script>
-    const cvs = document.getElementById("gb-screen");
-    const ctx = cvs.getContext("2d");
-    const T = 32, COLS = 9, ROWS = 7;
-    const PAL = { darkest: "#0f380f", dark: "#306230", light: "#8bac0f", lightest: "#9bbc0f" };
+    (function () {
+      const cvs = document.getElementById("wild-canvas");
+      const ctx = cvs.getContext("2d");
+      const T = 32, COLS = 12, ROWS = 8;
 
-    const pack = ["LOLA", "SHARK", "MIA", "LD", "KARI", "OONA", "HUNTER"];
-    let companionIdx = 0;
+      // 0=ground, 1=dirt trail, 2=tall grass (encounters), 3=trees/rocks
+      const grid = [
+        "333333333333",
+        "322011110213",
+        "322010010223",
+        "300012210003",
+        "302212211103",
+        "302210000103",
+        "311110222103",
+        "333333333333"
+      ].map(r => r.split("").map(Number));
 
-    const p = { x: 1, y: 3 };
-    const dog = { x: 0, y: 3 };
+      const nodes = [
+        { x: 1, y: 6, type: "TOWN", label: "TOWN", color: "#00b4d8" },
+        { x: 10, y: 1, type: "BOSS", label: "BOSS", color: "#e63946" },
+        { x: 6, y: 2, type: "CHEST", label: "LOOT", color: "#ffd166" }
+      ];
 
-    const map = [,
- ,
- ,
- ,
- ,
- ,
-      [2, 2, 2, 0, 1, 0, 2, 2, 2]
-    ];
+      const p = { x: 2, y: 6 };
+      const trail = [{ x: 1, y: 6 }, { x: 1, y: 5 }, { x: 1, y: 4 }, { x: 1, y: 3 }];
+      let chestLooted = false;
 
-    const landmarks = [
-      { x: 2, y: 1, tag: "CODE", msg: "DEV SIGN: Pure HTML5 Canvas & CSS—zero external game libraries." },
-      { x: 4, y: 5, tag: "PACK", msg: "DOG PARK: Shark, Mia, LD, Kari, Oona & Hunter are hanging out here!" },
-      { x: 7, y: 1, tag: "DAME", msg: "COURT SIGN: 0.9s left on the clock. Check the Videos page for the archive!" }
-    ];
+      function draw() {
+        const st = window.LolaRPG?.state || { floor: 1, lvl: 1, xp: 0, treats: 5, party: ["LOLA"], lead: "LOLA" };
 
-    function drawGB() {
-      ctx.fillStyle = PAL.lightest;
-      ctx.fillRect(0, 0, cvs.width, cvs.height);
-
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const tile = map[r][c], px = c * T, py = r * T;
-          if (tile === 1) {
-            ctx.fillStyle = PAL.light;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const v = grid[r][c], px = c * T, py = r * T;
+            ctx.fillStyle = v === 1 ? "#6f4e37" : v === 3 ? "#0a0e0d" : "#1b4332";
             ctx.fillRect(px, py, T, T);
-            ctx.strokeStyle = PAL.dark;
-            ctx.strokeRect(px + 1, py + 1, T - 2, T - 2);
-          } else if (tile === 2) {
-            ctx.fillStyle = PAL.dark;
-            ctx.fillRect(px + 4, py + 4, T - 8, T - 8);
-            ctx.fillStyle = PAL.darkest;
-            ctx.fillRect(px + 8, py + 8, T - 16, T - 16);
-          } else {
-            ctx.fillStyle = PAL.dark;
-            ctx.fillRect(px + 14, py + 14, 3, 3);
+            if (v === 2) {
+              ctx.fillStyle = "#52b788";
+              ctx.fillRect(px + 5, py + 7, 3, 9);
+              ctx.fillRect(px + 15, py + 13, 3, 9);
+              ctx.fillRect(px + 23, py + 6, 3, 9);
+            } else if (v === 3) {
+              ctx.fillStyle = "#2d6a4f";
+              ctx.fillRect(px + 5, py + 5, T - 10, T - 10);
+            }
           }
         }
+
+        nodes.forEach(n => {
+          if (n.type === "CHEST" && chestLooted) return;
+          const px = n.x * T, py = n.y * T;
+          ctx.fillStyle = n.color;
+          ctx.fillRect(px + 3, py + 3, T - 6, T - 6);
+          ctx.fillStyle = "#0a0e0d";
+          ctx.font = "bold 9px monospace";
+          ctx.fillText(n.label, px + 5, py + 19);
+        });
+
+        st.party.forEach((petId, i) => {
+          const pos = trail[i];
+          if (!pos) return;
+          const px = pos.x * T, py = pos.y * T;
+          ctx.fillStyle = petId === "MIA" ? "#f1faee" : petId === "SHARK" ? "#f4a261" : petId === "LD" ? "#8d5b4c" : "#181a1f";
+          ctx.fillRect(px + 9, py + 11, 14, 12);
+          if (petId === "MIA") {
+            ctx.fillStyle = "#b07d48";
+            ctx.fillRect(px + 9, py + 9, 5, 5);
+            ctx.fillRect(px + 17, py + 13, 6, 5);
+          }
+          if (petId === "LOLA") {
+            ctx.fillStyle = "#e63946";
+            ctx.fillRect(px + 9, py + 17, 14, 2);
+          }
+        });
+
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(p.x * T + 9, p.y * T + 5, 14, 8);
+        ctx.fillStyle = "#52b788";
+        ctx.fillRect(p.x * T + 8, p.y * T + 13, 16, 12);
+
+        const zoneNames = ["MOSSY TRAIL", "RAINY RAVINE", "SWAMP OF MIA", "DEEP RIFT"];
+        const zName = zoneNames[Math.min(zoneNames.length - 1, st.floor - 1)];
+        document.getElementById("wFloor").textContent = `FLOOR ${st.floor} // ${zName}`;
+        document.getElementById("wStats").textContent = `LV.${st.lvl} • XP:${st.xp} • TREATS:${st.treats}`;
       }
 
-      landmarks.forEach(l => {
-        ctx.fillStyle = PAL.darkest;
-        ctx.fillRect(l.x * T + 4, l.y * T + 4, T - 8, T - 8);
-        ctx.fillStyle = PAL.lightest;
-        ctx.font = "bold 9px monospace";
-        ctx.fillText(l.tag, l.x * T + 5, l.y * T + 19);
+      window.wStep = function (dx, dy) {
+        const nx = p.x + dx, ny = p.y + dy;
+        if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS || grid[ny][nx] === 3) return;
+        trail.unshift({ x: p.x, y: p.y });
+        if (trail.length > 6) trail.pop();
+        p.x = nx; p.y = ny;
+        draw();
+
+        const RPG = window.LolaRPG;
+        if (!RPG) return;
+        const log = document.getElementById("wildLog");
+        const hit = nodes.find(n => n.x === nx && n.y === ny);
+
+        if (hit) {
+          if (hit.type === "TOWN") {
+            log.textContent = "🌀 Warping back to Portland Sanctuary...";
+            const homeLink = document.querySelector('.nav__link[href*="index"]');
+            if (homeLink) homeLink.click();
+            return;
+          }
+          if (hit.type === "CHEST" && !chestLooted) {
+            chestLooted = true;
+            RPG.state.rupees += 15;
+            RPG.state.treats += 1;
+            RPG.save();
+            log.textContent = "🎁 Opened Supply Crate! +15 Rupees & +1 Treat!";
+            draw();
+            return;
+          }
+          if (hit.type === "BOSS") {
+            const bosses = ["TRASH PANDA KING", "STORM COYOTE", "GIANT SWAMP HAWK", "VOID ROOMBA"];
+            const bName = bosses[Math.min(bosses.length - 1, RPG.state.floor - 1)];
+            const catchMia = (RPG.state.floor >= 3 && !RPG.state.party.includes("MIA")) ? "MIA" : null;
+            log.textContent = catchMia
+              ? `⚔️ ${bName} appears—and 21-yr-old Jack Russell Alpha MIA is fighting alongside it! Throw a Treat!`
+              : `⚔️ Floor ${RPG.state.floor} Guardian: ${bName}!`;
+            RPG.startBattle({ foeName: catchMia ? "SWAMP ALPHA MIA" : bName, baseHp: 34, catchPet: catchMia, isFloorBoss: true });
+            chestLooted = false;
+            return;
+          }
+        }
+
+        if (grid[ny][nx] === 2 && Math.random() < 0.36) {
+          const candidates = ["SHARK", "LD"];
+          if (RPG.state.floor >= 3) candidates.push("MIA");
+          const wild = candidates.filter(id => !RPG.state.party.includes(id));
+          const pick = wild.length ? wild[Math.floor(Math.random() * wild.length)] : null;
+
+          if (pick) {
+            log.textContent = `🌿 Wild ${pick} ambushed you! Weaken it & throw a Treat!`;
+            RPG.startBattle({ foeName: `WILD ${pick}`, baseHp: 22, catchPet: pick });
+          } else {
+            const mobs = ["FERAL SQUIRREL", "MOSS SLIME", "ROGUE DRONE"];
+            const mob = mobs[Math.floor(Math.random() * mobs.length)];
+            log.textContent = `🌿 A wild ${mob} jumped out!`;
+            RPG.startBattle({ foeName: mob, baseHp: 20 });
+          }
+        } else {
+          log.textContent = `Floor ${RPG.state.floor} (${nx},${ny}) — Lead: ${RPG.state.lead}`;
+        }
+      };
+
+      window.wSwap = () => {
+        const st = window.LolaRPG?.state;
+        if (!st) return;
+        st.lead = st.party[(st.party.indexOf(st.lead) + 1) % st.party.length];
+        window.LolaRPG.save();
+        document.getElementById("wildLog").textContent = `${st.lead} took the lead!`;
+        draw();
+      };
+
+      window.addEventListener("keydown", e => {
+        if (!document.getElementById("wild-canvas")) return;
+        if (["ArrowUp","w","W"].includes(e.key)) { e.preventDefault(); wStep(0, -1); }
+        if (["ArrowDown","s","S"].includes(e.key)) { e.preventDefault(); wStep(0, 1); }
+        if (["ArrowLeft","a","A"].includes(e.key)) { e.preventDefault(); wStep(-1, 0); }
+        if (["ArrowRight","d","D"].includes(e.key)) { e.preventDefault(); wStep(1, 0); }
       });
 
-      // Trailing Companion Dog
-      ctx.fillStyle = PAL.darkest;
-      ctx.fillRect(dog.x * T + 9, dog.y * T + 11, 14, 12);
-      ctx.fillStyle = PAL.lightest;
-      ctx.fillRect(dog.x * T + 9, dog.y * T + 20, 4, 3);
-      ctx.fillRect(dog.x * T + 19, dog.y * T + 20, 4, 3);
+      cvs.addEventListener("click", e => {
+        const r = cvs.getBoundingClientRect();
+        const tx = Math.floor(((e.clientX - r.left) * (cvs.width / r.width)) / T);
+        const ty = Math.floor(((e.clientY - r.top) * (cvs.height / r.height)) / T);
+        const dx = Math.sign(tx - p.x), dy = Math.sign(ty - p.y);
+        if (dx) wStep(dx, 0); else if (dy) wStep(0, dy);
+      });
 
-      // Player Walker
-      ctx.fillStyle = PAL.darkest;
-      ctx.fillRect(p.x * T + 8, p.y * T + 6, 16, 20);
-      ctx.fillStyle = PAL.light;
-      ctx.fillRect(p.x * T + 10, p.y * T + 8, 12, 6);
-    }
-
-    function step(dx, dy) {
-      const nx = p.x + dx, ny = p.y + dy;
-      if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return;
-      if (map[ny][nx] === 2) return;
-      dog.x = p.x; dog.y = p.y;
-      p.x = nx; p.y = ny;
-      interact();
-      drawGB();
-    }
-
-    function interact() {
-      const hit = landmarks.find(l => l.x === p.x && l.y === p.y);
-      const box = document.getElementById("gbText");
-      if (hit) box.textContent = hit.msg;
-      else box.textContent = `Walking ${pack[companionIdx]}... (${p.x},${p.y}) | Press B to swap lead dog.`;
-    }
-
-    function cycleDog() {
-      companionIdx = (companionIdx + 1) % pack.length;
-      document.getElementById("gbText").textContent = `${pack[companionIdx]} took the lead on the leash!`;
-    }
-
-    window.addEventListener("keydown", e => {
-      if (["ArrowUp","w","W"].includes(e.key)) { e.preventDefault(); step(0, -1); }
-      if (["ArrowDown","s","S"].includes(e.key)) { e.preventDefault(); step(0, 1); }
-      if (["ArrowLeft","a","A"].includes(e.key)) { e.preventDefault(); step(-1, 0); }
-      if (["ArrowRight","d","D"].includes(e.key)) { e.preventDefault(); step(1, 0); }
-    });
-
-    cvs.addEventListener("click", e => {
-      const r = cvs.getBoundingClientRect();
-      const tx = Math.floor(((e.clientX - r.left) * (cvs.width / r.width)) / T);
-      const ty = Math.floor(((e.clientY - r.top) * (cvs.height / r.height)) / T);
-      const dx = Math.sign(tx - p.x), dy = Math.sign(ty - p.y);
-      if (dx) step(dx, 0);
-      else if (dy) step(0, dy);
-    });
-
-    drawGB();
+      window.addEventListener("lolasys:rpg-update", draw);
+      setTimeout(draw, 120);
+    })();
   </script>
 </body>
 </html>
+
