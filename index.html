@@ -1,59 +1,105 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LOLAsys // LotsOfLoveAlwaysys</title>
-  <link rel="stylesheet" href="css/style.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[YOUR NAME] · Portfolio</title>
+<link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="world-page">
+<canvas id="world"></canvas>
+<div class="vignette"></div>
 
-  <header class="site-header">
-    <a href="index.html" class="brand"><span class="brand__tag">LOLASYS</span><span>LotsOfLoveAlwaysys</span></a>
-    <nav class="nav">
-      <a href="index.html" class="nav__link is-active">Home</a>
-      <a href="resume.html" class="nav__link">Resume</a>
-      <a href="game.html" class="nav__link">Dog Walker</a>
-      <a href="videos.html" class="nav__link">Videos</a>
-    </nav>
-  </header>
+<header class="hud">
+  <a class="hud__brand" href="#" data-act="close"><span class="brand__tag">LV</span> [YOUR NAME] <span id="hudStat" class="hud__stat"></span></a>
+  <nav class="hud__nav">
+    <button class="hud__link hud__link--hl play-btn" data-act="play">▶ PLAY FULL GAME</button>
+    <button class="hud__link hud__link--hl" data-open="about">▣ Who made this</button>
+    <button class="hud__link" data-open="cv">CV</button>
+    <button class="hud__link" data-open="videos">Videos</button>
+    <button class="hud__link" data-open="studio">Studio</button>
+  </nav>
+</header>
 
-  <main class="page-wrap">
-    <section class="panel">
-      <span class="eyebrow">SYSTEM INDEX // PORTLAND, OR</span>
-      <h1 style="color:var(--gold); font-size:1.5rem; margin-bottom:8px;">Welcome to Lola Systems</h1>
-      <p style="color:var(--muted); max-width:640px;">
-        Built from scratch in modular HTML5, CSS3, and vanilla JavaScript. Use the directory below to inspect my professional background, play the Game Boy JRPG dog-walker, or browse the Dame Time &amp; MiniDV footage archive.
-      </p>
+<div class="world-hud">
+  <button class="win-btn" id="swapBtn" title="Swap lead pet">🐾</button>
+  <button class="win-btn" id="shopBtn" title="Cassini's stall">🐱</button>
+  <span id="mMsg">←/→ move · ↑ or space jump</span>
+</div>
 
-      <div class="dir-grid">
-        <a href="resume.html" class="dir-card">
-          <div>
-            <h3>01 // Resume &amp; Skills</h3>
-            <p>Clean, recruiter-ready overview of my experience, analytical background, and technical stack.</p>
-          </div>
-          <span class="btn">Open Resume →</span>
-        </a>
+<div class="touchpad">
+  <div><button data-t="l" aria-label="Left">◀</button><button data-t="r" aria-label="Right">▶</button></div>
+  <button data-t="j" aria-label="Jump">⤒</button>
+</div>
 
-        <a href="game.html" class="dir-card">
-          <div>
-            <h3>02 // JRPG Dog Walker</h3>
-            <p>Classic Game Boy dot-matrix neighborhood walk featuring Lola, Shark, Mia, LD, Kari, Oona, and Hunter.</p>
-          </div>
-          <span class="btn">Launch Game →</span>
-        </a>
-
-        <a href="videos.html" class="dir-card">
-          <div>
-            <h3>03 // Dame Time &amp; Videos</h3>
-            <p>Rip City 0.9s tribute, Lola's MiniDV transfer, and personal footage shot over the years.</p>
-          </div>
-          <span class="btn btn--accent">Open Vault →</span>
-        </a>
+<section class="hub" id="hub">
+  <div class="hub__veil" data-act="close"></div>
+  <div class="hub__card">
+    <div class="hub__bar">
+      <div class="hub__tabs">
+        <button class="hub__tab" data-tab="about">About</button>
+        <button class="hub__tab" data-tab="cv">CV</button>
+        <button class="hub__tab" data-tab="videos">Videos</button>
+        <button class="hub__tab" data-tab="studio">Studio</button>
       </div>
-    </section>
-  </main>
+      <button class="btn play-btn" data-act="play">▶ PLAY FULL GAME</button>
+    </div>
+    <div class="hub__body">
 
-  <script src="js/overlay.js"></script>
+      <div class="hub__pane" id="pane-about" hidden>
+        <span class="eyebrow">WHO MADE THIS</span>
+        <h1>Hi, I'm [YOUR NAME].</h1>
+        <p>[One or two lines on what you do professionally.]</p>
+        <p>This whole site is a mini RPG I built because I'm a gamer. The dog running behind this card is Lola. There is a bigger game hiding in here, and something is sprouting in the bottom-left corner of the page.</p>
+        <ul><li>Full game: ← → or A D to move, ↑, W or space to jump (on-screen buttons on touch)</li><li>Esc pauses the game and brings this page back; your progress is saved</li><li>Grab treats, stomp slimes, find the scroll at the far end</li></ul>
+        <a class="btn" data-open="cv">VIEW CV</a>
+      </div>
+
+      <div class="hub__pane resume" id="pane-cv" hidden>
+        <span class="eyebrow">CV</span>
+        <h2>[Your Title]</h2>
+        <p>[Two-line summary.]</p>
+        <div class="role"><div class="role__top"><h3>[Job Title] · [Company]</h3><span>[2022 – Present]</span></div>
+          <p>[What you did and what changed because of it.]</p>
+          <div class="tags"><span class="tag-chip">[skill]</span><span class="tag-chip">[skill]</span></div></div>
+        <div class="role"><div class="role__top"><h3>[Job Title] · [Company]</h3><span>[2019 – 2022]</span></div>
+          <p>[Description.]</p>
+          <div class="tags"><span class="tag-chip">[skill]</span></div></div>
+        <p style="margin-top:14px"><a class="btn" href="assets/CV.pdf" download>⬇ DOWNLOAD PDF</a></p>
+      </div>
+
+      <div class="hub__pane" id="pane-videos" hidden>
+        <span class="eyebrow">VIDEOS</span>
+        <div class="hero-combo">
+          <div class="media-card"><b>Dame Time</b><div class="media-slot">[video slot]</div></div>
+          <div class="media-card"><b>Lola MiniDV</b><div class="media-slot">[video slot]</div></div>
+        </div>
+        <div class="archive-grid">
+          <div class="archive-item">[archive 01]</div><div class="archive-item">[archive 02]</div>
+          <div class="archive-item" data-secret-ld title="📼" style="cursor:pointer">📼 tape 04</div>
+        </div>
+      </div>
+
+      <div class="hub__pane" id="pane-studio" hidden>
+        <span class="eyebrow">PRIVATE STUDIO</span>
+        <div id="studioGate">
+          <h2>Friends only</h2>
+          <p>Enter the passcode I gave you.</p>
+          <div class="gate"><input id="studioCode" type="password" placeholder="passcode" autocomplete="off"><button class="btn" id="studioGo">ENTER</button></div>
+          <p id="studioMsg" style="color:var(--muted)"></p>
+        </div>
+        <div id="studioInner" hidden>
+          <h2>The Studio</h2>
+          <div class="media-slot">[private films go here]</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<script src="js/overlay.js"></script>
+<script src="js/rpg-core.js"></script>
+<script src="js/world.js"></script>
 </body>
 </html>

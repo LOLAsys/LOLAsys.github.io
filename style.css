@@ -281,3 +281,64 @@ canvas#gb-screen {
   0%, 100% { background: var(--surface-alt); }
   50% { background: var(--vine); }
 }
+ 
+/* ===== WORLD-AS-PAGE ===== */
+.world-page { overflow: hidden; height: 100vh; }
+#world { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; touch-action: none; z-index: 0; display: block; }
+.vignette {
+  position: fixed; inset: 0; pointer-events: none; z-index: 5;
+  background:
+    linear-gradient(rgba(5,8,7,.92), rgba(5,8,7,0) 150px),
+    radial-gradient(ellipse at 50% 58%, rgba(0,0,0,0) 52%, rgba(5,8,7,.7) 100%);
+}
+.hud { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 22px; }
+.hud__brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: bold; letter-spacing: .5px; }
+.hud__nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.hud__link, .hub__tab {
+  background: rgba(17,24,22,.72); color: var(--text); border: 1px solid var(--border);
+  padding: 6px 13px; font-family: var(--font-mono); font-size: .8rem; cursor: pointer; backdrop-filter: blur(4px);
+}
+.hud__link:hover, .hub__tab:hover, .hub__tab.is-active { border-color: var(--vine-bright); color: var(--gold); }
+.hud__link--hl { border-color: var(--gold); color: var(--gold); animation: hlPulse 2.2s ease-in-out infinite; }
+@keyframes hlPulse { 0%,100% { box-shadow: 0 0 0 rgba(244,162,97,0); } 50% { box-shadow: 0 0 12px rgba(244,162,97,.55); } }
+.world-hud { position: fixed; left: 16px; bottom: 14px; z-index: 20; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .72rem; text-shadow: 1px 1px 0 #000; }
+.hub { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; align-items: flex-start; padding: 84px 16px 24px; }
+.hub[hidden] { display: none; }
+.hub__veil { position: absolute; inset: 0; background: rgba(5,8,7,.74); backdrop-filter: blur(3px); }
+.hub__card { position: relative; width: 100%; max-width: 880px; max-height: 100%; display: flex; flex-direction: column; background: rgba(17,24,22,.97); border: 2px solid var(--vine); box-shadow: 0 24px 70px rgba(0,0,0,.65); }
+.hub__bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 2px solid var(--vine); }
+.hub__tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.hub__body { overflow: auto; padding: 24px; }
+.hub__pane h1, .hub__pane h2 { color: var(--gold); margin-bottom: 10px; }
+.hub__pane p { color: #cfe3d9; margin-bottom: 10px; }
+.hub__pane ul { margin: 0 0 10px 18px; color: #cfe3d9; }
+.gate { display: flex; gap: 8px; margin: 12px 0; }
+.gate input { flex: 1; background: var(--bg); border: 1px solid var(--vine); color: var(--text); font-family: var(--font-mono); padding: 7px 10px; }
+@media (max-width: 640px) { .hub { padding-top: 112px; } .hud { padding: 10px 12px; } }
+ 
+/* ===== RESPONSIVE + MODES ===== */
+body.world-page { background: #26456e; }
+#world { inset: auto; left: 0; bottom: 0; }
+.hud__stat { color: var(--gold); font-size: .72rem; margin-left: 6px; font-weight: normal; }
+.play-btn { display: none; }
+body.is-full .play-btn { display: inline-block; }
+body.in-game .hud .play-btn { display: none; }
+.hud__link--hl:not(.play-btn) { animation: none; border-color: var(--border); color: var(--text); }
+body.in-game .hud__link--hl:not(.play-btn) { animation: hlPulse 2.2s ease-in-out infinite; border-color: var(--gold); color: var(--gold); }
+.world-hud { display: none; left: 50%; transform: translateX(-50%); bottom: 12px; white-space: nowrap; }
+body.in-game .world-hud { display: flex; }
+.touchpad { display: none; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 25; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.touchpad > div { display: flex; gap: 10px; }
+.touchpad button { pointer-events: auto; width: 66px; height: 66px; font-size: 1.4rem; color: #fff; background: rgba(17,24,22,.7); border: 2px solid var(--vine-bright); border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.touchpad button:active { background: var(--vine); }
+@media (pointer: coarse) { body.in-game .touchpad { display: flex; } body.in-game .world-hud { bottom: 92px; } }
+.hub { padding-bottom: 24px; }
+@media (max-width: 640px) {
+  .hub { padding: 100px 8px 92px; }
+  .hub__body { padding: 16px; }
+  .hud__link, .hub__tab { padding: 5px 9px; font-size: .72rem; }
+  .hud__brand { font-size: .82rem; }
+  .hub__card { max-height: 100%; }
+}
+@media (max-height: 460px) and (orientation: landscape) { .hub { padding-top: 60px; padding-bottom: 12px; } .hud { padding: 6px 12px; } }
+ 
