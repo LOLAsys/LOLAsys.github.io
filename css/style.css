@@ -16,7 +16,7 @@
   --font-mono: 'Courier New', Courier, monospace;
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
-
+ 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   background: var(--bg);
@@ -25,7 +25,7 @@ body {
   line-height: 1.6;
   overflow-x: hidden;
 }
-
+ 
 /* Sticky Top Navigation */
 .site-header {
   position: sticky;
@@ -59,7 +59,7 @@ body {
   border-color: var(--vine-bright);
   color: var(--gold);
 }
-
+ 
 /* Layout Container & Panels */
 .page-wrap {
   max-width: 860px;
@@ -99,7 +99,7 @@ body {
 }
 .btn:hover { background: var(--vine-bright); color: #080b0a; }
 .btn--accent { background: var(--accent); border-color: #ff8fa3; }
-
+ 
 /* Landing Page Directory Grid */
 .dir-grid {
   display: grid;
@@ -124,7 +124,7 @@ body {
 }
 .dir-card h3 { color: var(--gold); margin-bottom: 6px; font-size: 1.05rem; }
 .dir-card p { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
-
+ 
 /* Resume Page Styling */
 .resume { font-family: var(--font-sans); }
 .role {
@@ -152,7 +152,7 @@ body {
   font-size: 0.78rem;
   font-family: var(--font-mono);
 }
-
+ 
 /* Game Boy JRPG Shell (game.html) */
 .gb-shell {
   max-width: 480px;
@@ -217,7 +217,7 @@ canvas#gb-screen {
 }
 .ab-btns { display: flex; gap: 10px; }
 .ab-btns button { background: #8f1d3b; border-radius: 50%; width: 38px; height: 38px; }
-
+ 
 /* Video & Archive Grid (videos.html) */
 .hero-combo {
   display: grid;
@@ -281,7 +281,7 @@ canvas#gb-screen {
   0%, 100% { background: var(--surface-alt); }
   50% { background: var(--vine); }
 }
-
+ 
 /* ================= MOBILE + OVERWORLD + ISO GAME ================= */
 html { -webkit-text-size-adjust: 100%; }
 .site-header { flex-wrap: wrap; gap: 8px; padding-top: max(12px, env(safe-area-inset-top)); }
@@ -294,7 +294,7 @@ html { -webkit-text-size-adjust: 100%; }
   .panel { padding: 16px; box-shadow: 4px 4px 0 #050807; }
   .role { padding: 14px; }
 }
-
+ 
 /* --- Overworld main menu (index.html) --- */
 body.ow { overflow: hidden; }
 body.ow .site-header { background: rgba(10,14,13,.55); backdrop-filter: blur(3px); border-bottom-color: rgba(45,106,79,.5); }
@@ -327,7 +327,7 @@ body.ow .site-header { background: rgba(10,14,13,.55); backdrop-filter: blur(3px
   .ow-title { top: 70px; left: 3vw; } .ow-title h1 { font-size: 1.6rem; } .ow-title p { display: none; }
   .ow-menu { flex-direction: row; bottom: 10px; } .ow-hint { display: none; } .ow-item { padding: 8px 10px; }
 }
-
+ 
 /* --- Isometric Dog Walker Pro (game.html) --- */
 .iso-frame { max-width: 700px; margin: 0 auto; background: #070a09; border: 3px solid var(--vine); box-shadow: 6px 6px 0 #050807; padding: 10px; }
 .iso-hud { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .7rem; color: var(--gold); margin-bottom: 6px; letter-spacing: .5px; }
@@ -341,7 +341,7 @@ body.ow .site-header { background: rgba(10,14,13,.55); backdrop-filter: blur(3px
 .isodpad button:active { background: var(--vine); }
 .iso-pad .ab-btns button { width: 54px; height: 54px; border-radius: 50%; background: #8f1d3b; }
 .iso-hintbox { font-size: .66rem; color: var(--muted); text-align: center; line-height: 1.5; }
-
+ 
 /* mobile polish */
 @media (max-width: 640px) {
   .site-header { padding: 6px 8px; gap: 6px; flex-wrap: nowrap; }
@@ -355,3 +355,22 @@ body.ow .site-header { background: rgba(10,14,13,.55); backdrop-filter: blur(3px
   .ow-menu { flex-direction: row; width: 94vw; gap: 6px; }
   .ow-item { flex: 1 1 0; font-size: .68rem; padding: 12px 4px; }
 }
+ 
+/* ===== responsive pass 2 ===== */
+img, video, canvas, iframe { max-width: 100%; }
+a, button, .btn { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+body.ow { overscroll-behavior: none; }
+.page-wrap.overworld { height: 100vh; height: 100dvh; }
+@media (max-width: 700px) {
+  input, select, textarea { font-size: 16px; }
+  .page-wrap { padding-bottom: 150px; }
+}
+@media (max-width: 640px) {
+  .iso-frame { padding: 6px; border-width: 2px; box-shadow: 4px 4px 0 #050807; }
+  .isodpad { grid-template-columns: repeat(2, 66px); gap: 8px; }
+  .isodpad button { height: 66px; font-size: 1.3rem; }
+  .iso-pad .ab-btns button { width: 64px; height: 64px; }
+  .iso-hintbox { display: none; }
+  .iso-hud { font-size: .64rem; }
+}
+ 
