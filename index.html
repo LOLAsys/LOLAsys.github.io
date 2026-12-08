@@ -29,29 +29,45 @@
   </div>
   <p class="ow-hint">Tap a building, tap the ground, or pick from the menu.</p>
   <nav class="ow-menu" aria-label="Main menu">
+    <button class="ow-item ball-menu-btn" id="bagBtn" type="button">🎒 BAG (<span id="bagCount">0</span>)</button>
     <a class="ow-item" data-go="resume" href="resume.html">▶ RESUME</a>
     <a class="ow-item" data-go="game" href="game.html">▶ DOG WALKER PRO</a>
     <a class="ow-item" data-go="videos" href="videos.html">▶ VIDEOS</a>
     <button class="ow-item ball-menu-btn is-empty" id="homeBallBtn" type="button" style="display:none">🎾 THROW BALL (x<span id="homeBallCount">0</span>)</button>
   </nav>
 </main>
+<div id="creator" class="creator" hidden>
+  <div class="creator-panel">
+    <div class="creator-title">NEW GAME // MAKE YOUR DUDE</div>
+    <canvas id="creatorCv" width="96" height="96" role="img" aria-label="Player character preview"></canvas>
+    <label class="creator-name">NAME <input id="playerName" maxlength="12" value="DUDE" /></label>
+    <div class="creator-row"><span>BODY</span><button type="button" data-cycle="body:-1">◀</button><b id="optBody">Neutral</b><button type="button" data-cycle="body:1">▶</button></div>
+    <div class="creator-row"><span>SKIN</span><button type="button" data-cycle="skin:-1">◀</button><b id="optSkin">Tan</b><button type="button" data-cycle="skin:1">▶</button></div>
+    <div class="creator-row"><span>HAIR STYLE</span><button type="button" data-cycle="style:-1">◀</button><b id="optStyle">Short</b><button type="button" data-cycle="style:1">▶</button></div>
+    <div class="creator-row"><span>HAIR COLOR</span><button type="button" data-cycle="hair:-1">◀</button><b id="optHair">Brown</b><button type="button" data-cycle="hair:1">▶</button></div>
+    <div class="creator-row"><span>OUTFIT</span><button type="button" data-cycle="outfit:-1">◀</button><b id="optOutfit">Forest</b><button type="button" data-cycle="outfit:1">▶</button></div>
+    <div class="creator-btns"><button type="button" id="creatorRandom">🎲 RANDOM</button><button type="button" id="creatorStart" class="creator-start">START ▶</button></div>
+    <div class="creator-sub">Tap the ground to walk around town. Your dogs will follow you, and the people here are worth talking to.</div>
+  </div>
+</div>
 
 <script>
 (function () {
   const cv = document.getElementById("ow");
   if (!cv) return;
   const g = cv.getContext("2d");
-  const N = 14; // walkable tiles per side (dogs roam / ball lands anywhere in this grid)
+  const N = 24; // walkable tiles per side (dogs roam / ball lands anywhere in this grid; camera pans over it)
   let S = 2, W = 300, H = 200;
+  let camU = 11.5, camV = 11.5; // camera center in world coords, follows your created character
   function fit() {
-    S = Math.max(0.6, Math.min(7, innerWidth / 480, innerHeight / 300)); // frame the full 14x14 island at any aspect (portrait phones scale below 1x)
+    S = Math.max(0.8, Math.min(6, innerWidth / 340, innerHeight / 220)); // tile-size framing; camera pans over the 18x18 island
     W = Math.ceil(innerWidth / S); H = Math.ceil(innerHeight / S);
     cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
   }
   fit();
   addEventListener("resize", () => { if (cv.isConnected) fit(); });
 
-  const P = (u, v) => ({ x: Math.round(W / 2 + (u - v) * 16), y: Math.round(H * 0.58 + (u + v - (N - 1)) * 8) });
+  const P = (u, v) => ({ x: Math.round(W / 2 + ((u - camU) - (v - camV)) * 16), y: Math.round(H * 0.58 + ((u - camU) + (v - camV)) * 8) });
   const poly = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
   const tile = (cx, cy, col) => poly([[cx, cy - 8], [cx + 16, cy], [cx, cy + 8], [cx - 16, cy]], col);
   const box = (cx, cy, hw, hh, h, top, left, right) => {
@@ -62,22 +78,24 @@
 
   // ---- map ----
   const B = [
-    { id: "resume", u: 3, v: 3, ent: [3, 4], label: "RESUME", h: 21 },
-    { id: "game", u: 10, v: 3, ent: [10, 4], label: "DOG WALKER", h: 19 },
-    { id: "videos", u: 3, v: 10, ent: [3, 9], label: "VIDEOS", h: 16 }
+    { id: "resume", u: 5, v: 5, ent: [5, 6], label: "RESUME", h: 21 },
+    { id: "shrine", u: 12, v: 3, ent: [12, 4], label: "SHRINE", h: 20 },
+    { id: "game", u: 18, v: 5, ent: [18, 6], label: "DOG WALKER", h: 19 },
+    { id: "shop", u: 14, v: 10, ent: [14, 11], label: "THE WANDERING PAW", h: 16 },
+    { id: "videos", u: 5, v: 18, ent: [5, 17], label: "VIDEOS", h: 16 }
   ];
   const T = Array.from({ length: N }, () => Array(N).fill("g"));
   const set = (u, v, c) => { T[v][u] = c; };
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
     const edge = u === 0 || v === 0 || u === N - 1 || v === N - 1, r = rnd();
-    const nearB = [[3, 3], [10, 3], [3, 10]].some(([bu, bv]) => Math.hypot(bu - u, bv - v) < 1.9);
+    const nearB = [[5, 5], [18, 5], [5, 18], [14, 10], [12, 3]].some(([bu, bv]) => Math.hypot(bu - u, bv - v) < 1.9);
     if (edge ? r < 0.7 : (r < 0.1 && !nearB)) set(u, v, "t"); else if (r > 0.86) set(u, v, "f");
   }
-  for (let i = 3; i <= 10; i++) set(i, 7, "p");
-  for (let v = 4; v <= 10; v++) set(3, v, "p");
-  for (let v = 4; v <= 7; v++) set(10, v, "p");
-  [[10, 10], [11, 10], [12, 10], [10, 11], [11, 11], [12, 11], [11, 9]].forEach(([u, v]) => set(u, v, "w"));
+  for (let i = 5; i <= 18; i++) set(i, 12, "p");
+  for (let v = 6; v <= 18; v++) set(5, v, "p");
+  for (let v = 6; v <= 12; v++) set(18, v, "p");
+  [[18, 18], [19, 18], [20, 18], [18, 19], [19, 19], [20, 19], [19, 17]].forEach(([u, v]) => set(u, v, "w"));
   B.forEach(b => set(b.u, b.v, "b"));
 
   // ---- pets ----
@@ -87,8 +105,15 @@
     if (!imgs[id]) { const im = new Image(); im.src = "data:image/svg+xml;utf8," + encodeURIComponent(R.DEX[id].svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"')); imgs[id] = im; }
     return imgs[id];
   };
+  const NPCS = [
+    { id: "KARI", name: "KARI", u: 5, v: 7, kind: "kari" },
+    { id: "CASSINI", name: "CASSINI", u: 14, v: 11, kind: "cassini" },
+    { id: "HUNTER", name: "HUNTER", u: 17, v: 6, kind: "hunter" },
+    { id: "OONA", name: "OONA", u: 6, v: 17, kind: "oona" }
+  ];
+  const npcAt = (pt) => NPCS.find(n => { const c = P(n.u, n.v); return Math.abs(pt.x - c.x) < 14 && pt.y > c.y - 26 && pt.y < c.y + 6; });
   let mission = null, navigating = false, hover = null;
-  let ballMode = false, ballThrow = null, truffleCooldownUntil = 0, lastBallKey = "";
+  let ballMode = false, ballThrow = null, fishing = null, truffleCooldownUntil = 0, lastBallKey = "";
   const HINT_DEFAULT = "Tap a building, tap the ground, or pick from the menu.";
   let hintTimer = null;
   function owHint(msg, holdMs) {
@@ -103,26 +128,29 @@
     if (!btn) return;
     const owned = !!(R && R.state.ballFound && R.state.party.includes("LOU"));
     const n = R ? (R.state.balls || 0) : 0;
-    const key = owned + "|" + n + "|" + ballMode + "|" + !!ballThrow;
+    const bagN = n + (R ? R.state.inventory.reduce((s, i) => s + i.qty, 0) : 0);
+    const key = owned + "|" + n + "|" + bagN + "|" + ballMode + "|" + !!ballThrow;
     if (key === lastBallKey) return; lastBallKey = key;
     btn.style.display = owned ? "" : "none";
     if (cnt) cnt.textContent = n;
+    const bagCnt = document.getElementById("bagCount");
+    if (bagCnt) bagCnt.textContent = bagN;
     btn.classList.toggle("is-on", ballMode);
     btn.classList.toggle("is-empty", !n && !ballMode);
     cv.style.cursor = ballMode ? "crosshair" : cv.style.cursor;
   }
   function toggleHomeThrow() {
-    const R = window.LolaRPG; if (!R) return;
-    if (!R.state.ballFound) { owHint("🎾 No ball yet! Unlock Lou, then find Lou's Ball in the Wilds grass.", 3500); return; }
-    if (!R.state.party.includes("LOU")) { owHint("🎾 Unlock Lou first — only then can you throw (and find) her ball.", 3500); return; }
-    if (!ballMode && !(R.state.balls > 0)) { owHint("🎾 Ball's already out being fetched!", 2500); return; }
+    const R = window.LolaRPG; if (!R || !playerReady) return;
+    if (!R.state.ballFound) { owHint("🎾 No ball yet. Unlock Lou, then find it in the Wilds.", 3500); return; }
+    if (!R.state.party.includes("LOU")) { owHint("🎾 You have to unlock Lou first.", 3500); return; }
+    if (!ballMode && !(R.state.balls > 0)) { owHint("🎾 Someone already has it.", 2500); return; }
     ballMode = !ballMode;
-    if (ballMode) owHint("🎾 Tap the ground to throw Lou's Ball!", 3000);
+    if (ballMode) owHint("🎾 Tap the ground to throw it.", 3000);
     else owHint(HINT_DEFAULT);
     syncHomeBallBtn();
   }
   function pickBallWinner(toU, toV) {
-    const R = window.LolaRPG, L = pets[R ? R.state.lead : "LOLA"];
+    const R = window.LolaRPG, L = playerReady ? playerObj : pets[R ? R.state.lead : "LOLA"];
     const nearLead = L ? Math.hypot(toU - L.u, toV - L.v) < 1.5 : false;
     const weights = { LOU: 55, MIA: 20, LD: 15, LOLA: nearLead ? 10 : 0, SHARK: 5, CASSINI: 0, TRUDIE: 0 };
     let total = 0; const entries = [];
@@ -142,39 +170,198 @@
   function startHomeThrow(tu, tv) {
     const R = window.LolaRPG; if (!R || !(R.state.balls > 0)) return;
     R.state.balls = 0; R.save();
-    const L = pets[R.state.lead] || Object.values(pets)[0];
+    const L = playerReady ? playerObj : (pets[R.state.lead] || Object.values(pets)[0]);
     ballThrow = { phase: "fly", fromU: L ? L.u : tu, fromV: L ? L.v : tv, toU: tu, toV: tv, start: performance.now(), dur: 450, winner: null, detoured: false };
     ballMode = false;
     owHint("🎾 Thrown!", 1500);
     lastBallKey = ""; syncHomeBallBtn();
   }
 
+  const ITEM_NAMES = { cheese: "Cheese (bait)", truffle: "Truffle", bluegill: "Bluegill", trout: "Trout", golden_koi: "Golden Koi", boot: "Old Boot", tonic: "Healing Tonic", elixir: "Elixir", revive_tonic: "Revive Tonic" };
+  const SELL_FALLBACK = { bluegill: 8, trout: 20, golden_koi: 75, boot: 1, truffle: 25 };
+  function openBag() {
+    const R = window.LolaRPG; if (!R) return;
+    const inv = R.state.inventory || [];
+    const sellVals = R.SELL_VALUES || SELL_FALLBACK;
+    const rows = [];
+    if (R.state.cheese > 0) rows.push(`🧀 Cheese (bait) ×${R.state.cheese} — click the pond to fish`);
+    inv.forEach(i => { const sell = sellVals[i.id]; rows.push(`${ITEM_NAMES[i.id] || i.id} ×${i.qty}${sell ? ` — sells for ${sell}R` : ""}`); });
+    const acts = [];
+    if (R.countItem("truffle") > 0) acts.push({ label: "🍄 EAT TRUFFLE (+2 TREATS)", keepOpen: true, fn: () => { if (R.removeItem("truffle", 1)) { R.state.treats += 2; R.save(); openBag(); } } });
+    const leadId = R.state.lead, leadMax = R.DEX[leadId].hp, leadHp = R.state.petHp[leadId] ?? leadMax;
+    if (R.countItem("tonic") > 0) acts.push({ label: `🧪 USE TONIC (HEALS ${leadId} +40)`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (R.removeItem("tonic", 1)) { R.state.petHp[leadId] = Math.min(leadMax, leadHp + 40); R.save(); openBag(); } } });
+    if (R.countItem("elixir") > 0) acts.push({ label: `✨ USE ELIXIR (FULL HEAL ${leadId})`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (R.removeItem("elixir", 1)) { R.state.petHp[leadId] = leadMax; R.save(); openBag(); } } });
+    if (R.countItem("revive_tonic") > 0) acts.push({ label: "💊 USE REVIVE TONIC", keepOpen: true, fn: () => { const down = [leadId, ...R.state.party].find(id => (R.state.petHp[id] ?? R.DEX[id].hp) <= 0); if (!down) { owHint("Nobody is down right now.", 2500); return; } if (R.removeItem("revive_tonic", 1)) { R.state.petHp[down] = Math.round(R.DEX[down].hp / 2); R.save(); openBag(); owHint(`${down} is back up at half health.`, 3000); } } });
+    const sellTotal = inv.reduce((s, i) => s + ((sellVals[i.id] || 0) * i.qty), 0);
+    if (sellTotal > 0) acts.push({ label: `💰 SELL FINDS (+${sellTotal}R)`, keepOpen: true, fn: () => { R.sellAll(); openBag(); } });
+    R.openModal({ tag: "BAG", title: "INVENTORY", body: rows.length ? rows.join("<br>") + `<br><br>Rupees: <b>${R.state.rupees}</b> | Treats: <b>${R.state.treats}</b> | 🎾 Balls: <b>${R.state.balls || 0}</b>` : "🎒 Your bag is empty for now.<br>Buy cheese from Cassini and fish the pond. Trudie sometimes finds truffles, too.", actions: acts });
+  }
+  const SHRINE_TIPS = [
+    "🎾 Lou wants that ball more than anything. Mia and LD are the next most likely to fetch it. Lola will only bother if it lands near you.",
+    "🧀 Cassini sells cheese, and cheese makes good fishing bait. Fish you catch can be sold back to him for Rupees.",
+    "🍄 Trudie won't fetch. She would rather sniff out truffles, which you can eat for treats or sell for Rupees.",
+    "🎬 Oona guards the Videos vault. Reach Floor 2 or pay her 25 Rupees to get in. Dame Time awaits.",
+    "👀 LD takes the long way to everything. She is blind, unbothered, and still usually first.",
+    "📜 Kari keeps the Resume tab open for visitors. Reaching Level 2 lets her stamp it officially."
+  ];
+  let shrineTipIdx = 0;
+  function showShrineTip() {
+    const R = window.LolaRPG; if (!R) return;
+    const tip = SHRINE_TIPS[shrineTipIdx++ % SHRINE_TIPS.length];
+    R.openModal({ tag: "STARFALL SHRINE", title: "WANDERER'S TIPS", body: tip });
+  }
+  function startFishing(u, v) {
+    const R = window.LolaRPG; if (!R) return;
+    if (!R.state.cheese) { owHint("🎣 You need bait. Cassini sells cheese by the shop.", 4000); return; }
+    R.state.cheese--; R.save();
+    const now = performance.now();
+    fishing = { phase: "wait", u, v, start: now, biteAt: now + 1200 + Math.random() * 1800, biteStart: 0 };
+    owHint("🎣 Cast out. Wait for it...", 2500);
+  }
+  function resolveFishingClick() {
+    const R = window.LolaRPG; if (!R || !fishing) return;
+    if (fishing.phase === "wait") {
+      R.state.cheese = (R.state.cheese || 0) + 1; R.save();
+      fishing = null;
+      owHint("🎣 Reeled in early. Your cheese is saved.", 2500);
+      return;
+    }
+    const roll = Math.random();
+    if (roll < 0.15) { R.addItem("boot", 1); owHint("🥾 You caught a boot. It's in your bag, and Cassini will pay 1R for it.", 4000); }
+    else if (roll < 0.55) { R.addItem("bluegill", 1); owHint("🐟 Bluegill caught. It sells to Cassini for 8R.", 4000); }
+    else if (roll < 0.9) { R.addItem("trout", 1); owHint("🐟 Trout caught. It sells to Cassini for 20R.", 4000); }
+    else { R.state.xp += 5; R.addItem("golden_koi", 1); owHint("✨ Golden Koi caught! It sells for 75R, and you gained +5 XP.", 4500); }
+    fishing = null;
+  }
+
+  const LOOK_FALLBACK = { skinCols: ["#f7d7b5", "#eabb90", "#c98a5a", "#9a5f38", "#6f4127"], hairCols: ["#2b2b2b", "#6b4423", "#c98a3d", "#d9d9d9", "#b03a2e", "#3d6db5"], outfitCols: ["#2d6a4f", "#b03a2e", "#2f4fa3", "#e0a100", "#6d597a", "#22252a"] };
+  function lookCols() { const R = window.LolaRPG; return (R && R.LOOKS) || LOOK_FALLBACK; }
+  function lookFromState(p) { const C = lookCols(); return { skin: C.skinCols[p.skin ?? 2], hair: C.hairCols[p.hair ?? 1], style: p.style ?? 0, outfit: C.outfitCols[p.outfit ?? 0], body: p.body ?? 2 }; }
+  function drawFigure(c2, x, y, s, look) {
+    const R = (rx, ry, w, h, col) => { c2.fillStyle = col; c2.fillRect(x + rx * s, y + ry * s, w * s, h * s); };
+    R(-4, -6, 3, 5, "#2b2f36"); R(1, -6, 3, 5, "#2b2f36");
+    R(-4, -1, 3, 1, "#181a1f"); R(1, -1, 3, 1, "#181a1f");
+    if (look.body === 0) {
+      R(-6, -15, 12, 9, look.outfit);
+      R(-8, -14, 2, 7, look.outfit); R(6, -14, 2, 7, look.outfit);
+      R(-8, -8, 2, 3, look.skin); R(6, -8, 2, 3, look.skin);
+    } else if (look.body === 1) {
+      R(-5, -15, 10, 4, look.outfit); R(-4, -11, 8, 3, look.outfit); R(-5, -8, 10, 2, look.outfit);
+      R(-7, -14, 2, 7, look.outfit); R(5, -14, 2, 7, look.outfit);
+      R(-7, -8, 2, 3, look.skin); R(5, -8, 2, 3, look.skin);
+    } else {
+      R(-5, -15, 10, 9, look.outfit);
+      R(-7, -14, 2, 7, look.outfit); R(5, -14, 2, 7, look.outfit);
+      R(-7, -8, 2, 3, look.skin); R(5, -8, 2, 3, look.skin);
+    }
+    R(-4, -22, 8, 7, look.skin);
+    R(-2, -17, 1, 2, "#181a1f"); R(1, -17, 1, 2, "#181a1f");
+    if (look.style === 0) R(-4, -24, 8, 3, look.hair);
+    else if (look.style === 1) { R(-4, -24, 8, 3, look.hair); R(2, -26, 3, 2, look.hair); }
+    else if (look.style === 2) { R(-4, -25, 2, 3, look.hair); R(-1, -26, 2, 4, look.hair); R(2, -25, 2, 3, look.hair); }
+    else R(-2, -22, 2, 1, "#ffffff");
+  }
+  let playerReady = false, creatorChecked = false;
+  const playerObj = { u: 11.5, v: 11.5, tu: 11.5, tv: 11.5, f: 1, moving: false, hold: 0 };
+  const lookTmp = { skin: 2, hair: 1, style: 0, outfit: 0, body: 2 };
+  const OPT_LABELS = { skin: ["Porcelain", "Honey", "Tan", "Umber", "Deep"], body: ["Masculine", "Feminine", "Neutral"], style: ["Short", "Bun", "Spiky", "Bald"], hair: ["Black", "Brown", "Dirty blond", "Silver", "Red", "Blue"], outfit: ["Forest", "Crimson", "Royal", "Mustard", "Grape", "Charcoal"] };
+  function refreshCreator() {
+    const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    set("optBody", OPT_LABELS.body[lookTmp.body]); set("optSkin", OPT_LABELS.skin[lookTmp.skin]); set("optStyle", OPT_LABELS.style[lookTmp.style]); set("optHair", OPT_LABELS.hair[lookTmp.hair]); set("optOutfit", OPT_LABELS.outfit[lookTmp.outfit]);
+    const cv2 = document.getElementById("creatorCv");
+    if (cv2) { const c2 = cv2.getContext("2d"); c2.clearRect(0, 0, 96, 96); drawFigure(c2, 48, 88, 3, lookFromState(lookTmp)); }
+  }
+  function initCreator() {
+    const R = window.LolaRPG, el = document.getElementById("creator");
+    if (R && R.state.player) {
+      playerReady = true;
+      const p = R.state.player;
+      lookTmp.skin = p.skin ?? 2; lookTmp.hair = p.hair ?? 1; lookTmp.style = p.style ?? 0; lookTmp.outfit = p.outfit ?? 0; lookTmp.body = p.body ?? 2;
+      if (el) el.hidden = true;
+      return;
+    }
+    if (el) el.hidden = false;
+    refreshCreator();
+  }
+  document.querySelectorAll("[data-cycle]").forEach(btn => btn.addEventListener("click", () => {
+    const parts = btn.dataset.cycle.split(":");
+    const maxes = { skin: 5, style: 4, hair: 6, outfit: 6, body: 3 };
+    lookTmp[parts[0]] = (lookTmp[parts[0]] + parseInt(parts[1]) + maxes[parts[0]]) % maxes[parts[0]];
+    refreshCreator();
+  }));
+  const cRand = document.getElementById("creatorRandom");
+  if (cRand) cRand.addEventListener("click", () => { lookTmp.skin = Math.floor(Math.random() * 5); lookTmp.hair = Math.floor(Math.random() * 6); lookTmp.style = Math.floor(Math.random() * 4); lookTmp.outfit = Math.floor(Math.random() * 6); lookTmp.body = Math.floor(Math.random() * 3); refreshCreator(); });
+  const cStart = document.getElementById("creatorStart");
+  if (cStart) cStart.addEventListener("click", () => {
+    const R = window.LolaRPG; if (!R) return;
+    const nameInput = document.getElementById("playerName");
+    const nm = ((nameInput && nameInput.value.trim()) || "DUDE").toUpperCase().slice(0, 12);
+    R.state.player = { name: nm, skin: lookTmp.skin, hair: lookTmp.hair, style: lookTmp.style, outfit: lookTmp.outfit, body: lookTmp.body };
+    R.save();
+    playerReady = true;
+    const el = document.getElementById("creator"); if (el) el.hidden = true;
+    owHint(`Welcome, ${nm}. Tap the ground to walk.`, 4000);
+  });
+  function drawPlayer() {
+    if (!playerReady) return;
+    const { x, y } = P(playerObj.u, playerObj.v), bob = playerObj.moving ? Math.abs(Math.sin(performance.now() / 70)) * 2 : 0;
+    const R = window.LolaRPG, pl = R ? R.state.player : null;
+    g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + 3, 8, 3.4, 0, 0, 6.3); g.fill();
+    drawFigure(g, x, y + 3 - bob, 1, pl ? lookFromState(pl) : lookFromState(lookTmp));
+    const nm = (pl && pl.name) || "";
+    if (nm) {
+      g.font = "bold 7px monospace";
+      const w = Math.ceil(g.measureText(nm).width) + 8;
+      g.fillStyle = "rgba(10,14,13,.88)"; g.fillRect(x - w / 2, y - 34 - bob, w, 11);
+      g.strokeStyle = "#ffd166"; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, y - 33.5 - bob, w - 1, 10);
+      g.fillStyle = "#ffd166"; g.fillText(nm, x - w / 2 + 4, y - 25 - bob);
+    }
+  }
+
   function step(dt) {
     const R = window.LolaRPG, party = R ? R.state.party : ["LOLA"], lead = R ? R.state.lead : "LOLA";
-    party.forEach((id, i) => { if (!pets[id]) pets[id] = { id, u: 6.5 - i * 0.4, v: 6.5 + i * 0.3, tu: 6.5, tv: 6.5, f: 1, wait: 0, hold: i === 0 ? 300 : (id === "LD" ? 300 : 0), moving: false }; });
+    party.forEach((id, i) => { if (!pets[id]) pets[id] = { id, u: 11.5 - i * 0.4, v: 11.5 + i * 0.3, tu: 11.5, tv: 11.5, f: 1, wait: 0, hold: i === 0 ? 300 : (id === "LD" ? 300 : 0), moving: false }; });
     Object.keys(pets).forEach(id => { if (!party.includes(id)) delete pets[id]; });
-    const L = pets[lead] || pets[party[0]];
+    if (!creatorChecked && window.LolaRPG) { creatorChecked = true; initCreator(); }
+    const L = playerReady ? playerObj : (pets[lead] || pets[party[0]]);
+    if (L) {
+      const camTX = Math.max(4, Math.min(N - 5, L.u)), camTV = Math.max(4, Math.min(N - 5, L.v));
+      const easeC = Math.min(1, 0.08 * dt);
+      camU += (camTX - camU) * easeC; camV += (camTV - camV) * easeC;
+    }
+    if (playerReady) {
+      if (mission) { playerObj.tu = mission.ent[0]; playerObj.tv = mission.ent[1]; }
+      const pdu = playerObj.tu - playerObj.u, pdv = playerObj.tv - playerObj.v, pd = Math.hypot(pdu, pdv);
+      playerObj.moving = pd > 0.06;
+      if (playerObj.moving) { const pspd = mission ? 0.036 : 0.03; playerObj.u += pdu / pd * Math.min(pspd * dt, pd); playerObj.v += pdv / pd * Math.min(pspd * dt, pd); playerObj.f = (pdu - pdv) >= 0 ? 1 : -1; }
+      if (playerObj.hold > 0) playerObj.hold -= dt;
+    }
+    if (fishing) {
+      const nowF = performance.now();
+      if (fishing.phase === "wait" && nowF >= fishing.biteAt) { fishing.phase = "bite"; fishing.biteStart = nowF; owHint("❗ Now. Click!", 1500); }
+      else if (fishing.phase === "bite" && nowF - fishing.biteStart > 800) { fishing = null; owHint("🎣 It got away.", 2500); }
+    }
     if (ballThrow) {
       const nowB = performance.now(), bw = ballThrow.winner ? pets[ballThrow.winner] : null;
       if (ballThrow.phase === "fly" && nowB - ballThrow.start >= ballThrow.dur) {
         ballThrow.phase = "fetch";
         ballThrow.winner = pickBallWinner(ballThrow.toU, ballThrow.toV);
-        if (ballThrow.winner === "LD") { ballThrow.detourU = Math.max(1.2, Math.min(12.2, ballThrow.toU + (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5))); ballThrow.detourV = Math.max(1.2, Math.min(12.2, ballThrow.toV + (Math.random() * 1.4 - 0.7))); ballThrow.detoured = false; }
+        if (ballThrow.winner === "LD") { ballThrow.detourU = Math.max(1.2, Math.min(22.2, ballThrow.toU + (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5))); ballThrow.detourV = Math.max(1.2, Math.min(22.2, ballThrow.toV + (Math.random() * 1.4 - 0.7))); ballThrow.detoured = false; }
         const R2 = window.LolaRPG;
         if (R2 && R2.state.party.includes("TRUDIE") && nowB >= truffleCooldownUntil && Math.random() < 0.35) {
           truffleCooldownUntil = nowB + 60000;
-          R2.state.treats++; R2.save();
-          owHint("🍄 Trudie sniffed up a truffle instead of fetching! +1 Treat", 4000);
-        } else if (ballThrow.winner === "LD") owHint("🐕 LD detours a bit on her way — she always wandered her own way.", 3000);
-        else owHint(`${ballThrow.winner} goes for the ball!`, 2500);
+          R2.addItem("truffle", 1);
+          owHint("🍄 Trudie found a truffle instead. It's in your bag.", 4000);
+        } else if (ballThrow.winner === "LD") owHint("🐕 LD takes the long way. Classic LD.", 3000);
+        else owHint(`${ballThrow.winner} is going for it.`, 2500);
       } else if (ballThrow.phase === "fetch" && bw && Math.hypot(bw.u - ballThrow.toU, bw.v - ballThrow.toV) < 0.18) {
-        if (ballThrow.winner === "LOLA") { ballThrow.phase = "hold"; ballThrow.holdUntil = nowB + 2500; owHint("🐕 Lola got it — and she won't drop it just yet…", 3000); }
+        if (ballThrow.winner === "LOLA") { ballThrow.phase = "hold"; ballThrow.holdUntil = nowB + 2500; owHint("🐕 Lola got it. She won't drop it yet.", 3000); }
         else { ballThrow.phase = "return"; ballThrow.returnStart = nowB; }
       } else if (ballThrow.phase === "hold" && nowB >= ballThrow.holdUntil) {
         ballThrow.phase = "return"; ballThrow.returnStart = nowB;
       } else if (ballThrow.phase === "return" && L && bw && ((nowB - ballThrow.returnStart > 700 && Math.hypot(bw.u - L.u, bw.v - L.v) < 0.6) || nowB - ballThrow.returnStart > 3200)) {
         completeBallReturn();
-        owHint("🎾 Ball's back in your bag!", 2500);
+        owHint("🎾 Back in your bag.", 2500);
       }
       if (ballThrow && nowB - ballThrow.start > 14000) completeBallReturn();
     }
@@ -197,7 +384,7 @@
       else {
         if (pt.id === "LD" || pt.hold > 0) { if (pt.id === "LD") pt.hold = 300; pt.hold -= dt; }
         else { pt.wait -= dt; if (pt.wait <= 0) {
-          for (let k = 0; k < 6; k++) { pt.tu = 1.3 + Math.random() * 10.4; pt.tv = 1.3 + Math.random() * 10.4; if (B.every(b => Math.hypot(b.u - pt.tu, b.v - pt.tv) > 1.3)) break; }
+          for (let k = 0; k < 6; k++) { pt.tu = 1.3 + Math.random() * 20.4; pt.tv = 1.3 + Math.random() * 20.4; if (B.every(b => Math.hypot(b.u - pt.tu, b.v - pt.tv) > 1.3)) break; }
           pt.wait = 100 + Math.random() * 240;
         } }
       }
@@ -230,6 +417,16 @@
       box(x + 12, y + 3, 4, 3, 19, "#6c7a8d", "#4a5568", "#3b4456");
       for (let i = 0; i < 4; i++) { const s = 1 - i * 0.2; poly([[x, y - 12 * s - 8], [x + 15 * s, y - 8], [x, y + 12 * s - 8], [x - 15 * s, y - 8]], ["#00b4d8", "#48cae4", "#90e0ef", "#caf0f8"][(i + Math.floor(t * 4)) % 4]); }
       g.fillStyle = "rgba(144,224,239," + (0.25 + pulse * 0.35) + ")"; g.fillRect(x - 1, y - 32, 3, 19);
+    } else if (b.id === "shop") {
+      box(x, y, 16, 8, 10, "#b08968", "#7a5a3a", "#5c3a21");
+      box(x, y - 10, 18, 9, 4, "#52b788", "#2d6a4f", "#1b4332");
+      g.fillStyle = "#ffd166"; g.fillRect(x - 9, y - 13, 4, 3); g.fillRect(x - 2, y - 14, 4, 4); g.fillRect(x + 5, y - 13, 4, 3);
+    } else if (b.id === "shrine") {
+      box(x - 10, y + 2, 4, 3, 16, "#8d99ae", "#6c7a8d", "#4a5568");
+      box(x + 10, y + 2, 4, 3, 16, "#8d99ae", "#6c7a8d", "#4a5568");
+      box(x, y - 16, 17, 8, 5, "#e63946", "#b03a2e", "#8f1d3b");
+      g.fillStyle = "#ffd166"; g.fillRect(x - 2, y - 12, 4, 4);
+      const tw = 0.5 + Math.sin(t * 3 + x) * 0.5; g.fillStyle = "rgba(255,209,102," + (0.4 + tw * 0.5) + ")"; g.fillRect(x - 12, y - 20, 3, 3); g.fillRect(x + 9, y - 18, 3, 3);
     } else {
       box(x, y, 16, 8, 15, "#8d5b4c", "#6f4e37", "#5c3a21");
       box(x, y - 15, 17, 9, 4, "#2a9d8f", "#21867a", "#1b6f65");
@@ -246,6 +443,39 @@
     g.strokeStyle = hot ? "#ffd166" : "#2d6a4f"; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, ly - 10.5, w - 1, 14);
     g.fillStyle = hot ? "#ffd166" : "#f1faee"; g.fillText(b.label, x - w / 2 + 5, ly);
   }
+  function drawNpc(n) {
+    const { x, y } = P(n.u, n.v), bob = Math.round(Math.sin(performance.now() / 600 + n.u) * 1);
+    g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + 3, 7, 3, 0, 0, 6.3); g.fill();
+    g.save(); g.translate(x, y + 3 - bob);
+    if (n.kind === "cassini") {
+      g.fillStyle = "#52b788"; g.fillRect(-5, -13, 10, 12);
+      g.fillStyle = "#7a4a21"; g.fillRect(-6, -9, 4, 5);
+      g.fillStyle = "#d2b48c"; g.fillRect(-4, -20, 8, 6);
+      poly([[-4, -20], [-3, -24], [-1, -20]], "#d2b48c"); poly([[1, -20], [3, -24], [4, -20]], "#d2b48c");
+      g.fillStyle = "#181a1f"; g.fillRect(-3, -17, 2, 1); g.fillRect(1, -17, 2, 1);
+    } else {
+      // Yellow labs — Kari, Oona & Hunter are all labs; accessories tell them apart
+      g.fillStyle = "#e3b356"; g.fillRect(-6, -13, 12, 11); g.fillRect(-5, -20, 10, 8);
+      g.fillStyle = "#b97f2e"; g.fillRect(-7, -20, 3, 7); g.fillRect(4, -20, 3, 7);
+      g.fillStyle = "#e3b356"; g.fillRect(-5, -3, 3, 3); g.fillRect(2, -3, 3, 3);
+      g.fillStyle = "#f4d58a"; g.fillRect(-3, -14, 6, 4);
+      g.fillStyle = "#181a1f"; g.fillRect(-2, -15, 4, 2); g.fillRect(-3, -18, 2, 2); g.fillRect(1, -18, 2, 2);
+      if (n.kind === "kari") {
+        g.fillStyle = "#ffd166"; g.fillRect(-6, -22, 12, 3);
+        g.fillStyle = "#f1faee"; g.fillRect(6, -12, 3, 8);
+        g.fillStyle = "#2a9d8f"; g.fillRect(-6, -14, 12, 2);
+      } else if (n.kind === "oona") {
+        g.fillStyle = "#e63946"; g.fillRect(-5, -21, 10, 3);
+        g.fillStyle = "#181a1f"; g.fillRect(-3, -9, 6, 5);
+        g.fillStyle = "#00b4d8"; g.fillRect(-1, -8, 2, 2);
+      } else {
+        g.fillStyle = "#00b4d8"; g.fillRect(-6, -22, 12, 4); g.fillRect(-4, -14, 8, 2);
+        g.fillStyle = "#7a4a21"; g.fillRect(5, -10, 4, 5);
+      }
+    }
+    g.restore();
+  }
+
   function drawPet(pt) {
     const { x, y } = P(pt.u, pt.v), bob = pt.moving ? Math.abs(Math.sin(performance.now() / 70)) * 2 : 0, im = sprite(pt.id);
     g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + 4, 8, 3.4, 0, 0, 6.3); g.fill();
@@ -254,11 +484,24 @@
     if (ballThrow && ballThrow.winner === pt.id && ballThrow.phase !== "fly") { const bx = x + 8, by = y + 3; g.fillStyle = "#e63946"; g.beginPath(); g.arc(bx, by, 3, 0, 6.3); g.fill(); g.fillStyle = "#f1faee"; g.fillRect(bx - 2.7, by - 1.9, 5.4, 1.6); }
   }
 
+  function drawFishing() {
+    if (!fishing) return;
+    const { x, y } = P(fishing.u, fishing.v), bobY = Math.sin(performance.now() / 300) * 1.5;
+    g.strokeStyle = "rgba(241,250,238,.7)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x, y + 1 - bobY); g.stroke();
+    g.fillStyle = "#f1faee"; g.beginPath(); g.arc(x, y + 1 - bobY, 3, 0, 6.3); g.fill();
+    g.fillStyle = "#e63946"; g.fillRect(x - 3, y - 1 - bobY, 6, 2);
+    if (fishing.phase === "bite") {
+      g.font = "bold 12px monospace"; g.fillStyle = "#e63946"; g.strokeStyle = "#000"; g.lineWidth = 3;
+      g.strokeText("!", x - 2, y - 14); g.fillText("!", x - 2, y - 14);
+    }
+  }
+
   function drawHomeBall() {
     if (!ballThrow || ballThrow.phase === "return" || ballThrow.phase === "hold") return;
     let bu = ballThrow.toU, bv = ballThrow.toV, arc = 0;
     if (ballThrow.phase === "fly") {
-      const R = window.LolaRPG, L = pets[R ? R.state.lead : "LOLA"];
+      const R = window.LolaRPG, L = playerReady ? playerObj : pets[R ? R.state.lead : "LOLA"];
       const prog = Math.min(1, (performance.now() - ballThrow.start) / ballThrow.dur);
       const fu = L ? L.u : ballThrow.fromU, fv = L ? L.v : ballThrow.fromV;
       bu = fu + (ballThrow.toU - fu) * prog; bv = fv + (ballThrow.toV - fv) * prog;
@@ -294,7 +537,7 @@
     gr = g.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, "#173b2d"); gr.addColorStop(1, "#08140f"); g.fillStyle = gr; g.fillRect(0, hz, W, H - hz);
 
     const top = P(0, 0), right = P(N - 1, 0), bot = P(N - 1, N - 1), left = P(0, N - 1), D = 13;
-    g.fillStyle = "rgba(0,0,0,.32)"; g.beginPath(); g.ellipse(W / 2, bot.y + D + 8, 205, 18, 0, 0, 6.3); g.fill();
+    g.fillStyle = "rgba(0,0,0,.32)"; g.beginPath(); g.ellipse(W / 2, bot.y + D + 8, 260, 22, 0, 0, 6.3); g.fill();
     poly([[left.x - 16, left.y], [bot.x, bot.y + 8], [bot.x, bot.y + 8 + D], [left.x - 16, left.y + D]], "#4a2f1a");
     poly([[right.x + 16, right.y], [bot.x, bot.y + 8], [bot.x, bot.y + 8 + D], [right.x + 16, right.y + D]], "#5c3a21");
 
@@ -310,33 +553,57 @@
     }
     B.forEach(b => objs.push({ d: b.u + b.v + 0.3, fn: () => building(b, t) }));
     Object.values(pets).forEach(pt => objs.push({ d: pt.u + pt.v + 0.2, fn: () => drawPet(pt) }));
+    NPCS.forEach(n => objs.push({ d: n.u + n.v + 0.25, fn: () => drawNpc(n) }));
+    if (playerReady) objs.push({ d: playerObj.u + playerObj.v + 0.25, fn: () => drawPlayer() });
     if (ballThrow && ballThrow.phase !== "return" && ballThrow.phase !== "hold") objs.push({ d: ballThrow.toU + ballThrow.toV + 0.35, fn: () => drawHomeBall() });
+    objs.push({ d: 17 + 18 - 0.3, fn: () => { const { x, y } = P(17, 18); g.fillStyle = "#7a5a3a"; g.fillRect(x - 14, y - 1, 28, 3); g.fillStyle = "#5c3a21"; g.fillRect(x - 14, y + 2, 28, 3); g.fillRect(x - 12, y + 4, 3, 4); g.fillRect(x + 9, y + 4, 3, 4); } });
+    if (fishing) objs.push({ d: fishing.u + fishing.v + 0.4, fn: () => drawFishing() });
     objs.sort((a, b) => a.d - b.d).forEach(o => o.fn());
     B.forEach(b => label(b, t));
+    NPCS.forEach(n => {
+      const { x, y } = P(n.u, n.v);
+      g.font = "bold 7px monospace";
+      const w = Math.ceil(g.measureText(n.name).width) + 8;
+      g.fillStyle = "rgba(10,14,13,.88)"; g.fillRect(x - w / 2, y - 34, w, 11);
+      g.strokeStyle = "#2d6a4f"; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, y - 33.5, w - 1, 10);
+      g.fillStyle = "#f1faee"; g.fillText(n.name, x - w / 2 + 4, y - 25);
+    });
   }
 
   // ---- input ----
   const toL = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) }; };
   const hit = (pt) => B.find(b => { const c = P(b.u, b.v); return Math.abs(pt.x - c.x) < 21 && pt.y > c.y - b.h - 40 && pt.y < c.y + 12; });
-  cv.addEventListener("pointermove", (e) => { const b = hit(toL(e)); hover = b ? b.id : null; cv.style.cursor = b ? "pointer" : "default"; });
+  cv.addEventListener("pointermove", (e) => { const pt = toL(e), b = hit(pt); hover = b ? b.id : null; cv.style.cursor = ballMode ? "crosshair" : (b || npcAt(pt)) ? "pointer" : "default"; });
   cv.addEventListener("click", (e) => {
-    if (navigating) return;
+    if (navigating || !playerReady) return;
     const pt = toL(e);
     if (ballMode) {
-      const a = (pt.x - W / 2) / 16, s = (pt.y - H * 0.58) / 8 + (N - 1);
-      startHomeThrow(Math.max(1.2, Math.min(12.2, (a + s) / 2)), Math.max(1.2, Math.min(12.2, (s - a) / 2)));
+      const a = (pt.x - W / 2) / 16, s = (pt.y - H * 0.58) / 8;
+      startHomeThrow(Math.max(1.2, Math.min(22.2, camU + (a + s) / 2)), Math.max(1.2, Math.min(22.2, camV + (s - a) / 2)));
       return;
     }
+    if (fishing) { resolveFishingClick(); return; }
+    const npc = npcAt(pt);
+    if (npc) { const R = window.LolaRPG; if (R) R.talkNPC(npc.id); return; }
     const b = hit(pt);
-    if (b) { mission = b; return; }
-    const R = window.LolaRPG, L = pets[R ? R.state.lead : "LOLA"] || Object.values(pets)[0];
+    if (b) {
+      const R2 = window.LolaRPG;
+      if (b.id === "shop") { if (R2) R2.talkNPC("CASSINI"); return; }
+      if (b.id === "shrine") { showShrineTip(); return; }
+      mission = b; return;
+    }
+    const R = window.LolaRPG, L = playerReady ? playerObj : (pets[R ? R.state.lead : "LOLA"] || Object.values(pets)[0]);
     if (!L) return;
-    const a = (pt.x - W / 2) / 16, s = (pt.y - H * 0.58) / 8 + (N - 1);
-    mission = null; L.tu = Math.max(1.2, Math.min(12.2, (a + s) / 2)); L.tv = Math.max(1.2, Math.min(12.2, (s - a) / 2)); L.hold = 300;
+    const a = (pt.x - W / 2) / 16, s = (pt.y - H * 0.58) / 8;
+    const pondU = Math.round(camU + (a + s) / 2), pondV = Math.round(camV + (s - a) / 2);
+    if (pondU >= 0 && pondV >= 0 && pondU < N && pondV < N && T[pondV][pondU] === "w") { startFishing(pondU, pondV); return; }
+    mission = null; L.tu = Math.max(1.2, Math.min(22.2, camU + (a + s) / 2)); L.tv = Math.max(1.2, Math.min(22.2, camV + (s - a) / 2)); L.hold = 300;
   });
   const homeBallBtn = document.getElementById("homeBallBtn");
   if (homeBallBtn) homeBallBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleHomeThrow(); });
-  addEventListener("keydown", (e) => { if (!cv.isConnected || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === "t" || e.key === "T") toggleHomeThrow(); });
+  const bagBtn = document.getElementById("bagBtn");
+  if (bagBtn) bagBtn.addEventListener("click", (e) => { e.stopPropagation(); openBag(); });
+  addEventListener("keydown", (e) => { if (!cv.isConnected || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === "t" || e.key === "T") toggleHomeThrow(); if (e.key === " " && fishing) { e.preventDefault(); resolveFishingClick(); } });
   document.querySelectorAll(".ow-item").forEach(a => a.addEventListener("pointerenter", () => { hover = a.dataset.go; }));
   document.querySelectorAll(".ow-item").forEach(a => a.addEventListener("pointerleave", () => { hover = null; }));
 

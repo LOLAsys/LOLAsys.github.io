@@ -27,7 +27,7 @@
     </div>
     <h1 style="color:var(--gold);font-size:1.35rem;margin-bottom:6px">Dog Walker Pro // Wilds &amp; Rift</h1>
     <p style="color:var(--muted);font-size:.86rem;margin-bottom:14px">
-      Walk tall grass to grind XP and Rupees, and throw Treats to catch wild pets (<strong>Lou</strong> on Floor 2+, <strong>Mia &amp; Trudie</strong> on Floor 3+). Find Lou's Ball in the grass (after unlocking Lou — it's unique, one per save), loot the crate, beat the <strong>[BOSS]</strong> to unlock deeper floors, then warp home and throw the ball on the Portland home screen.
+      Walk through tall grass to catch dogs. Lou appears from Floor 2, and Mia and Trudie from Floor 3. After unlocking Lou, you can find her ball in the grass — there is only one. Loot the crate, beat the <strong>[BOSS]</strong>, warp home, and throw the ball there.
     </p>
 
     <div class="iso-frame">
@@ -56,14 +56,25 @@
   const cvs = document.getElementById("wild-canvas");
   if (!cvs) return;
   const ctx = cvs.getContext("2d");
-  const COLS = 12, ROWS = 8, OX = 160, OY = 46;
+  const COLS = 32, ROWS = 24, OX = 192, OY = 120; // 384x240 viewport; camera pans over one big 32x24 Wilds level
   // 0=ground, 1=dirt trail, 2=tall grass (encounters), 3=trees, 4=flowers (safe, no encounters)
-  const BASE_GRID = [
-    "333333333333", "322411114213", "322014410223", "304412210403",
-    "302212211403", "302210404103", "311114222103", "333333333333"
-  ].map(r => r.split("").map(Number));
-  const KEY_TILES = [[1, 6], [2, 6], [10, 1], [6, 2], [6, 6]]; // town, start, boss, crate, ball
+  const BASE_GRID = (() => {
+    const g = Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => (x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1) ? 3 : 0));
+    const set = (x, y, v) => { if (x > 0 && y > 0 && x < COLS - 1 && y < ROWS - 1) g[y][x] = v; };
+    const rect = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, v); };
+    rect(1, 1, 4, 4, 2); rect(16, 1, 18, 3, 2); rect(1, 17, 4, 20, 2); rect(24, 17, 28, 20, 2); rect(9, 5, 11, 7, 2); rect(20, 12, 22, 14, 2);
+    set(14, 5, 4); set(6, 16, 4); set(21, 15, 4); set(12, 9, 4);
+    set(6, 2, 3); set(13, 5, 3); set(18, 10, 3); set(5, 14, 3); set(22, 15, 3); set(25, 8, 3);
+    for (let x = 3; x <= 27; x++) set(x, 13, 5);
+    set(13, 13, 1); set(14, 13, 1);
+    [[5,20],[5,19],[6,19],[6,18],[7,18],[8,18],[8,17],[9,17],[9,16],[10,16],[11,16],[11,15],[11,14],[11,13],[11,12],[12,12],[13,12],[13,11],[14,11],[15,11],[15,10],[16,10],[17,10],[17,9],[18,9],[19,9],[20,9],[20,8],[21,8],[22,8],[22,7],[23,7],[24,7],[24,6],[25,6],[26,6],[26,5],[27,5],[28,5],[28,4],[29,4],[29,3]].forEach(([x, y]) => set(x, y, 1));
+    set(3, 20, 1); set(4, 20, 1); set(29, 3, 1); set(28, 3, 1); set(29, 4, 1); set(28, 4, 1);
+    set(9, 4, 4); set(9, 15, 2);
+    return g;
+  })();
+  const KEY_TILES = [[3, 20], [4, 20], [29, 3], [9, 4], [9, 15]]; // town, start, boss, crate, ball
   let builtFloor = 1;
+  let camC = 4, camR = 20; // camera center in tile coords, follows your dude
   let grid = BASE_GRID.map(r => r.slice());
   function seededRand(seed) {
     return function () {
@@ -73,47 +84,57 @@
       return ((x ^ x >>> 14) >>> 0) / 4294967296;
     };
   }
-  function keysReachable(g) {
+  function keysReachable(g, keys = KEY_TILES) {
     const seen = new Set(["1,6"]), q = [[1, 6]];
     while (q.length) {
       const [x, y] = q.shift();
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || g[ny][nx] === 3 || seen.has(nx + "," + ny)) continue;
+        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || g[ny][nx] === 3 || g[ny][nx] === 5 || seen.has(nx + "," + ny)) continue;
         seen.add(nx + "," + ny); q.push([nx, ny]);
       }
     }
-    return KEY_TILES.every(([x, y]) => seen.has(x + "," + y));
+    return keys.every(([x, y]) => seen.has(x + "," + y));
+  }
+  const NODE_SPOTS = [[8, 2], [3, 3], [12, 5], [4, 7], [18, 6], [3, 12], [8, 13], [20, 3], [6, 16], [14, 11], [19, 9], [5, 5]];
+  function pickNodeSpots(floor) {
+    if (floor <= 1) return { chest: [7, 3], ball: [7, 11] };
+    const rnd = seededRand(floor * 733 + 31);
+    const spots = NODE_SPOTS.slice();
+    for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const tmp = spots[i]; spots[i] = spots[j]; spots[j] = tmp; }
+    return { chest: spots[0], ball: spots[1] };
   }
   function buildGridForFloor(floor) {
     const base = BASE_GRID.map(r => r.slice());
     if (floor <= 1) return base;
-    const isKey = (x, y) => KEY_TILES.some(([kx, ky]) => kx === x && ky === y);
+    const spots = pickNodeSpots(floor);
+    const keys = KEY_TILES.slice(0, 3).concat([spots.chest, spots.ball]);
+    const isKey = (x, y) => keys.some(([kx, ky]) => kx === x && ky === y);
     for (let attempt = 0; attempt < 40; attempt++) {
       const rnd = seededRand(floor * 1009 + attempt * 9176 + 77);
       const g = base.map(r => r.slice());
-      const treeCount = Math.min(10, 3 + floor + Math.floor(rnd() * 3));
+      const treeCount = Math.min(14, 5 + floor + Math.floor(rnd() * 4));
       let placed = 0, guard = 0;
       while (placed < treeCount && guard++ < 300) {
-        const x = 1 + Math.floor(rnd() * 10), y = 1 + Math.floor(rnd() * 6);
-        if (g[y][x] === 3 || isKey(x, y)) continue;
+        const x = 1 + Math.floor(rnd() * (COLS - 2)), y = 1 + Math.floor(rnd() * (ROWS - 2));
+        if (g[y][x] === 3 || g[y][x] === 5 || isKey(x, y)) continue;
         g[y][x] = 3; placed++;
       }
       for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++) {
-        if (g[y][x] === 3 || isKey(x, y)) continue;
+        if (g[y][x] === 3 || g[y][x] === 5 || isKey(x, y)) continue;
         const r = rnd();
-        if (r < 0.08) g[y][x] = 2; else if (r < 0.15) g[y][x] = 4;
+        if (r < 0.12) g[y][x] = 2; else if (r < 0.24) g[y][x] = 4;
       }
-      g[6][1] = 1; g[6][2] = 1; g[1][10] = 1; g[2][6] = 4; g[6][6] = 2;
-      if (keysReachable(g)) return g;
+      g[20][3] = 1; g[20][4] = 1; g[3][29] = 1; g[3][28] = 1; g[4][29] = 1; g[4][28] = 1; g[spots.chest[1]][spots.chest[0]] = 4; g[spots.ball[1]][spots.ball[0]] = 2;
+      if (keysReachable(g, keys)) return g;
     }
     return base;
   }
   const nodes = [
-    { x: 1, y: 6, type: "TOWN", label: "TOWN", color: "#00b4d8" },
-    { x: 10, y: 1, type: "BOSS", label: "BOSS", color: "#e63946" },
-    { x: 6, y: 2, type: "CHEST", label: "LOOT", color: "#ffd166" },
-    { x: 6, y: 6, type: "BALL", label: "LOU'S BALL", color: "#e63946" }
+    { x: 3, y: 20, type: "TOWN", label: "TOWN", color: "#00b4d8" },
+    { x: 29, y: 3, type: "BOSS", label: "BOSS", color: "#e63946" },
+    { x: 9, y: 4, type: "CHEST", label: "LOOT", color: "#ffd166" },
+    { x: 9, y: 15, type: "BALL", label: "LOU'S BALL", color: "#e63946" }
   ];
   const PAL = [
     { a: "#2d6a4f", b: "#2a6149", dirt: "#7a5a3a", sky: ["#0f2236", "#5b8a8c"], tree: ["#1b4332", "#2d6a4f"], fx: "fly" },
@@ -121,10 +142,10 @@
     { a: "#4a5a2a", b: "#42512a", dirt: "#6b5a3a", sky: ["#161c0e", "#6b7a45"], tree: ["#2a3318", "#46562a"], fx: "fog" },
     { a: "#3d2f5c", b: "#352952", dirt: "#5a4a6a", sky: ["#0d0819", "#4b2f73"], tree: ["#211538", "#3d2f5c"], fx: "ember" }
   ];
-  const p = { x: 2, y: 6 };
-  const trail = [{ x: 1, y: 6 }, { x: 1, y: 5 }, { x: 1, y: 4 }, { x: 1, y: 3 }];
-  const disp = { p: { c: 2, r: 6, f: 1 }, f: [] };
-  let chestLooted = false, ballTaken = false, path = [], stepAt = 0, t = 0, parts = [], lastHud = "";
+  const p = { x: 4, y: 20 };
+  const trail = [{ x: 3, y: 20 }, { x: 3, y: 19 }, { x: 3, y: 18 }, { x: 3, y: 17 }];
+  const disp = { p: { c: 4, r: 20, f: 1 }, f: [] };
+  let chestLooted = false, ballTaken = false, graceSteps = 0, path = [], stepAt = 0, t = 0, parts = [], lastHud = "";
 
   const imgs = {};
   const sprite = (id) => {
@@ -132,7 +153,7 @@
     if (!imgs[id]) { const im = new Image(); im.src = "data:image/svg+xml;utf8," + encodeURIComponent(R.DEX[id].svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"')); imgs[id] = im; }
     return imgs[id];
   };
-  const S = (c, r) => ({ x: OX + (c - r) * 16, y: OY + (c + r) * 8 });
+  const S = (c, r) => ({ x: OX + ((c - camC) - (r - camR)) * 16, y: OY + ((c - camC) + (r - camR)) * 8 });
   const poly = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); };
   const diamond = (x, y, col) => poly([[x, y], [x + 16, y + 8], [x, y + 16], [x - 16, y + 8]], col);
   const box = (cx, cy, hw, hh, h, top, left, right) => {
@@ -164,19 +185,35 @@
     if (!im) { ctx.fillStyle = "#f1faee"; ctx.fillRect(cx - 7, cy - 14 - bob, 14, 14); return; }
     ctx.save(); ctx.translate(cx, cy - bob); if (f < 0) ctx.scale(-1, 1); ctx.drawImage(im, -12, -24, 24, 24); ctx.restore();
   }
+  const LOOK_FALLBACK = { skinCols: ["#f7d7b5", "#eabb90", "#c98a5a", "#9a5f38", "#6f4127"], hairCols: ["#2b2b2b", "#6b4423", "#c98a3d", "#d9d9d9", "#b03a2e", "#3d6db5"], outfitCols: ["#2d6a4f", "#b03a2e", "#2f4fa3", "#e0a100", "#6d597a", "#22252a"] };
+  function drawFigure(c2, x, y, s, look) {
+    const R = (rx, ry, w, h, col) => { c2.fillStyle = col; c2.fillRect(x + rx * s, y + ry * s, w * s, h * s); };
+    R(-4, -6, 3, 5, "#2b2f36"); R(1, -6, 3, 5, "#2b2f36");
+    R(-4, -1, 3, 1, "#181a1f"); R(1, -1, 3, 1, "#181a1f");
+    R(-5, -15, 10, 9, look.outfit);
+    R(-7, -14, 2, 7, look.outfit); R(5, -14, 2, 7, look.outfit);
+    R(-7, -8, 2, 3, look.skin); R(5, -8, 2, 3, look.skin);
+    R(-4, -22, 8, 7, look.skin);
+    R(-2, -17, 1, 2, "#181a1f"); R(1, -17, 1, 2, "#181a1f");
+    if (look.style === 0) R(-4, -24, 8, 3, look.hair);
+    else if (look.style === 1) { R(-4, -24, 8, 3, look.hair); R(2, -26, 3, 2, look.hair); }
+    else if (look.style === 2) { R(-4, -25, 2, 3, look.hair); R(-1, -26, 2, 4, look.hair); R(2, -25, 2, 3, look.hair); }
+    else R(-2, -22, 2, 1, "#ffffff");
+  }
+
   function drawWalker(c, r, moving) {
     const { x, y } = S(c, r), cx = x, cy = y + 11, bob = moving ? Math.abs(Math.sin(t * 14)) * 1.5 : 0;
     ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(cx, cy, 8, 3.4, 0, 0, 6.3); ctx.fill();
-    ctx.fillStyle = "#2d6a4f"; ctx.fillRect(cx - 5, cy - 11 - bob, 10, 11);
-    ctx.fillStyle = "#52b788"; ctx.fillRect(cx - 5, cy - 16 - bob, 10, 7);
-    ctx.fillStyle = "#ffd166"; ctx.fillRect(cx - 4, cy - 23 - bob, 8, 7);
-    ctx.fillStyle = "#e63946"; ctx.fillRect(cx - 7, cy - 15 - bob, 2, 7);
+    const R = window.LolaRPG, cols = (R && R.LOOKS) || LOOK_FALLBACK, pl = R ? R.state.player : null;
+    const look = pl ? { skin: cols.skinCols[pl.skin ?? 2], hair: cols.hairCols[pl.hair ?? 1], style: pl.style ?? 0, outfit: cols.outfitCols[pl.outfit ?? 0], body: pl.body ?? 2 } : { skin: cols.skinCols[2], hair: cols.hairCols[1], style: 0, outfit: cols.outfitCols[0], body: 2 };
+    drawFigure(ctx, cx, cy - bob, 1.05, look);
   }
 
   function draw() {
     const RPG = window.LolaRPG, st = RPG ? RPG.state : { floor: 1, lvl: 1, xp: 0, treats: 5, party: ["LOLA"], lead: "LOLA" };
-    if (st.floor !== builtFloor) { builtFloor = st.floor; grid = buildGridForFloor(st.floor); }
-    const pal = PAL[Math.min(PAL.length - 1, st.floor - 1)], W = cvs.width, H = cvs.height;
+    if (st.floor !== builtFloor) { builtFloor = st.floor; grid = buildGridForFloor(st.floor); const sp = pickNodeSpots(st.floor); nodes[2].x = sp.chest[0]; nodes[2].y = sp.chest[1]; nodes[3].x = sp.ball[0]; nodes[3].y = sp.ball[1]; }
+    const pZone = disp.p.c >= COLS / 2 ? (disp.p.r < ROWS / 2 ? 3 : 2) : (disp.p.r < ROWS / 2 ? 1 : 0);
+    const pal = PAL[pZone], W = cvs.width, H = cvs.height;
     const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, pal.sky[0]); gr.addColorStop(1, pal.sky[1]);
     ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     // floating island base
@@ -185,7 +222,7 @@
     poly([[L.x - 16, L.y + 8], [Bt.x, Bt.y + 16], [Bt.x, Bt.y + 16 + D], [L.x - 16, L.y + 8 + D]], "#3b2616");
     poly([[R.x + 16, R.y + 8], [Bt.x, Bt.y + 16], [Bt.x, Bt.y + 16 + D], [R.x + 16, R.y + 8 + D]], "#4a2f1a");
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const { x, y } = S(c, r); diamond(x, y, grid[r][c] === 1 ? pal.dirt : (c + r) % 2 ? pal.a : pal.b);
+      const { x, y } = S(c, r); diamond(x, y, grid[r][c] === 5 ? ((c + r) % 2 ? "#219ebc" : "#2bb1d1") : grid[r][c] === 1 ? pal.dirt : (c + r) % 2 ? pal.a : pal.b);
     }
     const objs = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -205,7 +242,7 @@
     nodes.forEach(n => {
       if (n.type === "CHEST" && chestLooted) return;
       if (n.type === "BALL" && (ballTaken || st.ballFound || !st.party.includes("LOU"))) return;
-      objs.push({ d: n.x + n.y, fn: () => {
+      objs.push({ d: n.x + n.y + (n.type === "BOSS" ? 2 : 1.2), fn: () => {
         const { x, y } = S(n.x, n.y), cx = x, cy = y + 8;
         if (n.type === "TOWN") { for (let i = 0; i < 4; i++) { const s = 1 - i * 0.2; poly([[cx, cy - 9 * s - 4], [cx + 17 * s, cy - 4], [cx, cy + 9 * s - 4], [cx - 17 * s, cy - 4]], ["#00b4d8", "#48cae4", "#90e0ef", "#caf0f8"][(i + Math.floor(t * 4)) % 4]); } }
         else if (n.type === "BOSS") box(cx, cy, 13, 7, 11, "#ff6b6b", "#a4161a", "#7a0f13");
@@ -224,7 +261,7 @@
     spawnFx(pal.fx, W, H); drawFx(pal.fx);
 
     const zoneNames = ["MOSSY TRAIL", "RAINY RAVINE", "SWAMP OF MIA", "DEEP RIFT"];
-    const hud = `FLOOR ${st.floor} // ${zoneNames[Math.min(zoneNames.length - 1, st.floor - 1)]}|LV.${st.lvl} • XP:${st.xp} • TREATS:${st.treats} • 🎾:${st.balls || 0}`;
+    const hud = `FLOOR ${st.floor} // ${zoneNames[pZone]}|LV.${st.lvl} • XP:${st.xp} • TREATS:${st.treats} • 🎾:${st.balls || 0}`;
     if (hud !== lastHud) { lastHud = hud; const [a, b] = hud.split("|"); document.getElementById("wFloor").textContent = a; document.getElementById("wStats").textContent = b; }
   }
 
@@ -232,6 +269,8 @@
     const st = window.LolaRPG ? window.LolaRPG.state : { party: ["LOLA"] };
     const ease = (d, tc, tr) => { const dc = tc - d.c, dr = tr - d.r; d.m = Math.abs(dc) + Math.abs(dr) > 0.04; d.c += dc * 0.28; d.r += dr * 0.28; if (Math.abs(dc - dr) > 0.02) d.f = dc - dr > 0 ? 1 : -1; };
     ease(disp.p, p.x, p.y);
+    const camTX = Math.max(3, Math.min(COLS - 4, disp.p.c)), camTR = Math.max(3, Math.min(ROWS - 4, disp.p.r));
+    camC += (camTX - camC) * 0.1; camR += (camTR - camR) * 0.1;
     st.party.forEach((id, i) => { const tp = trail[i] || p; if (!disp.f[i]) disp.f[i] = { c: tp.x, r: tp.y, f: 1, m: false }; ease(disp.f[i], tp.x, tp.y); });
     disp.f.length = st.party.length;
   }
@@ -242,7 +281,7 @@
       const [x, y] = q.shift(); if (x === tx && y === ty) break;
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
         const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || grid[ny][nx] === 3 || prev.has(key(nx, ny))) return;
+        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || grid[ny][nx] === 3 || grid[ny][nx] === 5 || prev.has(key(nx, ny))) return;
         prev.set(key(nx, ny), [x, y]); q.push([nx, ny]);
       });
     }
@@ -255,9 +294,11 @@
   window.wStep = function (dx, dy) {
     if (!cvs.isConnected || document.querySelector(".rpg-modal")) return;
     const nx = p.x + dx, ny = p.y + dy;
-    if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS || grid[ny][nx] === 3) return;
+    if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS || grid[ny][nx] === 3 || grid[ny][nx] === 5) return;
     if (dx || dy) { trail.unshift({ x: p.x, y: p.y }); if (trail.length > 6) trail.pop(); }
     p.x = nx; p.y = ny;
+    const hadGrace = graceSteps > 0;
+    if (hadGrace && (dx || dy)) graceSteps--;
     const RPG = window.LolaRPG; if (!RPG) return;
     const log = document.getElementById("wildLog");
     const hit = nodes.find(n => n.x === nx && n.y === ny);
@@ -271,14 +312,17 @@
       }
       if (hit.type === "CHEST" && !chestLooted) {
         chestLooted = true; RPG.state.rupees += 15; RPG.state.treats += 1; RPG.save();
-        log.textContent = "🎁 Opened Supply Crate! +15 Rupees & +1 Treat!"; return;
+        log.textContent = "🎁 Crate opened. You gained 15 Rupees and 1 Treat.";
+        RPG.openModal({ tag: "SUPPLY CRATE", title: "LOOT!", body: `🎁 <b>+15 Rupees • +1 Treat</b><br>Rupees: <b>${RPG.state.rupees}</b> | Treats: <b>${RPG.state.treats}</b>` });
+        return;
       }
       if (hit.type === "BALL" && !ballTaken && !RPG.state.ballFound && RPG.state.party.includes("LOU")) {
         ballTaken = true;
         RPG.state.ballFound = true;
         RPG.state.balls = 1;
         RPG.state.xp += 20; RPG.save();
-        log.textContent = "🎾 Found Lou's Ball — it's yours for good (it never spawns again)! Head to the Portland home screen and THROW it there. Lou will fetch it back.";
+        log.textContent = "🎾 You found Lou's Ball. It's yours now, and it won't respawn. Throw it at home.";
+        RPG.openModal({ tag: "LOU'S BALL", title: "FOUND IT!", body: "🎾 You found <b>Lou's Ball</b>, the only one. It's yours now.<br>Throw it on the home screen. Lou loses her mind over that thing." });
         return;
       }
       if (hit.type === "BOSS") {
@@ -288,21 +332,27 @@
         const catchMia = (RPG.state.floor >= 3 && !RPG.state.party.includes("MIA")) ? "MIA" : null;
         log.textContent = catchMia ? `⚔️ ${bName} appears, and 21-yr-old Jack Russell Alpha MIA is fighting alongside it! Throw a Treat!` : `⚔️ Floor ${RPG.state.floor} Guardian: ${bName}!`;
         RPG.startBattle({ foeName: catchMia ? "SWAMP ALPHA MIA" : bName, baseHp: 34, catchPet: catchMia, isFloorBoss: true, onVictory: () => {
-          chestLooted = false; path = [];
-          p.x = 1; p.y = 6;
-          trail.length = 0; trail.push({ x: 1, y: 6 }, { x: 1, y: 5 }, { x: 1, y: 4 }, { x: 1, y: 3 });
-          log.textContent = `🌀 Floor cleared! Welcome to Floor ${RPG.state.floor} — back at the TOWN portal. The loot crate has respawned.`;
+          chestLooted = false; graceSteps = 8; path = [];
+          p.x = 3; p.y = 20;
+          trail.length = 0; trail.push({ x: 3, y: 20 }, { x: 3, y: 19 }, { x: 3, y: 18 }, { x: 3, y: 17 });
+          log.textContent = `🌀 Floor ${RPG.state.floor}. You're back at town, and the crate has respawned.`;
         } });
         return;
       }
     }
-    const encChance = RPG.state.party.includes("TRUDIE") ? 0.28 : 0.36;
-    if (grid[ny][nx] === 2 && Math.random() < encChance) {
+    const encChance = RPG.state.party.includes("TRUDIE") ? 0.11 : 0.16;
+    if (!hadGrace && grid[ny][nx] === 2 && Math.random() < encChance) {
+      graceSteps = 8;
       path = [];
       const candidates = ["SHARK", "LD"];
       if (RPG.state.floor >= 2) candidates.push("LOU");
       if (RPG.state.floor >= 3) candidates.push("MIA", "TRUDIE");
-      const wild = candidates.filter(id => !RPG.state.party.includes(id)), pick = wild.length ? wild[Math.floor(Math.random() * wild.length)] : null;
+      const wild = candidates.filter(id => !RPG.state.party.includes(id));
+      const weights = { TRUDIE: 3, MIA: 2, LOU: 2 };
+      let totW = 0; wild.forEach(id => totW += weights[id] || 1);
+      let roll = Math.random() * totW, pick = null;
+      for (const id of wild) { roll -= weights[id] || 1; if (roll <= 0) { pick = id; break; } }
+      if (!pick && wild.length) pick = wild[wild.length - 1];
       if (pick) { log.textContent = `🌿 Wild ${pick} ambushed you! Weaken it & throw a Treat!`; RPG.startBattle({ foeName: `WILD ${pick}`, baseHp: 22, catchPet: pick }); }
       else { const pools = [["GRUMPY SQUIRREL", "MASKED RACCOON", "MOSS TURTLE"], ["GUTTER RAT", "RAIN SLIME", "PUDDLE MUDSKIPPER"], ["SWAMP RAT", "BOG FROG", "LEECHLING"], ["RIFT RAT", "EMBER SLIME", "SHADOW HARE"]]; const mob = pools[Math.min(3, RPG.state.floor - 1)][Math.floor(Math.random() * 3)]; log.textContent = `🌿 A wild ${mob} jumped out!`; RPG.startBattle({ foeName: mob, baseHp: 20 }); }
     } else log.textContent = `Floor ${RPG.state.floor} (${nx},${ny}) — Lead: ${RPG.state.lead}`;
@@ -322,8 +372,14 @@
   });
   cvs.addEventListener("click", e => {
     const r = cvs.getBoundingClientRect(), lx = (e.clientX - r.left) * (cvs.width / r.width), ly = (e.clientY - r.top) * (cvs.height / r.height);
-    const a = (lx - OX) / 16, b = (ly - OY - 16) / 8, tx = Math.round((a + b) / 2), ty = Math.round((b - a) / 2);
-    if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS || grid[ty][tx] === 3) return;
+    const a = (lx - OX) / 16, b = (ly - OY - 16) / 8;
+    let tx = Math.round(camC + (a + b) / 2), ty = Math.round(camR + (b - a) / 2);
+    if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return;
+    if (grid[ty][tx] === 3 || grid[ty][tx] === 5) {
+      const nearNode = nodes.filter(n => Math.abs(n.x - tx) + Math.abs(n.y - ty) <= (n.type === "BOSS" ? 2 : 1)).sort((p, q) => (Math.abs(p.x - tx) + Math.abs(p.y - ty)) - (Math.abs(q.x - tx) + Math.abs(q.y - ty)))[0];
+      if (!nearNode) return;
+      tx = nearNode.x; ty = nearNode.y;
+    }
     path = route(tx, ty);
   });
 

@@ -317,6 +317,20 @@ body.ow .site-header { background: rgba(10,14,13,.55); backdrop-filter: blur(3px
 }
 .ow-item:hover, .ow-item:focus-visible { border-color: var(--gold); color: var(--gold); transform: translateY(-2px); outline: none; }
 .ow-hint { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(max(22px, env(safe-area-inset-bottom)) + 70px); text-align: center; color: var(--muted); font-size: .7rem; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+.creator { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: rgba(5,8,7,.82); backdrop-filter: blur(2px); }
+.creator[hidden] { display: none; }
+.creator-panel { background: var(--surface); border: 3px solid var(--vine); box-shadow: 6px 6px 0 #000; padding: 18px 20px; text-align: center; max-width: 92vw; max-height: 92dvh; overflow-y: auto; }
+.creator-title { color: var(--gold); font-weight: bold; letter-spacing: 1px; margin-bottom: 10px; }
+#creatorCv { background: #0f2b21; border: 2px solid var(--border); image-rendering: pixelated; width: 96px; height: 96px; }
+.creator-name { display: block; margin: 12px 0 6px; font-size: .8rem; color: var(--muted); }
+.creator-name input { background: var(--bg); border: 2px solid var(--vine); color: var(--text); font-family: var(--font-mono); font-weight: bold; text-align: center; padding: 4px 8px; width: 150px; text-transform: uppercase; }
+.creator-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px auto; max-width: 280px; font-size: .78rem; }
+.creator-row span { color: var(--muted); width: 86px; text-align: left; }
+.creator-row b { color: var(--text); flex: 1; }
+.creator-row button, .creator-btns button { background: #22252a; color: #fff; border: 2px solid #000; font-family: var(--font-mono); font-weight: bold; cursor: pointer; padding: 6px 10px; touch-action: manipulation; }
+.creator-btns { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+.creator-btns .creator-start { background: var(--accent); border-color: #ff8fa3; padding: 8px 18px; }
+.creator-sub { margin-top: 10px; font-size: .68rem; color: var(--muted); max-width: 300px; line-height: 1.5; }
 @media (max-width: 760px) {
   .ow-title { left: 0; right: 0; top: 86px; margin: 0 auto; text-align: center; max-width: 92vw; }
   .ow-menu { flex-direction: column; width: min(86vw, 320px); }

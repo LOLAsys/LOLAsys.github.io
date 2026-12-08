@@ -145,7 +145,7 @@
   let min = localStorage.getItem("lolasys_dv_min"); min = min === null ? mqNarrow.matches : min === "1";
 
   // playsinline=1 keeps iOS from kicking the video out to the full-screen native player
-  const refSrc = (r, auto) => { const [k, id] = r.split(":"); return "https://www.youtube.com/embed/" + (k === "l" ? "videoseries?list=" + id + "&" : id + "?") + "autoplay=" + (auto ? 1 : 0) + "&playsinline=1&rel=0&modestbranding=1"; };
+  const refSrc = (r, auto) => { const [k, id] = r.split(":"); const org = (location.origin && location.origin.startsWith("http")) ? "&origin=" + encodeURIComponent(location.origin) : ""; return "https://www.youtube.com/embed/" + (k === "l" ? "videoseries?list=" + id + "&" : id + "?") + "autoplay=" + (auto ? 1 : 0) + "&playsinline=1&rel=0" + org; };
   function parseRef(v) {
     v = v.trim();
     if (/^[\w-]{11}$/.test(v)) return "v:" + v;
@@ -155,7 +155,7 @@
     return l ? "l:" + l[1] : null;
   }
   function loadYT(auto) {
-    if (!frame) { frame = document.createElement("iframe"); frame.allow = "autoplay; encrypted-media; picture-in-picture"; frame.setAttribute("playsinline", ""); frame.allowFullscreen = true; $("ytScreen").appendChild(frame); }
+    if (!frame) { frame = document.createElement("iframe"); frame.width = 480; frame.height = 270; frame.allow = "autoplay; encrypted-media; picture-in-picture"; frame.setAttribute("playsinline", ""); frame.allowFullscreen = true; $("ytScreen").appendChild(frame); }
     frame.src = refSrc(ref, auto);
   }
   function renderDV() {
@@ -192,7 +192,7 @@
   $("ytGo").onclick = goYT;
   $("ytIn").addEventListener("keydown", (e) => { if (e.key === "Enter") goYT(); });
   $("ytIn").addEventListener("paste", () => setTimeout(goYT, 60));
-  if (ytMode) loadYT(false);
+  if (ytMode) loadYT(true); // default: actually play the saved/first video on load
   renderDV();
   root.appendChild(dvWin);
 
