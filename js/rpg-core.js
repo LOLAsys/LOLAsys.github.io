@@ -169,7 +169,7 @@ window.LolaRPG = (() => {
         return openModal({
           tag: "THE WANDERING PAW", title: "LUCI ON DUTY",
           body: `🐈‍⬛ <em>"Mrrp. Cassini's out with you, so I'm minding the stall. Black and white, no red."</em><br>Rupees: <b>${state.rupees}</b> | Treats: <b>${state.treats}</b> | Cheese: <b>${state.cheese || 0}</b>`,
-          actions: new Array({ label: "🎁 FREE LUCI TREAT", fn: () => { state.treats++; save(); } }, { label: "🧀 BUY CHEESE (20R)", keepOpen: true, fn: () => { if (state.rupees >= 20) { state.rupees -= 20; state.cheese = (state.cheese || 0) + 1; save(); talkNPC("CASSINI"); } } }, { label: "🧪 BUY TONIC (15R)", keepOpen: true, fn: () => { if (state.rupees >= 15) { state.rupees -= 15; addItem("tonic", 1); talkNPC("CASSINI"); } } }, { label: "✨ BUY ELIXIR (40R)", keepOpen: true, fn: () => { if (state.rupees >= 40) { state.rupees -= 40; addItem("elixir", 1); talkNPC("CASSINI"); } } }, { label: "💊 BUY REVIVE TONIC (30R)", keepOpen: true, fn: () => { if (state.rupees >= 30) { state.rupees -= 30; addItem("revive_tonic", 1); talkNPC("CASSINI"); } } }, { label: "💰 SELL FISH & FINDS", keepOpen: true, fn: () => { sellAll(); talkNPC("CASSINI"); } }, { label: "🔄 SWAP SHIFTS (LUCI WALKS WITH YOU)", keepOpen: true, fn: () => { if (swapSisters()) talkNPC("CASSINI"); } })
+          actions: new Array({ label: "🎁 FREE LUCI TREAT", fn: () => { state.treats++; save(); } }, { label: "🧀 BUY CHEESE (20R)", keepOpen: true, fn: () => { if (state.rupees >= 20) { state.rupees -= 20; state.cheese = (state.cheese || 0) + 1; save(); talkNPC("CASSINI"); } } }, { label: "🧪 BUY TONIC (15R)", keepOpen: true, fn: () => { if (state.rupees >= 15) { state.rupees -= 15; addItem("tonic", 1); talkNPC("CASSINI"); } } }, { label: "✨ BUY ELIXIR (40R)", keepOpen: true, fn: () => { if (state.rupees >= 40) { state.rupees -= 40; addItem("elixir", 1); talkNPC("CASSINI"); } } }, { label: "💊 BUY REVIVE TONIC (30R)", keepOpen: true, fn: () => { if (state.rupees >= 30) { state.rupees -= 30; addItem("revive_tonic", 1); talkNPC("CASSINI"); } } }, { label: "🎣 BUY FISHING ROD (30R)", keepOpen: true, fn: () => { if (state.rupees >= 30 && !state.inventory.some(i => i.id === "rod")) { state.rupees -= 30; addItem("rod", 1); talkNPC("CASSINI"); } } }, { label: "💰 SELL FISH & FINDS", keepOpen: true, fn: () => { sellAll(); talkNPC("CASSINI"); } }, { label: "🔄 SWAP SHIFTS (LUCI WALKS WITH YOU)", keepOpen: true, fn: () => { if (swapSisters()) talkNPC("CASSINI"); } })
         });
       }
       const acts = new Array({
@@ -179,6 +179,10 @@ window.LolaRPG = (() => {
       acts.push({
         label: "🧀 BUY CHEESE (20R)", keepOpen: true,
         fn: () => { if (state.rupees >= 20) { state.rupees -= 20; state.cheese = (state.cheese || 0) + 1; save(); talkNPC("CASSINI"); } }
+      });
+      acts.push({
+        label: "🎣 BUY FISHING ROD (30R)", keepOpen: true,
+        fn: () => { if (state.rupees >= 30 && !state.inventory.some(i => i.id === "rod")) { state.rupees -= 30; addItem("rod", 1); talkNPC("CASSINI"); } }
       });
       acts.push({
         label: "🧪 BUY TONIC (15R)", keepOpen: true,
@@ -324,6 +328,7 @@ window.LolaRPG = (() => {
         acts.push({
           label: "🔄 SWAP PET", keepOpen: true,
           fn: () => {
+            if (state.party.length < 2) { render("No one to swap to!"); return; }
             for (let i = 0; i < state.party.length; i++) {
               state.lead = state.party[(state.party.indexOf(state.lead) + 1) % state.party.length];
               if ((state.petHp[state.lead] ?? DEX[state.lead].hp) > 0) break;
@@ -350,6 +355,20 @@ window.LolaRPG = (() => {
       const healthy = state.party.find(id => (state.petHp[id] ?? DEX[id].hp) > 0);
       if (healthy) state.lead = healthy;
       else { renderDefeat(); return; }
+    }
+    if (isFloorBoss) {
+      const foeDmg = Math.round(11 + (state.floor - 1) * 2 + Math.random() * 4);
+      const hitId = state.lead;
+      state.petHp[hitId] = Math.max(0, (state.petHp[hitId] ?? DEX[hitId].hp) - foeDmg);
+      let openMsg = `💥 ${foeName} strikes first for ${foeDmg}!`;
+      if (state.petHp[hitId] <= 0) {
+        const next = state.party.find(id => id !== hitId && (state.petHp[id] ?? DEX[id].hp) > 0);
+        if (next) { state.lead = next; openMsg += ` ${hitId} is down! Go, ${next}!`; }
+        else { save(); renderDefeat(); return; }
+      }
+      save();
+      render(`${openMsg}\nA wild ${foeName} (F${state.floor}) attacks!`);
+      return;
     }
     render(`A wild ${foeName} (F${state.floor}) attacks!`);
   }

@@ -41,7 +41,7 @@
           <button onclick="wStep(0,1)" aria-label="Move down-left">↙</button>
           <button onclick="wStep(1,0)" aria-label="Move down-right">↘</button>
         </div>
-        <div class="iso-hintbox">ARROWS / WASD<br>↑ ↗ · ← ↖ · ↓ ↙ · → ↘</div>
+        <div class="iso-hintbox">ARROWS / WASD · +/− ZOOM<br>↑ ↗ · ← ↖ · ↓ ↙ · → ↘</div>
         <div class="ab-btns">
           <button onclick="wStep(0,0)" title="A: Search">A</button>
           <button onclick="wSwap()" title="B: Swap lead pet">B</button>
@@ -146,6 +146,8 @@
   const trail = [{ x: 3, y: 20 }, { x: 3, y: 19 }, { x: 3, y: 18 }, { x: 3, y: 17 }];
   const disp = { p: { c: 4, r: 20, f: 1 }, f: [] };
   let chestLooted = false, ballTaken = false, graceSteps = 0, path = [], resumePath = [], stepAt = 0, t = 0, parts = [], lastHud = "";
+  const WILD_ZOOMS = [0.8, 1, 1.3, 1.65]; let wildZoomIdx = 1, lastWildZoomAt = 0;
+  function setWildZoom(i) { wildZoomIdx = Math.max(0, Math.min(WILD_ZOOMS.length - 1, i)); cvs.style.zoom = WILD_ZOOMS[wildZoomIdx]; }
 
   const imgs = {};
   const sprite = (id) => {
@@ -270,7 +272,7 @@
 
   function glide() {
     const st = window.LolaRPG ? window.LolaRPG.state : { party: ["LOLA"] };
-    const ease = (d, tc, tr) => { const dc = tc - d.c, dr = tr - d.r; d.m = Math.abs(dc) + Math.abs(dr) > 0.04; d.c += dc * 0.28; d.r += dr * 0.28; if (Math.abs(dc - dr) > 0.02) d.f = dc - dr > 0 ? 1 : -1; };
+    const ease = (d, tc, tr) => { const dc = tc - d.c, dr = tr - d.r; d.m = Math.abs(dc) + Math.abs(dr) > 0.04; d.c += dc * 0.4; d.r += dr * 0.4; if (Math.abs(dc - dr) > 0.02) d.f = dc - dr > 0 ? 1 : -1; };
     ease(disp.p, p.x, p.y);
     const camTX = Math.max(3, Math.min(COLS - 4, disp.p.c)), camTR = Math.max(3, Math.min(ROWS - 4, disp.p.r));
     camC += (camTX - camC) * 0.1; camR += (camTR - camR) * 0.1;
@@ -334,7 +336,7 @@
         const bName = bosses[Math.min(bosses.length - 1, RPG.state.floor - 1)];
         const catchMia = (RPG.state.floor >= 3 && !RPG.state.party.includes("MIA")) ? "MIA" : null;
         log.textContent = catchMia ? `⚔️ ${bName} appears, and 21-yr-old Jack Russell Alpha MIA is fighting alongside it! Throw a Treat!` : `⚔️ Floor ${RPG.state.floor} Guardian: ${bName}!`;
-        RPG.startBattle({ foeName: catchMia ? "SWAMP ALPHA MIA" : bName, baseHp: 34, catchPet: catchMia, isFloorBoss: true, onVictory: () => {
+        RPG.startBattle({ foeName: catchMia ? "SWAMP ALPHA MIA" : bName, baseHp: 55, catchPet: catchMia, isFloorBoss: true, onVictory: () => {
           chestLooted = false; graceSteps = 8; path = [];
           p.x = 3; p.y = 20;
           trail.length = 0; trail.push({ x: 3, y: 20 }, { x: 3, y: 19 }, { x: 3, y: 18 }, { x: 3, y: 17 });
@@ -370,6 +372,9 @@
   window.addEventListener("keydown", e => {
     if (!cvs.isConnected || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     const k = e.key; let m = null;
+    if (k === "+" || k === "=") { setWildZoom(wildZoomIdx + 1); return; }
+    if (k === "-" || k === "_") { setWildZoom(wildZoomIdx - 1); return; }
+    if (k === "0") { setWildZoom(1); return; }
     if (["ArrowUp", "w", "W"].includes(k)) m = [0, -1]; else if (["ArrowDown", "s", "S"].includes(k)) m = [0, 1];
     else if (["ArrowLeft", "a", "A"].includes(k)) m = [-1, 0]; else if (["ArrowRight", "d", "D"].includes(k)) m = [1, 0];
     if (m) { e.preventDefault(); path = []; wStep(m[0], m[1]); }
@@ -379,20 +384,19 @@
     const a = (lx - OX) / 16, b = (ly - OY - 16) / 8;
     let tx = Math.round(camC + (a + b) / 2), ty = Math.round(camR + (b - a) / 2);
     if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return;
-    if (grid[ty][tx] === 3 || grid[ty][tx] === 5) {
-      const nearNode = nodes.filter(n => Math.abs(n.x - tx) + Math.abs(n.y - ty) <= (n.type === "BOSS" ? 2 : 1)).sort((p, q) => (Math.abs(p.x - tx) + Math.abs(p.y - ty)) - (Math.abs(q.x - tx) + Math.abs(q.y - ty)))[0];
-      if (!nearNode) return;
-      tx = nearNode.x; ty = nearNode.y;
-    }
+    const nearNode = nodes.filter(n => n.type !== "TOWN" && Math.abs(n.x - tx) + Math.abs(n.y - ty) <= (n.type === "BOSS" ? 3 : 2)).sort((p, q) => (Math.abs(p.x - tx) + Math.abs(p.y - ty)) - (Math.abs(q.x - tx) + Math.abs(q.y - ty)))[0];
+    if (nearNode) { tx = nearNode.x; ty = nearNode.y; }
+    else if (grid[ty][tx] === 3 || grid[ty][tx] === 5) return;
     path = route(tx, ty);
   });
+  cvs.addEventListener("wheel", (e) => { const now = performance.now(); if (now - lastWildZoomAt < 220) return; lastWildZoomAt = now; setWildZoom(wildZoomIdx + (e.deltaY < 0 ? 1 : -1)); }, { passive: true });
 
   (function frame(now) {
     if (!cvs.isConnected) return;
     requestAnimationFrame(frame);
     t = now / 1000;
     if (!path.length && resumePath.length && !document.querySelector(".rpg-modal")) { path = resumePath; resumePath = []; }
-    if (path.length && now > stepAt && !document.querySelector(".rpg-modal")) { const [dx, dy] = path.shift(); wStep(dx, dy); stepAt = now + 150; }
+    if (path.length && now > stepAt && !document.querySelector(".rpg-modal")) { const [dx, dy] = path.shift(); wStep(dx, dy); stepAt = now + 90; }
     glide(); draw();
   })(performance.now());
 })();

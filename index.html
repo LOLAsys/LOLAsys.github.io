@@ -35,6 +35,7 @@
     <a class="ow-item" data-go="videos" href="videos.html">▶ VIDEOS</a>
     <button class="ow-item ball-menu-btn is-empty" id="homeBallBtn" type="button" style="display:none">🎾 THROW BALL (x<span id="homeBallCount">0</span>)</button>
   </nav>
+  <div class="ow-zoom"><button type="button" id="zoomOut" aria-label="Zoom out">−</button><button type="button" id="zoomIn" aria-label="Zoom in">+</button></div>
 </main>
 <div id="creator" class="creator" hidden>
   <div class="creator-panel">
@@ -56,15 +57,18 @@
   const cv = document.getElementById("ow");
   if (!cv) return;
   const g = cv.getContext("2d");
-  const N = 24; // walkable tiles per side (dogs roam / ball lands anywhere in this grid; camera pans over it)
+  const N = 30; // walkable tiles per side (dogs roam / ball lands anywhere in this grid; camera pans over it)
   let S = 2, W = 300, H = 200;
+  const ZOOMS = [0.32, 0.45, 0.6, 0.8, 1, 1.35, 1.8, 2.2]; let zoomIdx = 4, lastZoomAt = 0;
   let camU = 11.5, camV = 11.5; // camera center in world coords, follows your created character
   function fit() {
-    S = Math.max(0.8, Math.min(6, innerWidth / 340, innerHeight / 220)); // tile-size framing; camera pans over the 18x18 island
+    S = Math.max(0.8, Math.min(6, innerWidth / 340, innerHeight / 220)); // tile-size framing; camera pans over the 30x30 island
+    S *= ZOOMS[zoomIdx];
     W = Math.ceil(innerWidth / S); H = Math.ceil(innerHeight / S);
     cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
   }
   fit();
+  function setZoom(i) { zoomIdx = Math.max(0, Math.min(ZOOMS.length - 1, i)); fit(); }
   addEventListener("resize", () => { if (cv.isConnected) fit(); });
 
   const P = (u, v) => ({ x: Math.round(W / 2 + ((u - camU) - (v - camV)) * 16), y: Math.round(H * 0.58 + ((u - camU) + (v - camV)) * 8) });
@@ -79,7 +83,7 @@
   // ---- map ----
   const B = [
     { id: "resume", u: 5, v: 5, ent: [5, 6], label: "RESUME", h: 21 },
-    { id: "shrine", u: 12, v: 3, ent: [12, 4], label: "SHRINE", h: 20 },
+    { id: "shrine", u: 12, v: 2, ent: [12, 3], label: "SHRINE", h: 20 },
     { id: "game", u: 18, v: 5, ent: [18, 6], label: "DOG WALKER", h: 19 },
     { id: "shop", u: 14, v: 10, ent: [14, 11], label: "THE WANDERING PAW", h: 16 },
     { id: "videos", u: 5, v: 18, ent: [5, 17], label: "VIDEOS", h: 16 }
@@ -89,14 +93,20 @@
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
     const edge = u === 0 || v === 0 || u === N - 1 || v === N - 1, r = rnd();
-    const nearB = [[5, 5], [18, 5], [5, 18], [14, 10], [12, 3]].some(([bu, bv]) => Math.hypot(bu - u, bv - v) < 1.9);
-    if (edge ? r < 0.7 : (r < 0.1 && !nearB)) set(u, v, "t"); else if (r > 0.86) set(u, v, "f");
+    const nearB = [[5, 5], [18, 5], [5, 18], [14, 10], [12, 2]].some(([bu, bv]) => Math.hypot(bu - u, bv - v) < 1.9);
+    if (edge ? r < 0.7 : (r < 0.1 && !nearB)) set(u, v, "t"); else if (r > 0.94) set(u, v, "f");
   }
-  for (let i = 5; i <= 18; i++) set(i, 12, "p");
-  for (let v = 6; v <= 18; v++) set(5, v, "p");
-  for (let v = 6; v <= 12; v++) set(18, v, "p");
-  [[18, 18], [19, 18], [20, 18], [18, 19], [19, 19], [20, 19], [19, 17]].forEach(([u, v]) => set(u, v, "w"));
+  for (let i = 5; i <= 24; i++) set(i, 12, "p"); // main east-west path
+  for (let v = 6; v <= 18; v++) set(5, v, "p"); // west path: Resume to Videos
+  for (let v = 6; v <= 16; v++) set(20, v, "p"); // east path: Dog Walker down to the pond's north-east shore
+  for (let i = 5; i <= 18; i++) set(i, 4, "p"); // north road to the Dog Walker (plank bridge over the brook at the falls)
+  for (let i = 17; i <= 26; i++) set(i, 6, "p"); // park road, south of the Dog Walker portal
+  set(19, 16, "p");
+  [[19, 17], [20, 17], [17, 18], [18, 18], [19, 18], [20, 18], [21, 18], [17, 19], [18, 19], [19, 19], [20, 19], [21, 19], [18, 20], [19, 20], [20, 20], [19, 21], [22, 19], [23, 19], [24, 19], [22, 20], [23, 20], [24, 20], [22, 21], [23, 21], [24, 21], [23, 22], [24, 22]].forEach(([u, v]) => set(u, v, "w"));
+  [[13, 3], [13, 4], [13, 5], [14, 5], [14, 6], [15, 6], [15, 7], [16, 7], [16, 8], [17, 8], [17, 9], [17, 10], [17, 11], [17, 12], [17, 13], [18, 13], [18, 14], [18, 15], [18, 16], [18, 17]].forEach(([u, v]) => set(u, v, "w"));
   B.forEach(b => set(b.u, b.v, "b"));
+  set(13, 4, "B"); set(17, 12, "B"); // plank bridges: north road at the falls, main path mid-brook
+  for (let u = 25; u <= 28; u++) for (let v = 2; v <= 5; v++) set(u, v, "g"); // dog park clearing (NE corner)
 
   // ---- pets ----
   const imgs = {}, pets = {};
@@ -115,7 +125,7 @@
   const npcAt = (pt) => NPCS.find(n => { if (!npcVisible(n)) return false; const c = P(n.u, n.v); return Math.abs(pt.x - c.x) < 14 && pt.y > c.y - 26 && pt.y < c.y + 6; });
   const petSize = (id) => { const d = window.LolaRPG && window.LolaRPG.DEX[id]; return (d && d.size) || 1; };
   let mission = null, navigating = false, hover = null;
-  let ballMode = false, ballThrow = null, fishing = null, truffleCooldownUntil = 0, lastBallKey = "";
+  let ballMode = false, ballThrow = null, fishing = null, pendingFish = null, truffleCooldownUntil = 0, lastBallKey = "";
   const HINT_DEFAULT = "Tap a building, tap the ground, or pick from the menu.";
   let hintTimer = null;
   function owHint(msg, holdMs) {
@@ -146,6 +156,7 @@
     if (!R.state.ballFound) { owHint("🎾 No ball yet. Unlock Lou, then find it in the Wilds.", 3500); return; }
     if (!R.state.party.includes("LOU")) { owHint("🎾 You have to unlock Lou first.", 3500); return; }
     if (!ballMode && !(R.state.balls > 0)) { owHint("🎾 Someone already has it.", 2500); return; }
+    if (fishing) { owHint("🎣 Reel in first (click the water).", 2500); return; }
     ballMode = !ballMode;
     if (ballMode) owHint("🎾 Tap the ground to throw it.", 3000);
     else owHint(HINT_DEFAULT);
@@ -155,6 +166,7 @@
     const R = window.LolaRPG, L = playerReady ? playerObj : pets[R ? R.state.lead : "LOLA"];
     const nearLead = L ? Math.hypot(toU - L.u, toV - L.v) < 1.5 : false;
     const weights = { LOU: 55, MIA: 20, LD: 15, LOLA: nearLead ? 10 : 0, SHARK: 5, CASSINI: 0, TRUDIE: 0 };
+    Object.keys(weights).forEach(id => { if ((R.state.petHp[id] ?? 999) <= 0) weights[id] = 0; });
     let total = 0; const entries = [];
     Object.keys(pets).forEach(id => { const w = weights[id] || 0; if (w > 0) { entries.push([id, w]); total += w; } });
     if (!entries.length) return "LOU";
@@ -174,12 +186,13 @@
     R.state.balls = 0; R.save();
     const L = playerReady ? playerObj : (pets[R.state.lead] || Object.values(pets)[0]);
     ballThrow = { phase: "fly", fromU: L ? L.u : tu, fromV: L ? L.v : tv, toU: tu, toV: tv, start: performance.now(), dur: 450, winner: null, detoured: false };
+    pendingFish = null;
     ballMode = false;
     owHint("🎾 Thrown!", 1500);
     lastBallKey = ""; syncHomeBallBtn();
   }
 
-  const ITEM_NAMES = { cheese: "Cheese (bait)", truffle: "Truffle", bluegill: "Bluegill", trout: "Trout", golden_koi: "Golden Koi", boot: "Old Boot", tonic: "Healing Tonic", elixir: "Elixir", revive_tonic: "Revive Tonic" };
+  const ITEM_NAMES = { cheese: "Cheese (bait)", truffle: "Truffle", bluegill: "Bluegill", trout: "Trout", golden_koi: "Golden Koi", boot: "Old Boot", tonic: "Healing Tonic", elixir: "Elixir", revive_tonic: "Revive Tonic", rod: "Fishing Rod" };
   const SELL_FALLBACK = { bluegill: 8, trout: 20, golden_koi: 75, boot: 1, truffle: 25 };
   function openBag() {
     const R = window.LolaRPG; if (!R) return;
@@ -191,8 +204,8 @@
     const acts = [];
     if (R.countItem("truffle") > 0) acts.push({ label: "🍄 EAT TRUFFLE (+2 TREATS)", keepOpen: true, fn: () => { if (R.removeItem("truffle", 1)) { R.state.treats += 2; R.save(); openBag(); } } });
     const leadId = R.state.lead, leadMax = R.DEX[leadId].hp, leadHp = R.state.petHp[leadId] ?? leadMax;
-    if (R.countItem("tonic") > 0) acts.push({ label: `🧪 USE TONIC (HEALS ${leadId} +40)`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (R.removeItem("tonic", 1)) { R.state.petHp[leadId] = Math.min(leadMax, leadHp + 40); R.save(); openBag(); } } });
-    if (R.countItem("elixir") > 0) acts.push({ label: `✨ USE ELIXIR (FULL HEAL ${leadId})`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (R.removeItem("elixir", 1)) { R.state.petHp[leadId] = leadMax; R.save(); openBag(); } } });
+    if (R.countItem("tonic") > 0) acts.push({ label: `🧪 USE TONIC (HEALS ${leadId} +40)`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (leadHp >= leadMax) { owHint(`${leadId} is already at full health.`, 2500); return; } if (R.removeItem("tonic", 1)) { R.state.petHp[leadId] = Math.min(leadMax, leadHp + 40); R.save(); openBag(); } } });
+    if (R.countItem("elixir") > 0) acts.push({ label: `✨ USE ELIXIR (FULL HEAL ${leadId})`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (leadHp >= leadMax) { owHint(`${leadId} is already at full health.`, 2500); return; } if (R.removeItem("elixir", 1)) { R.state.petHp[leadId] = leadMax; R.save(); openBag(); } } });
     if (R.countItem("revive_tonic") > 0) acts.push({ label: "💊 USE REVIVE TONIC", keepOpen: true, fn: () => { const down = [leadId, ...R.state.party].find(id => (R.state.petHp[id] ?? R.DEX[id].hp) <= 0); if (!down) { owHint("Nobody is down right now.", 2500); return; } if (R.removeItem("revive_tonic", 1)) { R.state.petHp[down] = Math.round(R.DEX[down].hp / 2); R.save(); openBag(); owHint(`${down} is back up at half health.`, 3000); } } });
     const sellTotal = inv.reduce((s, i) => s + ((sellVals[i.id] || 0) * i.qty), 0);
     if (sellTotal > 0) acts.push({ label: `💰 SELL FINDS (+${sellTotal}R)`, keepOpen: true, fn: () => { R.sellAll(); openBag(); } });
@@ -207,14 +220,48 @@
     "📜 Kari keeps the Resume tab open for visitors. Reaching Level 2 lets her stamp it officially."
   ];
   let shrineTipIdx = 0;
+  const PARK_LINES = [
+    "A fenced corner of packed grass and good intentions. Every dog in Portland has been here at least once.",
+    "The ball always ends up in the same corner. Nobody knows why. Lou knows why.",
+    "Someone left a bench, a ball, and a sign that says HAVE FUN. Solid advice."
+  ];
+  let parkLineIdx = 0;
+  function openPark() {
+    const R = window.LolaRPG; if (!R) return;
+    let bonus = "";
+    if (!R.state.parkVisited) { R.state.parkVisited = true; R.state.treats = (R.state.treats || 0) + 3; R.save(); bonus = "<br><br>🎾 You spot 3 treats left on the bench. (+3 treats)"; }
+    R.openModal({ tag: "NORTH-EAST CORNER", title: "THE DOG PARK", body: PARK_LINES[parkLineIdx++ % PARK_LINES.length] + bonus });
+  }
   function showShrineTip() {
     const R = window.LolaRPG; if (!R) return;
     const tip = SHRINE_TIPS[shrineTipIdx++ % SHRINE_TIPS.length];
-    R.openModal({ tag: "STARFALL SHRINE", title: "WANDERER'S TIPS", body: tip });
+    R.openModal({
+      tag: "SPRING SHRINE", title: "THE SHRINE AT THE SPRING",
+      body: "The brook starts here, under the little falls. Travelers leave tips for the next walker — and take a drink.<br><br>" + tip,
+      actions: [{ label: "🥤 DRINK FROM THE SPRING (+15 HP ALL)", fn: () => {
+        let healed = false;
+        R.state.party.forEach(id => { const cur = R.state.petHp[id] ?? R.DEX[id].hp; if (cur > 0 && cur < R.DEX[id].hp) healed = true; R.state.petHp[id] = cur > 0 ? Math.min(R.DEX[id].hp, cur + 15) : cur; });
+        R.save();
+        owHint(healed ? "🥤 Cold spring water. Your party feels a little better (+15 HP)." : "🥤 Cold spring water. Your party is already in fine shape.", 3500);
+      } }]
+    });
   }
   function startFishing(u, v) {
     const R = window.LolaRPG; if (!R) return;
+    if (!R.countItem("rod")) { owHint("🎣 You need a fishing rod. Cassini sells them at the shop.", 4000); return; }
     if (!R.state.cheese) { owHint("🎣 You need bait. Cassini sells cheese by the shop.", 4000); return; }
+    const dist = Math.hypot(playerObj.u - u, playerObj.v - v);
+    if (dist > 2.2) {
+      const spots = []; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const x = u + dx, y = v + dy; if (x >= 1 && y >= 1 && x < N - 1 && y < N - 1 && T[y][x] !== "w") spots.push([x, y]); }
+      const nearSpots = spots.filter(([x, y]) => Math.hypot(x - u, y - v) <= 2.2);
+      const pool = nearSpots.length ? nearSpots : spots;
+      pool.sort((a, b) => Math.hypot(a[0] - playerObj.u, a[1] - playerObj.v) - Math.hypot(b[0] - playerObj.u, b[1] - playerObj.v));
+      pendingFish = { u, v, su: pool.length ? pool[0][0] : u, sv: pool.length ? pool[0][1] : v };
+      if (pool.length) { playerObj.tu = pool[0][0]; playerObj.tv = pool[0][1]; playerObj.hold = 300; }
+      owHint("🎣 Heading to the pond. You'll cast when you get there.", 3000);
+      return;
+    }
+    pendingFish = null;
     R.state.cheese--; R.save();
     const now = performance.now();
     fishing = { phase: "wait", u, v, start: now, biteAt: now + 1200 + Math.random() * 1800, biteStart: 0 };
@@ -338,6 +385,10 @@
       if (playerObj.moving) { const pspd = mission ? 0.036 : 0.03; playerObj.u += pdu / pd * Math.min(pspd * dt, pd); playerObj.v += pdv / pd * Math.min(pspd * dt, pd); playerObj.f = (pdu - pdv) >= 0 ? 1 : -1; }
       if (playerObj.hold > 0) playerObj.hold -= dt;
     }
+    if (pendingFish && playerReady) {
+      const pfx = pendingFish.su ?? pendingFish.u, pfy = pendingFish.sv ?? pendingFish.v;
+      if (Math.hypot(playerObj.u - pfx, playerObj.v - pfy) <= 0.3 || Math.hypot(playerObj.u - pendingFish.u, playerObj.v - pendingFish.v) <= 2.2) { const pf = pendingFish; pendingFish = null; startFishing(pf.u, pf.v); }
+    }
     if (fishing) {
       const nowF = performance.now();
       if (fishing.phase === "wait" && nowF >= fishing.biteAt) { fishing.phase = "bite"; fishing.biteStart = nowF; owHint("❗ Now. Click!", 1500); }
@@ -348,7 +399,7 @@
       if (ballThrow.phase === "fly" && nowB - ballThrow.start >= ballThrow.dur) {
         ballThrow.phase = "fetch";
         ballThrow.winner = pickBallWinner(ballThrow.toU, ballThrow.toV);
-        if (ballThrow.winner === "LD") { ballThrow.detourU = Math.max(1.2, Math.min(22.2, ballThrow.toU + (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5))); ballThrow.detourV = Math.max(1.2, Math.min(22.2, ballThrow.toV + (Math.random() * 1.4 - 0.7))); ballThrow.detoured = false; }
+        if (ballThrow.winner === "LD") { ballThrow.detourU = Math.max(1.2, Math.min(28.2, ballThrow.toU + (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5))); ballThrow.detourV = Math.max(1.2, Math.min(28.2, ballThrow.toV + (Math.random() * 1.4 - 0.7))); ballThrow.detoured = false; }
         const R2 = window.LolaRPG;
         if (R2 && R2.state.party.includes("TRUDIE") && nowB >= truffleCooldownUntil && Math.random() < 0.35) {
           truffleCooldownUntil = nowB + 60000;
@@ -372,7 +423,9 @@
       let spd = 0.022;
       const fetching = ballThrow && ballThrow.winner === id && (ballThrow.phase === "fetch" || ballThrow.phase === "hold");
       const carrying = ballThrow && ballThrow.winner === id && ballThrow.phase === "return";
-      if (fetching) {
+      const fainted = (window.LolaRPG?.state.petHp?.[id] ?? 999) <= 0;
+      if (fainted) { pt.tu = pt.u; pt.tv = pt.v; }
+      else if (fetching) {
         spd = 0.055;
         if (id === "LD" && !ballThrow.detoured) {
           pt.tu = ballThrow.detourU; pt.tv = ballThrow.detourV;
@@ -386,7 +439,7 @@
       else {
         if (pt.id === "LD" || pt.hold > 0) { if (pt.id === "LD") pt.hold = 300; pt.hold -= dt; }
         else { pt.wait -= dt; if (pt.wait <= 0) {
-          for (let k = 0; k < 6; k++) { pt.tu = 1.3 + Math.random() * 20.4; pt.tv = 1.3 + Math.random() * 20.4; if (B.every(b => Math.hypot(b.u - pt.tu, b.v - pt.tv) > 1.3)) break; }
+          for (let k = 0; k < 6; k++) { pt.tu = 1.3 + Math.random() * 26.4; pt.tv = 1.3 + Math.random() * 26.4; if (B.every(b => Math.hypot(b.u - pt.tu, b.v - pt.tv) > 1.3)) break; }
           pt.wait = 100 + Math.random() * 240;
         } }
       }
@@ -403,8 +456,42 @@
   }
 
   // ---- drawing ----
-  const tree = (cx, cy) => { g.fillStyle = "#5c3a21"; g.fillRect(cx - 2, cy - 4, 4, 8); poly([[cx - 12, cy - 4], [cx + 12, cy - 4], [cx, cy - 27]], "#1b4332"); poly([[cx - 9, cy - 13], [cx + 9, cy - 13], [cx, cy - 35]], "#2d6a4f"); };
-  const flowers = (cx, cy, k) => { g.fillStyle = k % 2 ? "#ffd166" : "#f1faee"; g.fillRect(cx - 5, cy - 1, 3, 3); g.fillRect(cx + 4, cy + 1, 3, 3); g.fillStyle = "#e9c46a"; g.fillRect(cx, cy - 4, 3, 3); };
+  const tree = (cx, cy, u, v) => {
+    const kind = (u * 31 + v * 17) % 10;
+    g.fillStyle = "rgba(0,0,0,.18)"; g.beginPath(); g.ellipse(cx, cy + 2, 10, 3.5, 0, 0, 6.3); g.fill();
+    if (kind <= 4) { // classic pine
+      g.fillStyle = "#5c3a21"; g.fillRect(cx - 2, cy - 4, 4, 8);
+      poly([[cx - 12, cy - 4], [cx + 12, cy - 4], [cx, cy - 27]], "#1b4332");
+      poly([[cx - 9, cy - 13], [cx + 9, cy - 13], [cx, cy - 35]], "#2d6a4f");
+    } else if (kind <= 6) { // round leafy tree
+      g.fillStyle = "#6b4226"; g.fillRect(cx - 2, cy - 12, 4, 14);
+      g.fillStyle = "#2d6a4f"; g.beginPath(); g.arc(cx, cy - 20, 10, 0, 6.3); g.fill();
+      g.fillStyle = "#40916c"; g.beginPath(); g.arc(cx - 7, cy - 15, 7, 0, 6.3); g.arc(cx + 7, cy - 16, 7, 0, 6.3); g.fill();
+      g.fillStyle = "#74c69d"; g.fillRect(cx - 3, cy - 27, 3, 3);
+    } else if (kind === 7) { // autumn tree
+      g.fillStyle = "#5c3a21"; g.fillRect(cx - 2, cy - 11, 4, 13);
+      g.fillStyle = "#e76f51"; g.beginPath(); g.arc(cx, cy - 19, 10, 0, 6.3); g.fill();
+      g.fillStyle = "#f4a261"; g.beginPath(); g.arc(cx - 6, cy - 14, 7, 0, 6.3); g.arc(cx + 6, cy - 15, 7, 0, 6.3); g.fill();
+      g.fillStyle = "#e9c46a"; g.fillRect(cx - 2, cy - 26, 3, 3);
+    } else { // slim tall pine
+      g.fillStyle = "#4a2f1a"; g.fillRect(cx - 1, cy - 6, 3, 10);
+      poly([[cx - 7, cy - 6], [cx + 7, cy - 6], [cx, cy - 30]], "#1b4332");
+      poly([[cx - 5, cy - 18], [cx + 5, cy - 18], [cx, cy - 40]], "#2d6a4f");
+    }
+  };
+  const flowers = (cx, cy, k) => {
+    const v = ((k % 3) + 3) % 3;
+    if (v === 0) { // dot cluster
+      g.fillStyle = k % 2 ? "#ffd166" : "#f1faee"; g.fillRect(cx - 5, cy - 1, 3, 3); g.fillRect(cx + 4, cy + 1, 3, 3); g.fillStyle = "#e9c46a"; g.fillRect(cx, cy - 4, 3, 3);
+    } else if (v === 1) { // tulips
+      g.strokeStyle = "#2d6a4f"; g.lineWidth = 1;
+      [-5, 0, 5].forEach((o, i) => { g.beginPath(); g.moveTo(cx + o, cy + 2); g.lineTo(cx + o, cy - 4); g.stroke(); g.fillStyle = ["#ef476f", "#ffd166", "#f1faee"][i]; g.fillRect(cx + o - 1, cy - 8, 3, 5); });
+    } else { // lavender patch
+      g.fillStyle = "#b388ff";
+      [-5, -2, 1, 4].forEach(o => g.fillRect(cx + o, cy - 5, 2, 6));
+      g.fillStyle = "#7b5ea7"; [-3, 2].forEach(o => g.fillRect(cx + o, cy - 7, 2, 3));
+    }
+  };
 
   function building(b, t) {
     const { x, y } = P(b.u, b.v), hot = hover === b.id;
@@ -496,11 +583,46 @@
     if (ballThrow && ballThrow.winner === pt.id && ballThrow.phase !== "fly") { const bx = x + 8, by = y + 3; g.fillStyle = "#e63946"; g.beginPath(); g.arc(bx, by, 3, 0, 6.3); g.fill(); g.fillStyle = "#f1faee"; g.fillRect(bx - 2.7, by - 1.9, 5.4, 1.6); }
   }
 
+  function drawPark() {
+    const c1 = P(24.6, 1.7), c2 = P(28.4, 1.7), c3 = P(28.4, 5.3), c4 = P(24.6, 5.3);
+    const posts = (a, b) => { for (let i = 0; i <= 8; i++) { const x = a.x + (b.x - a.x) * i / 8, y = a.y + (b.y - a.y) * i / 8; g.fillStyle = "#7a5a3a"; g.fillRect(x - 1, y - 6, 2, 7); } g.strokeStyle = "#a37f5f"; g.lineWidth = 1; g.beginPath(); g.moveTo(a.x, a.y - 4); g.lineTo(b.x, b.y - 4); g.stroke(); };
+    posts(c1, c2); posts(c2, c3); posts(c3, c4); posts(c4, c1);
+    const bp = P(26, 3); // bench
+    g.fillStyle = "#7a5a3a"; g.fillRect(bp.x - 8, bp.y - 3, 16, 3); g.fillRect(bp.x - 8, bp.y - 7, 16, 2);
+    g.fillStyle = "#5c3a21"; g.fillRect(bp.x - 7, bp.y, 2, 4); g.fillRect(bp.x + 5, bp.y, 2, 4);
+    const bl = P(27.2, 4.2); // lost ball
+    g.fillStyle = "#e63946"; g.beginPath(); g.arc(bl.x, bl.y - 2, 3, 0, 6.3); g.fill();
+    g.fillStyle = "#f1faee"; g.fillRect(bl.x - 1, bl.y - 4, 2, 2);
+    const lp = P(26.5, 1.7);
+    g.font = "bold 7px monospace";
+    const lw = Math.ceil(g.measureText("DOG PARK").width) + 8;
+    g.fillStyle = "rgba(10,14,13,.88)"; g.fillRect(lp.x - lw / 2, lp.y - 34, lw, 11);
+    g.strokeStyle = "#2d6a4f"; g.lineWidth = 1; g.strokeRect(lp.x - lw / 2 + .5, lp.y - 33.5, lw - 1, 10);
+    g.fillStyle = "#f1faee"; g.fillText("DOG PARK", lp.x - lw / 2 + 4, lp.y - 25);
+  }
+
+  function drawFalls(t) {
+    const fp = P(13, 3), x = fp.x + 4, y = fp.y;
+    g.fillStyle = "#6c7a8d"; g.fillRect(x - 12, y - 16, 24, 18);
+    g.fillStyle = "#8d99ae"; g.fillRect(x - 12, y - 16, 24, 4);
+    g.fillStyle = "#4a5568"; g.fillRect(x - 12, y - 2, 24, 4);
+    for (let i = 0; i < 3; i++) {
+      const fx = x - 6 + i * 6, off = (t * 14 + i * 7) % 16;
+      g.fillStyle = "rgba(144,224,239,.85)"; g.fillRect(fx, y - 14 + off * 0.4, 2, 6 + off);
+      g.fillStyle = "rgba(241,250,238,.9)"; g.fillRect(fx - 1, y + 2 + Math.sin(t * 6 + i) * 1.5, 4, 2);
+    }
+  }
+
   function drawFishing() {
     if (!fishing) return;
     const { x, y } = P(fishing.u, fishing.v), bobY = Math.sin(performance.now() / 300) * 1.5;
+    const pp = P(playerObj.u, playerObj.v);
+    const handX = pp.x + 7, handY = pp.y - 9, tipX = x - 6, tipY = y - 18;
+    g.strokeStyle = "#7a5a3a"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(handX, handY); g.lineTo((handX + tipX) / 2, Math.min(handY, tipY) + 6); g.lineTo(tipX, tipY); g.stroke();
+    g.fillStyle = "#181a1f"; g.fillRect(handX - 2, handY - 1, 4, 3);
     g.strokeStyle = "rgba(241,250,238,.7)"; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x, y + 1 - bobY); g.stroke();
+    g.beginPath(); g.moveTo(tipX, tipY); g.lineTo(x, y + 1 - bobY); g.stroke();
     g.fillStyle = "#f1faee"; g.beginPath(); g.arc(x, y + 1 - bobY, 3, 0, 6.3); g.fill();
     g.fillStyle = "#e63946"; g.fillRect(x - 3, y - 1 - bobY, 6, 2);
     if (fishing.phase === "bite") {
@@ -535,40 +657,82 @@
     for (let i = 0; i < 36; i++) { g.fillStyle = "rgba(241,250,238," + (0.25 + 0.25 * Math.sin(t * 2 + i)) + ")"; g.fillRect((i * 73) % W, (i * 41) % Math.max(10, hz * 0.6), 1, 1); }
     // PNW skyline (unlabeled): Hood's pointy cone, Rainier's broad massif, St Helens' crater rim
     const hoodX = W * 0.2, rainX = W * 0.52, helX = W * 0.82;
-    poly([[W * 0.02 - 36, hz], [W * 0.02 - 8, hz - 38], [W * 0.02 + 6, hz - 54], [W * 0.02 + 38, hz]], "#3a5a7c");
-    poly([[W * 0.97 - 44, hz], [W * 0.97 - 12, hz - 42], [W * 0.97 + 4, hz - 58], [W * 0.97 + 40, hz]], "#3a5a7c");
-    poly([[rainX - 88, hz], [rainX - 32, hz - 68], [rainX - 12, hz - 86], [rainX, hz - 96], [rainX + 18, hz - 84], [rainX + 36, hz - 64], [rainX + 88, hz]], "#34506f");
-    poly([[rainX - 18, hz - 82], [rainX - 7, hz - 93], [rainX + 1, hz - 96], [rainX + 11, hz - 87], [rainX + 20, hz - 79], [rainX + 7, hz - 76], [rainX - 5, hz - 78]], "#eaf4f4");
-    poly([[hoodX - 42, hz], [hoodX - 15, hz - 46], [hoodX, hz - 78], [hoodX + 17, hz - 45], [hoodX + 42, hz]], "#456f96");
-    poly([[hoodX - 10, hz - 63], [hoodX, hz - 78], [hoodX + 11, hz - 62], [hoodX + 4, hz - 57], [hoodX - 4, hz - 59]], "#f2f7f7");
-    poly([[helX - 54, hz], [helX - 21, hz - 40], [helX - 8, hz - 49], [helX, hz - 43], [helX + 10, hz - 50], [helX + 23, hz - 39], [helX + 54, hz]], "#2e4a66");
-    poly([[helX - 15, hz - 45], [helX - 8, hz - 49], [helX - 1, hz - 43], [helX - 8, hz - 41]], "#eaf4f4");
-    poly([[helX + 4, hz - 45], [helX + 10, hz - 50], [helX + 17, hz - 43], [helX + 10, hz - 41]], "#eaf4f4");
+    poly([[W * 0.02 - 36, hz], [W * 0.02 - 8, hz - 58], [W * 0.02 + 6, hz - 82], [W * 0.02 + 38, hz]], "#3a5a7c");
+    poly([[W * 0.97 - 44, hz], [W * 0.97 - 12, hz - 62], [W * 0.97 + 4, hz - 86], [W * 0.97 + 40, hz]], "#3a5a7c");
+    poly([[rainX - 88, hz], [rainX - 32, hz - 104], [rainX - 12, hz - 128], [rainX, hz - 138], [rainX + 18, hz - 124], [rainX + 36, hz - 94], [rainX + 88, hz]], "#34506f");
+    poly([[rainX - 18, hz - 122], [rainX - 7, hz - 132], [rainX + 1, hz - 138], [rainX + 11, hz - 126], [rainX + 20, hz - 112], [rainX + 7, hz - 110], [rainX - 5, hz - 112]], "#eaf4f4");
+    poly([[hoodX - 42, hz], [hoodX - 15, hz - 68], [hoodX, hz - 118], [hoodX + 17, hz - 66], [hoodX + 42, hz]], "#456f96");
+    poly([[hoodX - 10, hz - 95], [hoodX, hz - 118], [hoodX + 11, hz - 94], [hoodX + 4, hz - 82], [hoodX - 4, hz - 84]], "#f2f7f7");
+    poly([[helX - 54, hz], [helX - 21, hz - 60], [helX - 8, hz - 74], [helX, hz - 65], [helX + 10, hz - 75], [helX + 23, hz - 58], [helX + 54, hz]], "#2e4a66");
+    poly([[helX - 15, hz - 68], [helX - 8, hz - 74], [helX - 1, hz - 65], [helX - 8, hz - 61]], "#eaf4f4");
+    poly([[helX + 4, hz - 68], [helX + 10, hz - 75], [helX + 17, hz - 65], [helX + 10, hz - 61]], "#eaf4f4");
     poly([[0, hz], [W * 0.16, hz - 15], [W * 0.36, hz]], "#223d57"); poly([[W * 0.64, hz], [W * 0.85, hz - 12], [W, hz]], "#223d57");
     for (let i = 0; i < 3; i++) { g.fillStyle = "rgba(241,250,238,.13)"; g.fillRect(((t * 5 + i * 110) % (W + 80)) - 40, 18 + i * 22, 40 + i * 12, 5); }
+    for (let i = 0; i < 3; i++) {
+      const bx = (((t * (7 + i * 3) + i * 170) % (W + 60)) - 30), by = 20 + i * 16 + Math.sin(t * 2 + i * 2) * 3, flap = Math.sin(t * 9 + i * 2) * 3;
+      g.strokeStyle = "rgba(241,250,238,.75)"; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(bx - 6, by - flap); g.lineTo(bx, by); g.lineTo(bx + 6, by - flap); g.stroke();
+    }
     gr = g.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, "#173b2d"); gr.addColorStop(1, "#08140f"); g.fillStyle = gr; g.fillRect(0, hz, W, H - hz);
 
     const top = P(0, 0), right = P(N - 1, 0), bot = P(N - 1, N - 1), left = P(0, N - 1), D = 13;
-    g.fillStyle = "rgba(0,0,0,.32)"; g.beginPath(); g.ellipse(W / 2, bot.y + D + 8, 260, 22, 0, 0, 6.3); g.fill();
+    g.fillStyle = "rgba(0,0,0,.32)"; g.beginPath(); g.ellipse(W / 2, bot.y + D + 8, 330, 26, 0, 0, 6.3); g.fill();
     poly([[left.x - 16, left.y], [bot.x, bot.y + 8], [bot.x, bot.y + 8 + D], [left.x - 16, left.y + D]], "#4a2f1a");
     poly([[right.x + 16, right.y], [bot.x, bot.y + 8], [bot.x, bot.y + 8 + D], [right.x + 16, right.y + D]], "#5c3a21");
 
     for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
       const { x, y } = P(u, v), k = T[v][u];
-      tile(x, y, k === "p" ? ((u + v) % 2 ? "#b08968" : "#a37f5f") : k === "w" ? (Math.sin(t * 2 + u + v) > 0 ? "#219ebc" : "#2bb1d1") : ((u + v) % 2 ? "#2d6a4f" : "#347a5a"));
+      tile(x, y, k === "B" ? "#8a6742" : k === "p" ? ((u + v) % 2 ? "#b08968" : "#a37f5f") : k === "w" ? (Math.sin(t * 2 + u + v) > 0 ? "#219ebc" : "#2bb1d1") : ((u + v) % 2 ? "#2d6a4f" : "#347a5a"));
+      if (k === "B") { g.fillStyle = "#5c3a21"; [-3, 0, 3].forEach(o => g.fillRect(x - 10, y + o - 1, 20, 2)); }
     }
     const objs = [];
     for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
       const k = T[v][u], { x, y } = P(u, v);
-      if (k === "t") objs.push({ d: u + v, fn: () => tree(x, y) });
-      else if (k === "f") objs.push({ d: u + v - 0.4, fn: () => flowers(x, y, u + v) });
+      if (k === "t") objs.push({ d: u + v, fn: () => tree(x, y, u, v) });
+      else if (k === "f") objs.push({ d: u + v - 0.4, fn: () => flowers(x, y, u * 7 + v * 13) });
+      else if (k === "g" && (u * 13 + v * 29) % 11 === 0) objs.push({ d: u + v - 0.35, fn: () => { g.fillStyle = "#8d99ae"; g.beginPath(); g.ellipse(x, y - 1, 5, 3, 0, 0, 6.3); g.fill(); g.fillStyle = "#adb5bd"; g.fillRect(x - 2, y - 4, 3, 2); } });
+      else if (k === "g" && (u * 7 + v * 19) % 7 === 0) objs.push({ d: u + v - 0.35, fn: () => { g.strokeStyle = "#40916c"; g.lineWidth = 1; [-3, 0, 3].forEach(o => { g.beginPath(); g.moveTo(x + o, y + 1); g.lineTo(x + o + (o === 0 ? 0 : o > 0 ? 1 : -1), y - 4); g.stroke(); }); } });
+      const nearWater = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const nx = u + dx, ny = v + dy; return nx >= 0 && ny >= 0 && nx < N && ny < N && T[ny][nx] === "w"; });
+      if (k !== "w" && nearWater && (u * 11 + v * 23) % 3 === 0) objs.push({ d: u + v - 0.3, fn: () => { g.strokeStyle = "#2d6a4f"; g.lineWidth = 1; [-4, 0, 4].forEach(o => { g.beginPath(); g.moveTo(x + o, y + 1); g.lineTo(x + o, y - 7); g.stroke(); }); g.fillStyle = "#6b4226"; g.fillRect(x - 1, y - 10, 2, 4); } }); // reeds
+      if (k === "w" && u >= 16 && v >= 16 && (u * 17 + v * 7) % 5 === 0) objs.push({ d: u + v - 0.3, fn: () => { g.fillStyle = "#2d6a4f"; g.beginPath(); g.ellipse(x, y, 6, 3, 0, 0, 6.3); g.fill(); if ((u + v) % 2) { g.fillStyle = "#ffd6e0"; g.fillRect(x - 1, y - 3, 3, 3); } } }); // lily pads
     }
     B.forEach(b => objs.push({ d: b.u + b.v + 0.3, fn: () => building(b, t) }));
     Object.values(pets).forEach(pt => objs.push({ d: pt.u + pt.v + 0.2, fn: () => drawPet(pt) }));
     NPCS.forEach(n => { if (npcVisible(n)) objs.push({ d: n.u + n.v + 0.25, fn: () => drawNpc(n) }); });
     if (playerReady) objs.push({ d: playerObj.u + playerObj.v + 0.25, fn: () => drawPlayer() });
     if (ballThrow && ballThrow.phase !== "return" && ballThrow.phase !== "hold") objs.push({ d: ballThrow.toU + ballThrow.toV + 0.35, fn: () => drawHomeBall() });
-    objs.push({ d: 17 + 18 - 0.3, fn: () => { const { x, y } = P(17, 18); g.fillStyle = "#7a5a3a"; g.fillRect(x - 14, y - 1, 28, 3); g.fillStyle = "#5c3a21"; g.fillRect(x - 14, y + 2, 28, 3); g.fillRect(x - 12, y + 4, 3, 4); g.fillRect(x + 9, y + 4, 3, 4); } });
+    objs.push({ d: 17 + 18 - 0.3, fn: () => { const { x, y } = P(17, 18); g.fillStyle = "#7a5a3a"; g.fillRect(x - 30, y - 9, 44, 3); g.fillStyle = "#5c3a21"; g.fillRect(x - 30, y - 6, 44, 3); g.fillRect(x + 8, y - 3, 3, 5); g.fillRect(x - 2, y - 1, 3, 5); } }); // dock jutting from the west shore (16,18) into the pond
+    { // pond duck doing slow laps
+      const laps = [[18, 19], [20, 19], [20, 20], [19, 20]];
+      const seg = Math.floor(t * 0.12) % 4, fr = (t * 0.12) % 1;
+      const [au, av] = laps[seg], [bu, bv] = laps[(seg + 1) % 4];
+      const du = au + (bu - au) * fr, dv = av + (bv - av) * fr;
+      const dp = P(du, dv);
+      objs.push({ d: du + dv + 0.3, fn: () => {
+        g.fillStyle = "rgba(0,0,0,.15)"; g.beginPath(); g.ellipse(dp.x, dp.y + 2, 8, 3, 0, 0, 6.3); g.fill();
+        g.fillStyle = "#e8e3d9"; g.beginPath(); g.ellipse(dp.x, dp.y - 1, 7, 4, 0, 0, 6.3); g.fill();
+        g.fillStyle = "#c9b896"; g.beginPath(); g.ellipse(dp.x - 3, dp.y - 3, 4, 2.5, -0.4, 0, 6.3); g.fill();
+        const hd = P(du + 0.35, dv + 0.18);
+        g.fillStyle = "#e8e3d9"; g.beginPath(); g.arc(hd.x, hd.y - 4, 3, 0, 6.3); g.fill();
+        g.fillStyle = "#f4a261"; g.fillRect(hd.x + 2, hd.y - 4, 3, 2);
+      } });
+    }
+    // butterflies over the flowers
+    [[8, 9, "#ef476f"], [15, 15, "#ffd166"], [25, 8, "#b388ff"]].forEach(([cu, cv2, col], i) => {
+      const bx = cu + Math.sin(t * 0.7 + i * 2) * 1.2, by = cv2 + Math.cos(t * 0.55 + i * 3) * 1.2;
+      const bp = P(bx, by), flap = Math.sin(t * 14 + i) * 2;
+      objs.push({ d: bx + by + 0.4, fn: () => {
+        g.fillStyle = col;
+        g.beginPath(); g.ellipse(bp.x - 2, bp.y - 5 - flap, 3, 2, -0.6, 0, 6.3); g.ellipse(bp.x + 2, bp.y - 5 - flap, 3, 2, 0.6, 0, 6.3); g.fill();
+        g.fillStyle = "#181a1f"; g.fillRect(bp.x - 1, bp.y - 7, 1, 4);
+      } });
+    });
+    [[4, 12], [19, 11]].forEach(([su, sv]) => { // signposts
+      const sp = P(su, sv);
+      objs.push({ d: su + sv + 0.25, fn: () => { g.fillStyle = "#5c3a21"; g.fillRect(sp.x - 1, sp.y - 8, 2, 9); g.fillStyle = "#7a5a3a"; g.fillRect(sp.x - 7, sp.y - 11, 14, 5); g.fillStyle = "#a37f5f"; g.fillRect(sp.x - 7, sp.y - 11, 14, 2); } });
+    });
+    objs.push({ d: 16 - 0.3, fn: () => drawFalls(t) });
+    objs.push({ d: 29, fn: () => drawPark() });
     if (fishing) objs.push({ d: fishing.u + fishing.v + 0.4, fn: () => drawFishing() });
     objs.sort((a, b) => a.d - b.d).forEach(o => o.fn());
     B.forEach(b => label(b, t));
@@ -592,14 +756,15 @@
     const pt = toL(e);
     if (ballMode) {
       const a = (pt.x - W / 2) / 16, s = (pt.y - H * 0.58) / 8;
-      startHomeThrow(Math.max(1.2, Math.min(22.2, camU + (a + s) / 2)), Math.max(1.2, Math.min(22.2, camV + (s - a) / 2)));
+      startHomeThrow(Math.max(1.2, Math.min(28.2, camU + (a + s) / 2)), Math.max(1.2, Math.min(28.2, camV + (s - a) / 2)));
       return;
     }
     if (fishing) { resolveFishingClick(); return; }
     const npc = npcAt(pt);
-    if (npc) { const R = window.LolaRPG; if (R) R.talkNPC(npc.id); return; }
+    if (npc) { pendingFish = null; const R = window.LolaRPG; if (R) R.talkNPC(npc.id); return; }
     const b = hit(pt);
     if (b) {
+      pendingFish = null;
       const R2 = window.LolaRPG;
       if (b.id === "shop") { if (R2) R2.talkNPC("CASSINI"); return; }
       if (b.id === "shrine") { showShrineTip(); return; }
@@ -610,13 +775,18 @@
     const a = (pt.x - W / 2) / 16, s = (pt.y - H * 0.58) / 8;
     const pondU = Math.round(camU + (a + s) / 2), pondV = Math.round(camV + (s - a) / 2);
     if (pondU >= 0 && pondV >= 0 && pondU < N && pondV < N && T[pondV][pondU] === "w") { startFishing(pondU, pondV); return; }
-    mission = null; L.tu = Math.max(1.2, Math.min(22.2, camU + (a + s) / 2)); L.tv = Math.max(1.2, Math.min(22.2, camV + (s - a) / 2)); L.hold = 300;
+    if (pondU >= 25 && pondU <= 28 && pondV >= 2 && pondV <= 5) { openPark(); return; }
+    pendingFish = null;
+    mission = null; L.tu = Math.max(1.2, Math.min(28.2, camU + (a + s) / 2)); L.tv = Math.max(1.2, Math.min(28.2, camV + (s - a) / 2)); L.hold = 300;
   });
   const homeBallBtn = document.getElementById("homeBallBtn");
   if (homeBallBtn) homeBallBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleHomeThrow(); });
   const bagBtn = document.getElementById("bagBtn");
   if (bagBtn) bagBtn.addEventListener("click", (e) => { e.stopPropagation(); openBag(); });
-  addEventListener("keydown", (e) => { if (!cv.isConnected || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === "t" || e.key === "T") toggleHomeThrow(); if (e.key === " " && fishing) { e.preventDefault(); resolveFishingClick(); } });
+  document.getElementById("zoomIn")?.addEventListener("click", (e) => { e.stopPropagation(); setZoom(zoomIdx + 1); });
+  document.getElementById("zoomOut")?.addEventListener("click", (e) => { e.stopPropagation(); setZoom(zoomIdx - 1); });
+  cv.addEventListener("wheel", (e) => { const now = performance.now(); if (now - lastZoomAt < 220) return; lastZoomAt = now; setZoom(zoomIdx + (e.deltaY < 0 ? 1 : -1)); }, { passive: true });
+  addEventListener("keydown", (e) => { if (!cv.isConnected || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === "t" || e.key === "T") toggleHomeThrow(); if (e.key === " " && fishing) { e.preventDefault(); resolveFishingClick(); } if (e.key === "+" || e.key === "=") setZoom(zoomIdx + 1); if (e.key === "-" || e.key === "_") setZoom(zoomIdx - 1); if (e.key === "0") setZoom(4); });
   document.querySelectorAll(".ow-item").forEach(a => a.addEventListener("pointerenter", () => { hover = a.dataset.go; }));
   document.querySelectorAll(".ow-item").forEach(a => a.addEventListener("pointerleave", () => { hover = null; }));
 
