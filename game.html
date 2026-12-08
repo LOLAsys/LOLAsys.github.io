@@ -25,7 +25,7 @@
     </div>
     <h1 style="color:var(--gold);font-size:1.35rem;margin-bottom:6px">Dog Walker Pro // Wilds &amp; Rift</h1>
     <p style="color:var(--muted);font-size:.86rem;margin-bottom:14px">
-      Walk tall grass to grind XP and Rupees, and throw Treats to catch wild pets (<strong>Mia</strong> spawns on Floor 3+). Beat the <strong>[BOSS]</strong> to unlock deeper floors, then warp home.
+      Walk tall grass to grind XP and Rupees, and throw Treats to catch wild pets (<strong>Lou</strong> on Floor 2+, <strong>Mia &amp; Trudie</strong> on Floor 3+). Grab Lou's ball, loot the crate, beat the <strong>[BOSS]</strong> to unlock deeper floors, then warp home.
     </p>
 
     <div class="iso-frame">
@@ -55,15 +55,16 @@
   if (!cvs) return;
   const ctx = cvs.getContext("2d");
   const COLS = 12, ROWS = 8, OX = 160, OY = 46;
-  // 0=ground, 1=dirt trail, 2=tall grass (encounters), 3=trees
+  // 0=ground, 1=dirt trail, 2=tall grass (encounters), 3=trees, 4=flowers (safe, no encounters)
   const grid = [
-    "333333333333", "322011110213", "322010010223", "300012210003",
-    "302212211103", "302210000103", "311110222103", "333333333333"
+    "333333333333", "322411114213", "322014410223", "304412210403",
+    "302212211403", "302210404103", "311114222103", "333333333333"
   ].map(r => r.split("").map(Number));
   const nodes = [
     { x: 1, y: 6, type: "TOWN", label: "TOWN", color: "#00b4d8" },
     { x: 10, y: 1, type: "BOSS", label: "BOSS", color: "#e63946" },
-    { x: 6, y: 2, type: "CHEST", label: "LOOT", color: "#ffd166" }
+    { x: 6, y: 2, type: "CHEST", label: "LOOT", color: "#ffd166" },
+    { x: 6, y: 6, type: "BALL", label: "LOU'S BALL", color: "#e63946" }
   ];
   const PAL = [
     { a: "#2d6a4f", b: "#2a6149", dirt: "#7a5a3a", sky: ["#0f2236", "#5b8a8c"], tree: ["#1b4332", "#2d6a4f"], fx: "fly" },
@@ -74,7 +75,7 @@
   const p = { x: 2, y: 6 };
   const trail = [{ x: 1, y: 6 }, { x: 1, y: 5 }, { x: 1, y: 4 }, { x: 1, y: 3 }];
   const disp = { p: { c: 2, r: 6, f: 1 }, f: [] };
-  let chestLooted = false, path = [], stepAt = 0, t = 0, parts = [], lastHud = "";
+  let chestLooted = false, ballTaken = false, path = [], stepAt = 0, t = 0, parts = [], lastHud = "";
 
   const imgs = {};
   const sprite = (id) => {
@@ -147,13 +148,17 @@
         ctx.fillStyle = "#52b788";
         [[-9, 2], [0, 5], [8, 1]].forEach(([dx, dy], i) => { const sw = Math.sin(t * 2 + c + i) * 1.5; ctx.fillRect(cx + dx + sw, cy + dy - 7, 2, 8); ctx.fillRect(cx + dx + 2 + sw, cy + dy - 5, 2, 6); });
       } });
+      if (v === 4) objs.push({ d: c + r - 0.5, fn: () => {
+        [[-6, 2], [1, 4], [7, 1]].forEach(([dx, dy], i) => { ctx.fillStyle = ["#ffd166", "#f1faee", "#ff8fa3"][(c + r + i) % 3]; ctx.fillRect(cx + dx, cy + dy - 2, 2, 2); ctx.fillStyle = "#52b788"; ctx.fillRect(cx + dx, cy + dy, 1, 2); });
+      } });
     }
     nodes.forEach(n => {
-      if (n.type === "CHEST" && chestLooted) return;
+      if ((n.type === "CHEST" && chestLooted) || (n.type === "BALL" && ballTaken)) return;
       objs.push({ d: n.x + n.y, fn: () => {
         const { x, y } = S(n.x, n.y), cx = x, cy = y + 8;
         if (n.type === "TOWN") { for (let i = 0; i < 4; i++) { const s = 1 - i * 0.2; poly([[cx, cy - 7 * s - 3], [cx + 13 * s, cy - 3], [cx, cy + 7 * s - 3], [cx - 13 * s, cy - 3]], ["#00b4d8", "#48cae4", "#90e0ef", "#caf0f8"][(i + Math.floor(t * 4)) % 4]); } }
         else if (n.type === "BOSS") box(cx, cy, 10, 5, 8, "#ff6b6b", "#a4161a", "#7a0f13");
+        else if (n.type === "BALL") { ctx.fillStyle = "#e63946"; ctx.beginPath(); ctx.arc(cx, cy - 4, 5, 0, 6.3); ctx.fill(); ctx.fillStyle = "#f1faee"; ctx.fillRect(cx - 4, cy - 5, 8, 2); ctx.strokeStyle = "#000"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy - 4, 5, 0, 6.3); ctx.stroke(); }
         else box(cx, cy, 7, 3.5, 6, "#ffe08a", "#c9962b", "#a07820");
         ctx.font = "bold 7px monospace"; ctx.fillStyle = "#f1faee"; ctx.strokeStyle = "#000"; ctx.lineWidth = 2;
         ctx.strokeText(n.label, cx - 10, cy - 14 - Math.sin(t * 3) * 1.5); ctx.fillText(n.label, cx - 10, cy - 14 - Math.sin(t * 3) * 1.5);
@@ -217,6 +222,13 @@
         chestLooted = true; RPG.state.rupees += 15; RPG.state.treats += 1; RPG.save();
         log.textContent = "🎁 Opened Supply Crate! +15 Rupees & +1 Treat!"; return;
       }
+      if (hit.type === "BALL" && !ballTaken) {
+        ballTaken = true;
+        const louBonus = RPG.state.party.includes("LOU");
+        RPG.state.rupees += 5; RPG.state.treats += louBonus ? 2 : 1; RPG.state.xp += louBonus ? 20 : 10; RPG.save();
+        log.textContent = louBonus ? "🎾 Lou's ball! She went absolutely feral (lovingly). +20 XP • +5 Rupees • +2 Treats!" : "🎾 Lou's ball! Ball secured. +10 XP • +5 Rupees • +1 Treat";
+        return;
+      }
       if (hit.type === "BOSS") {
         path = [];
         const bosses = ["TRASH PANDA KING", "STORM COYOTE", "GIANT SWAMP HAWK", "VOID ROOMBA"];
@@ -224,12 +236,15 @@
         const catchMia = (RPG.state.floor >= 3 && !RPG.state.party.includes("MIA")) ? "MIA" : null;
         log.textContent = catchMia ? `⚔️ ${bName} appears, and 21-yr-old Jack Russell Alpha MIA is fighting alongside it! Throw a Treat!` : `⚔️ Floor ${RPG.state.floor} Guardian: ${bName}!`;
         RPG.startBattle({ foeName: catchMia ? "SWAMP ALPHA MIA" : bName, baseHp: 34, catchPet: catchMia, isFloorBoss: true });
-        chestLooted = false; return;
+        chestLooted = false; ballTaken = false; return;
       }
     }
-    if (grid[ny][nx] === 2 && Math.random() < 0.36) {
+    const encChance = RPG.state.party.includes("TRUDIE") ? 0.28 : 0.36;
+    if (grid[ny][nx] === 2 && Math.random() < encChance) {
       path = [];
-      const candidates = ["SHARK", "LD"]; if (RPG.state.floor >= 3) candidates.push("MIA");
+      const candidates = ["SHARK", "LD"];
+      if (RPG.state.floor >= 2) candidates.push("LOU");
+      if (RPG.state.floor >= 3) candidates.push("MIA", "TRUDIE");
       const wild = candidates.filter(id => !RPG.state.party.includes(id)), pick = wild.length ? wild[Math.floor(Math.random() * wild.length)] : null;
       if (pick) { log.textContent = `🌿 Wild ${pick} ambushed you! Weaken it & throw a Treat!`; RPG.startBattle({ foeName: `WILD ${pick}`, baseHp: 22, catchPet: pick }); }
       else { const mob = ["FERAL SQUIRREL", "MOSS SLIME", "ROGUE DRONE"][Math.floor(Math.random() * 3)]; log.textContent = `🌿 A wild ${mob} jumped out!`; RPG.startBattle({ foeName: mob, baseHp: 20 }); }

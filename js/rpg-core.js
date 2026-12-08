@@ -2,23 +2,31 @@ window.LolaRPG = (() => {
   const DEX = {
     LOLA: {
       name: "LOLA", species: "Paladin Pup", move: "BORK WAVE", dmg: 8,
-      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#181a1f" d="M2 2h2v3H2zm6 0h2v3h-2zM3 3h6v6H3zM2 6h8v3H2z"/><path fill="#e63946" d="M3 8h6v1H3z"/><path fill="#f1faee" d="M4 5h1v1H4zm3 0h1v1H7zM3 10h2v2H3zm4 0h2v2H7z"/></svg>'
+      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#181a1f" d="M2 2h2v3H2zm6 0h2v3h-2zM3 3h6v6H3zM2 6h8v3H2z"/><path fill="#f1faee" d="M5 6h2v3H5zM3 10h2v2H3zm4 0h2v2H7z"/><path fill="#e63946" d="M3 8h6v1H3z"/><path fill="#8b4513" d="M4 5h1v1H4zm3 0h1v1H7z"/><circle cx="6" cy="9.5" r="1" fill="#ffd166"/></svg>'
     },
     CASSINI: {
       name: "CASSINI", species: "Khajiit Rogue", move: "SKOOMA SLASH", dmg: 11,
-      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#181a1f" d="M2 1h2v3H2zm6 0h2v3h-2zM3 3h6v5H3z"/><path fill="#ffd166" d="M4 4h1v1H4zm3 0h1v1H7z"/><path fill="#52b788" d="M3 8h6v3H3z"/><path fill="#f1faee" d="M3 11h2v1H3zm4 0h2v1H7z"/></svg>'
+      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#4b5563" d="M2 1h2v3H2zm6 0h2v3h-2zM3 3h6v5H3z"/><path fill="#e5e7eb" d="M5 6h2v2H5z"/><path fill="#d1d5db" d="M3 8h6v2H3zM3 10h2v2H3zm4 0h2v2H7z"/><path fill="#38bdf8" d="M4 4h1v1H4zm3 0h1v1H7z"/><path fill="#f9a8d4" d="M6 6h1v1H6z"/></svg>'
     },
     SHARK: {
       name: "SHARK", species: "Chomp Hound", move: "TIDAL BITE", dmg: 12,
-      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#b07d48" d="M2 3h2v3H2zm6 0h2v3h-2z"/><path fill="#f4a261" d="M3 2h6v7H3zM3 9h2v3H3zm4 0h2v3H7z"/><path fill="#0a0e0d" d="M4 5h1v1H4zm3 0h1v1H7z"/></svg>'
+      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#8b5a2b" d="M2 3h2v2H2zm6 0h2v2h-2z"/><path fill="#2f4f4f" d="M5 0h2l-1 2H5z"/><path fill="#b07d48" d="M3 3h6v5H3z"/><path fill="#deb887" d="M3 8h6v1H3zM3 9h2v3H3zm4 0h2v3H7z"/><path fill="#219ebc" d="M3 7h6v1H3z"/><path fill="#181a1f" d="M4 5h1v1H4zm3 0h1v1H7zM5 6h2v1H5z"/></svg>'
     },
     LD: {
       name: "LD", species: "Forest Ranger", move: "ZOOMIE DASH", dmg: 13,
-      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#5c3a21" d="M2 2h2v3H2zm6 0h2v3h-2z"/><path fill="#8d5b4c" d="M3 3h6v6H3zM3 9h2v3H3zm4 0h2v3H7z"/><path fill="#f1faee" d="M5 6h2v3H5z"/><path fill="#ffd166" d="M4 5h1v1H4zm3 0h1v1H7z"/></svg>'
+      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#3b2314" d="M2 2h2v3H2zm6 0h2v3h-2z"/><path fill="#a9714b" d="M3 3h6v5H3zM3 9h2v3H3zm4 0h2v3H7z"/><path fill="#3b2314" d="M4 3h1v5H4zM7 3h1v5H7zM5 4h2v1H5z"/><path fill="#2d6a4f" d="M3 8h6v1H3z"/><path fill="#f1faee" d="M5 6h2v2H5z"/><path fill="#ffd166" d="M4 4h1v1H4zm3 0h1v1H7z"/></svg>'
     },
     MIA: {
       name: "MIA", species: "21-Yr Swamp Alpha (JRT)", move: "HAWKSLAYER", dmg: 28,
       svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#b07d48" d="M2 2h2v3H2zm6 0h2v3h-2zM3 3h2v3H3z"/><path fill="#f1faee" d="M5 3h4v6H5zM3 6h6v3H3zM3 9h2v3H3zm4 0h2v3H7z"/><path fill="#b07d48" d="M6 6h3v2H6z"/><path fill="#181a1f" d="M4 5h1v1H4zm3 0h1v1H7zm-1 2h1v1H6z"/></svg>'
+    },
+    LOU: {
+      name: "LOU", species: "Tan Mut", move: "FETCH!", dmg: 9,
+      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#b5651d" d="M2 1h2l-1 3H2zM8 1h2v3H9L8 1z"/><path fill="#cd8500" d="M3 3h6v4H3z"/><path fill="#deb887" d="M4 7h4v2H4zM4 9h1v3H4zm2 0h1v3H6zm2 0h1v3H8z"/><path fill="#8b4513" d="M5 6h2v1H5z"/><path fill="#181a1f" d="M4 4h1v1H4zm3 0h1v1H7z"/><circle cx="10" cy="10" r="1.5" fill="#e63946"/><path fill="#f1faee" d="M9 9h2v1H9z"/></svg>'
+    },
+    TRUDIE: {
+      name: "TRUDIE", species: "Truffle Doodle", move: "SNUFFLE", dmg: 7,
+      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#3b2f2f" d="M2 1h2v4H2zm6 0h2v4h-2z"/><path fill="#d9c7a7" d="M3 2h6v6H3z"/><path fill="#f4e9d8" d="M5 5h2v3H5zM3 9h2v2H3zm4 0h2v2H7z"/><path fill="#2a9d8f" d="M3 8h6v1H3z"/><path fill="#181a1f" d="M4 4h1v1H4zm3 0h1v1H7zM5 6h2v1H5z"/><circle cx="6" cy="11" r="1" fill="#5c3a21"/></svg>'
     }
   };
 

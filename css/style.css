@@ -336,10 +336,11 @@ body.ow .site-header { background: rgba(10,14,13,.55); backdrop-filter: blur(3px
 .iso-view canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; border: 2px solid #0a0e0d; cursor: pointer; touch-action: manipulation; }
 .iso-log { margin-top: 8px; background: #0a0e0d; border: 2px solid var(--vine); color: var(--text); padding: 9px 11px; font-size: .8rem; min-height: 58px; line-height: 1.45; }
 .iso-pad { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
-.isodpad { display: grid; grid-template-columns: repeat(2, 54px); gap: 6px; }
-.isodpad button, .iso-pad .ab-btns button { background: #22252a; color: #fff; border: 2px solid #000; font-family: var(--font-mono); font-weight: bold; cursor: pointer; height: 54px; font-size: 1.1rem; touch-action: manipulation; }
+.isodpad { display: grid; grid-template-columns: repeat(2, clamp(52px, 15vw, 68px)); gap: clamp(6px, 1.5vw, 10px); }
+.isodpad button, .iso-pad .ab-btns button { background: #22252a; color: #fff; border: 2px solid #000; font-family: var(--font-mono); font-weight: bold; cursor: pointer; height: clamp(52px, 15vw, 68px); font-size: clamp(1rem, 4.5vw, 1.25rem); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .isodpad button:active { background: var(--vine); }
-.iso-pad .ab-btns button { width: 54px; height: 54px; border-radius: 50%; background: #8f1d3b; }
+.isodpad button:focus-visible, .iso-pad .ab-btns button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.iso-pad .ab-btns button { width: clamp(52px, 15vw, 64px); height: clamp(52px, 15vw, 64px); border-radius: 50%; background: #8f1d3b; }
 .iso-hintbox { font-size: .66rem; color: var(--muted); text-align: center; line-height: 1.5; }
  
 /* mobile polish */
@@ -367,10 +368,21 @@ body.ow { overscroll-behavior: none; }
 }
 @media (max-width: 640px) {
   .iso-frame { padding: 6px; border-width: 2px; box-shadow: 4px 4px 0 #050807; }
-  .isodpad { grid-template-columns: repeat(2, 66px); gap: 8px; }
-  .isodpad button { height: 66px; font-size: 1.3rem; }
-  .iso-pad .ab-btns button { width: 64px; height: 64px; }
+  .isodpad { grid-template-columns: repeat(2, clamp(60px, 19vw, 72px)); gap: 8px; }
+  .isodpad button { height: clamp(60px, 19vw, 72px); font-size: clamp(1.15rem, 5vw, 1.35rem); }
+  .iso-pad .ab-btns button { width: clamp(60px, 19vw, 72px); height: clamp(60px, 19vw, 72px); }
   .iso-hintbox { display: none; }
   .iso-hud { font-size: .64rem; }
+}
+/* Touch-first layout: hide keyboard hints on coarse pointers at any width */
+@media (pointer: coarse) {
+  .iso-hintbox { display: none; }
+}
+/* Desktop (mouse + keyboard): controls grow fluidly with the viewport instead of staying tiny fixed squares */
+@media (min-width: 641px) and (pointer: fine) {
+  .isodpad { grid-template-columns: repeat(2, clamp(56px, 7vw, 76px)); gap: clamp(8px, 1vw, 12px); }
+  .isodpad button { height: clamp(56px, 7vw, 76px); font-size: clamp(1.05rem, 1.8vw, 1.35rem); }
+  .iso-pad .ab-btns button { width: clamp(58px, 7vw, 72px); height: clamp(58px, 7vw, 72px); }
+  .iso-hintbox { display: block; font-size: .78rem; }
 }
  
