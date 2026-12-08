@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>LOLAsys // Overworld</title>
+<meta name="description" content="LOLAsys — LotsOfLoveAlwaysys. A Portland pixel overworld and dog-walking RPG with Lola and her whole pack." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23e63946'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23f1faee'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="css/style.css" />
 </head>
 <body class="ow">
@@ -18,7 +20,7 @@
 </header>
 
 <main class="page-wrap overworld">
-  <canvas id="ow"></canvas>
+  <canvas id="ow" role="img" aria-label="Portland overworld map. Tap the ground to walk, tap a building to travel, or throw Lou's Ball."></canvas>
   <div class="ow-vignette"></div>
   <div class="ow-title">
     <span class="eyebrow">PORTLAND OVERWORLD</span>
@@ -30,6 +32,7 @@
     <a class="ow-item" data-go="resume" href="resume.html">▶ RESUME</a>
     <a class="ow-item" data-go="game" href="game.html">▶ DOG WALKER PRO</a>
     <a class="ow-item" data-go="videos" href="videos.html">▶ VIDEOS</a>
+    <button class="ow-item ball-menu-btn is-empty" id="homeBallBtn" type="button" style="display:none">🎾 THROW BALL (x<span id="homeBallCount">0</span>)</button>
   </nav>
 </main>
 
@@ -38,19 +41,19 @@
   const cv = document.getElementById("ow");
   if (!cv) return;
   const g = cv.getContext("2d");
-  const N = 10;
+  const N = 14; // walkable tiles per side (dogs roam / ball lands anywhere in this grid)
   let S = 2, W = 300, H = 200;
   function fit() {
-    S = Math.max(1.6, Math.min(5, innerWidth / 280, innerHeight / 210));
+    S = Math.max(0.6, Math.min(7, innerWidth / 480, innerHeight / 300)); // frame the full 14x14 island at any aspect (portrait phones scale below 1x)
     W = Math.ceil(innerWidth / S); H = Math.ceil(innerHeight / S);
     cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
   }
   fit();
   addEventListener("resize", () => { if (cv.isConnected) fit(); });
 
-  const P = (u, v) => ({ x: Math.round(W / 2 + (u - v) * 12), y: Math.round(H * 0.55 + (u + v - 9) * 6) });
+  const P = (u, v) => ({ x: Math.round(W / 2 + (u - v) * 16), y: Math.round(H * 0.58 + (u + v - (N - 1)) * 8) });
   const poly = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
-  const tile = (cx, cy, col) => poly([[cx, cy - 6], [cx + 12, cy], [cx, cy + 6], [cx - 12, cy]], col);
+  const tile = (cx, cy, col) => poly([[cx, cy - 8], [cx + 16, cy], [cx, cy + 8], [cx - 16, cy]], col);
   const box = (cx, cy, hw, hh, h, top, left, right) => {
     poly([[cx - hw, cy], [cx, cy + hh], [cx, cy + hh - h], [cx - hw, cy - h]], left);
     poly([[cx + hw, cy], [cx, cy + hh], [cx, cy + hh - h], [cx + hw, cy - h]], right);
@@ -59,47 +62,142 @@
 
   // ---- map ----
   const B = [
-    { id: "resume", u: 2, v: 2, ent: [2, 3], label: "RESUME", h: 16 },
-    { id: "game", u: 7, v: 2, ent: [7, 3], label: "DOG WALKER", h: 14 },
-    { id: "videos", u: 2, v: 7, ent: [2, 6], label: "VIDEOS", h: 12 }
+    { id: "resume", u: 3, v: 3, ent: [3, 4], label: "RESUME", h: 21 },
+    { id: "game", u: 10, v: 3, ent: [10, 4], label: "DOG WALKER", h: 19 },
+    { id: "videos", u: 3, v: 10, ent: [3, 9], label: "VIDEOS", h: 16 }
   ];
   const T = Array.from({ length: N }, () => Array(N).fill("g"));
   const set = (u, v, c) => { T[v][u] = c; };
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
     const edge = u === 0 || v === 0 || u === N - 1 || v === N - 1, r = rnd();
-    const nearB = [[2, 2], [7, 2], [2, 7]].some(([bu, bv]) => Math.hypot(bu - u, bv - v) < 1.9);
+    const nearB = [[3, 3], [10, 3], [3, 10]].some(([bu, bv]) => Math.hypot(bu - u, bv - v) < 1.9);
     if (edge ? r < 0.7 : (r < 0.1 && !nearB)) set(u, v, "t"); else if (r > 0.86) set(u, v, "f");
   }
-  for (let i = 2; i <= 7; i++) set(i, 5, "p");
-  for (let v = 3; v <= 7; v++) set(2, v, "p");
-  for (let v = 3; v <= 5; v++) set(7, v, "p");
-  [[7, 7], [8, 7], [7, 8], [8, 8], [8, 6], [9, 7]].forEach(([u, v]) => set(u, v, "w"));
+  for (let i = 3; i <= 10; i++) set(i, 7, "p");
+  for (let v = 4; v <= 10; v++) set(3, v, "p");
+  for (let v = 4; v <= 7; v++) set(10, v, "p");
+  [[10, 10], [11, 10], [12, 10], [10, 11], [11, 11], [12, 11], [11, 9]].forEach(([u, v]) => set(u, v, "w"));
   B.forEach(b => set(b.u, b.v, "b"));
 
   // ---- pets ----
   const imgs = {}, pets = {};
   const sprite = (id) => {
     const R = window.LolaRPG; if (!R || !R.DEX[id]) return null;
-    if (!imgs[id]) { const im = new Image(); im.src = "data:image/svg+xml;utf8," + encodeURIComponent(R.DEX[id].svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"')); imgs[id] = im; }
+    if (!imgs[id]) { const im = new Image(); im.src = "data:image/svg+xml;utf8," + encodeURIComponent(R.DEX[id].svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"')); imgs[id] = im; }
     return imgs[id];
   };
   let mission = null, navigating = false, hover = null;
+  let ballMode = false, ballThrow = null, truffleCooldownUntil = 0, lastBallKey = "";
+  const HINT_DEFAULT = "Tap a building, tap the ground, or pick from the menu.";
+  let hintTimer = null;
+  function owHint(msg, holdMs) {
+    const el = document.querySelector(".ow-hint"); if (!el) return;
+    el.textContent = msg;
+    if (hintTimer) clearTimeout(hintTimer);
+    if (holdMs) hintTimer = setTimeout(() => { el.textContent = HINT_DEFAULT; }, holdMs);
+  }
+
+  function syncHomeBallBtn() {
+    const R = window.LolaRPG, btn = document.getElementById("homeBallBtn"), cnt = document.getElementById("homeBallCount");
+    if (!btn) return;
+    const owned = !!(R && R.state.ballFound && R.state.party.includes("LOU"));
+    const n = R ? (R.state.balls || 0) : 0;
+    const key = owned + "|" + n + "|" + ballMode + "|" + !!ballThrow;
+    if (key === lastBallKey) return; lastBallKey = key;
+    btn.style.display = owned ? "" : "none";
+    if (cnt) cnt.textContent = n;
+    btn.classList.toggle("is-on", ballMode);
+    btn.classList.toggle("is-empty", !n && !ballMode);
+    cv.style.cursor = ballMode ? "crosshair" : cv.style.cursor;
+  }
+  function toggleHomeThrow() {
+    const R = window.LolaRPG; if (!R) return;
+    if (!R.state.ballFound) { owHint("🎾 No ball yet! Unlock Lou, then find Lou's Ball in the Wilds grass.", 3500); return; }
+    if (!R.state.party.includes("LOU")) { owHint("🎾 Unlock Lou first — only then can you throw (and find) her ball.", 3500); return; }
+    if (!ballMode && !(R.state.balls > 0)) { owHint("🎾 Ball's already out being fetched!", 2500); return; }
+    ballMode = !ballMode;
+    if (ballMode) owHint("🎾 Tap the ground to throw Lou's Ball!", 3000);
+    else owHint(HINT_DEFAULT);
+    syncHomeBallBtn();
+  }
+  function pickBallWinner(toU, toV) {
+    const R = window.LolaRPG, L = pets[R ? R.state.lead : "LOLA"];
+    const nearLead = L ? Math.hypot(toU - L.u, toV - L.v) < 1.5 : false;
+    const weights = { LOU: 55, MIA: 20, LD: 15, LOLA: nearLead ? 10 : 0, SHARK: 5, CASSINI: 0, TRUDIE: 0 };
+    let total = 0; const entries = [];
+    Object.keys(pets).forEach(id => { const w = weights[id] || 0; if (w > 0) { entries.push([id, w]); total += w; } });
+    if (!entries.length) return "LOU";
+    let roll = Math.random() * total;
+    for (const [id, w] of entries) { roll -= w; if (roll <= 0) return id; }
+    return entries[entries.length - 1][0];
+  }
+  function completeBallReturn() {
+    const R = window.LolaRPG;
+    if (R && !R.state.balls) { R.state.balls = 1; R.save(); }
+    ballThrow = null;
+    lastBallKey = "";
+    syncHomeBallBtn();
+  }
+  function startHomeThrow(tu, tv) {
+    const R = window.LolaRPG; if (!R || !(R.state.balls > 0)) return;
+    R.state.balls = 0; R.save();
+    const L = pets[R.state.lead] || Object.values(pets)[0];
+    ballThrow = { phase: "fly", fromU: L ? L.u : tu, fromV: L ? L.v : tv, toU: tu, toV: tv, start: performance.now(), dur: 450, winner: null, detoured: false };
+    ballMode = false;
+    owHint("🎾 Thrown!", 1500);
+    lastBallKey = ""; syncHomeBallBtn();
+  }
 
   function step(dt) {
     const R = window.LolaRPG, party = R ? R.state.party : ["LOLA"], lead = R ? R.state.lead : "LOLA";
-    party.forEach((id, i) => { if (!pets[id]) pets[id] = { id, u: 5 - i * 0.4, v: 5 + i * 0.3, tu: 5, tv: 5, f: 1, wait: 0, hold: i === 0 ? 300 : (id === "LD" ? 300 : 0), moving: false }; });
+    party.forEach((id, i) => { if (!pets[id]) pets[id] = { id, u: 6.5 - i * 0.4, v: 6.5 + i * 0.3, tu: 6.5, tv: 6.5, f: 1, wait: 0, hold: i === 0 ? 300 : (id === "LD" ? 300 : 0), moving: false }; });
     Object.keys(pets).forEach(id => { if (!party.includes(id)) delete pets[id]; });
     const L = pets[lead] || pets[party[0]];
+    if (ballThrow) {
+      const nowB = performance.now(), bw = ballThrow.winner ? pets[ballThrow.winner] : null;
+      if (ballThrow.phase === "fly" && nowB - ballThrow.start >= ballThrow.dur) {
+        ballThrow.phase = "fetch";
+        ballThrow.winner = pickBallWinner(ballThrow.toU, ballThrow.toV);
+        if (ballThrow.winner === "LD") { ballThrow.detourU = Math.max(1.2, Math.min(12.2, ballThrow.toU + (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5))); ballThrow.detourV = Math.max(1.2, Math.min(12.2, ballThrow.toV + (Math.random() * 1.4 - 0.7))); ballThrow.detoured = false; }
+        const R2 = window.LolaRPG;
+        if (R2 && R2.state.party.includes("TRUDIE") && nowB >= truffleCooldownUntil && Math.random() < 0.35) {
+          truffleCooldownUntil = nowB + 60000;
+          R2.state.treats++; R2.save();
+          owHint("🍄 Trudie sniffed up a truffle instead of fetching! +1 Treat", 4000);
+        } else if (ballThrow.winner === "LD") owHint("🐕 LD detours a bit on her way — she always wandered her own way.", 3000);
+        else owHint(`${ballThrow.winner} goes for the ball!`, 2500);
+      } else if (ballThrow.phase === "fetch" && bw && Math.hypot(bw.u - ballThrow.toU, bw.v - ballThrow.toV) < 0.18) {
+        if (ballThrow.winner === "LOLA") { ballThrow.phase = "hold"; ballThrow.holdUntil = nowB + 2500; owHint("🐕 Lola got it — and she won't drop it just yet…", 3000); }
+        else { ballThrow.phase = "return"; ballThrow.returnStart = nowB; }
+      } else if (ballThrow.phase === "hold" && nowB >= ballThrow.holdUntil) {
+        ballThrow.phase = "return"; ballThrow.returnStart = nowB;
+      } else if (ballThrow.phase === "return" && L && bw && ((nowB - ballThrow.returnStart > 700 && Math.hypot(bw.u - L.u, bw.v - L.v) < 0.6) || nowB - ballThrow.returnStart > 3200)) {
+        completeBallReturn();
+        owHint("🎾 Ball's back in your bag!", 2500);
+      }
+      if (ballThrow && nowB - ballThrow.start > 14000) completeBallReturn();
+    }
     for (const id in pets) {
       const pt = pets[id], isLead = pt === L;
       let spd = 0.022;
-      if (isLead && mission) { pt.tu = mission.ent[0]; pt.tv = mission.ent[1]; spd = 0.036; }
+      const fetching = ballThrow && ballThrow.winner === id && (ballThrow.phase === "fetch" || ballThrow.phase === "hold");
+      const carrying = ballThrow && ballThrow.winner === id && ballThrow.phase === "return";
+      if (fetching) {
+        spd = 0.055;
+        if (id === "LD" && !ballThrow.detoured) {
+          pt.tu = ballThrow.detourU; pt.tv = ballThrow.detourV;
+          if (Math.hypot(pt.u - pt.tu, pt.v - pt.tv) < 0.18) { ballThrow.detoured = true; pt.tu = ballThrow.toU; pt.tv = ballThrow.toV; }
+        } else if (ballThrow.phase === "hold") { pt.tu = pt.u; pt.tv = pt.v; }
+        else { pt.tu = ballThrow.toU; pt.tv = ballThrow.toV; }
+      }
+      else if (carrying && L) { pt.tu = L.u - 0.4; pt.tv = L.v + 0.25; spd = 0.045; }
+      else if (isLead && mission) { pt.tu = mission.ent[0]; pt.tv = mission.ent[1]; spd = 0.036; }
       else if (!isLead && (mission || L.hold > 0 || id === "LD")) { pt.tu = L.u - 0.5 + (id.charCodeAt(0) % 3) * 0.4; pt.tv = L.v - 0.3; spd = 0.03; }
       else {
         if (pt.id === "LD" || pt.hold > 0) { if (pt.id === "LD") pt.hold = 300; pt.hold -= dt; }
         else { pt.wait -= dt; if (pt.wait <= 0) {
-          for (let k = 0; k < 6; k++) { pt.tu = 1.3 + Math.random() * 6.2; pt.tv = 1.3 + Math.random() * 6.2; if (B.every(b => Math.hypot(b.u - pt.tu, b.v - pt.tv) > 1.3)) break; }
+          for (let k = 0; k < 6; k++) { pt.tu = 1.3 + Math.random() * 10.4; pt.tv = 1.3 + Math.random() * 10.4; if (B.every(b => Math.hypot(b.u - pt.tu, b.v - pt.tv) > 1.3)) break; }
           pt.wait = 100 + Math.random() * 240;
         } }
       }
@@ -112,47 +210,67 @@
       const a = document.querySelector('.ow-item[data-go="' + mission.id + '"]');
       if (a) a.click();
     }
+    syncHomeBallBtn();
   }
 
   // ---- drawing ----
-  const tree = (cx, cy) => { g.fillStyle = "#5c3a21"; g.fillRect(cx - 1, cy - 3, 3, 6); poly([[cx - 9, cy - 3], [cx + 9, cy - 3], [cx, cy - 20]], "#1b4332"); poly([[cx - 7, cy - 10], [cx + 7, cy - 10], [cx, cy - 26]], "#2d6a4f"); };
-  const flowers = (cx, cy, k) => { g.fillStyle = k % 2 ? "#ffd166" : "#f1faee"; g.fillRect(cx - 4, cy - 1, 2, 2); g.fillRect(cx + 3, cy + 1, 2, 2); g.fillStyle = "#e9c46a"; g.fillRect(cx, cy - 3, 2, 2); };
+  const tree = (cx, cy) => { g.fillStyle = "#5c3a21"; g.fillRect(cx - 2, cy - 4, 4, 8); poly([[cx - 12, cy - 4], [cx + 12, cy - 4], [cx, cy - 27]], "#1b4332"); poly([[cx - 9, cy - 13], [cx + 9, cy - 13], [cx, cy - 35]], "#2d6a4f"); };
+  const flowers = (cx, cy, k) => { g.fillStyle = k % 2 ? "#ffd166" : "#f1faee"; g.fillRect(cx - 5, cy - 1, 3, 3); g.fillRect(cx + 4, cy + 1, 3, 3); g.fillStyle = "#e9c46a"; g.fillRect(cx, cy - 4, 3, 3); };
 
   function building(b, t) {
     const { x, y } = P(b.u, b.v), hot = hover === b.id;
     if (b.id === "resume") {
-      box(x, y, 12, 6, 14, "#c9d1d9", "#8d99ae", "#6c7a8d");
-      box(x, y - 14, 8, 4, 5, "#f4a261", "#c97d3e", "#a8642d");
-      g.fillStyle = "#1b2430"; g.fillRect(x + 3, y - 4, 4, 7);
-      g.fillStyle = "#6f4e37"; g.fillRect(x - 1, y - 30, 1, 11); g.fillStyle = "#ffd166"; g.fillRect(x, y - 30, 5 + Math.sin(t * 5) * 1.5, 3);
+      box(x, y, 16, 8, 19, "#c9d1d9", "#8d99ae", "#6c7a8d");
+      box(x, y - 19, 11, 5, 7, "#f4a261", "#c97d3e", "#a8642d");
+      g.fillStyle = "#1b2430"; g.fillRect(x + 4, y - 5, 5, 9);
+      g.fillStyle = "#6f4e37"; g.fillRect(x - 1, y - 40, 2, 15); g.fillStyle = "#ffd166"; g.fillRect(x, y - 40, 7 + Math.sin(t * 5) * 2, 4);
     } else if (b.id === "game") {
       const pulse = 0.5 + Math.sin(t * 3) * 0.5;
-      box(x - 9, y + 2, 3, 2, 14, "#6c7a8d", "#4a5568", "#3b4456");
-      box(x + 9, y + 2, 3, 2, 14, "#6c7a8d", "#4a5568", "#3b4456");
-      for (let i = 0; i < 4; i++) { const s = 1 - i * 0.2; poly([[x, y - 9 * s - 6], [x + 11 * s, y - 6], [x, y + 9 * s - 6], [x - 11 * s, y - 6]], ["#00b4d8", "#48cae4", "#90e0ef", "#caf0f8"][(i + Math.floor(t * 4)) % 4]); }
-      g.fillStyle = "rgba(144,224,239," + (0.25 + pulse * 0.35) + ")"; g.fillRect(x - 1, y - 24, 2, 14);
+      box(x - 12, y + 3, 4, 3, 19, "#6c7a8d", "#4a5568", "#3b4456");
+      box(x + 12, y + 3, 4, 3, 19, "#6c7a8d", "#4a5568", "#3b4456");
+      for (let i = 0; i < 4; i++) { const s = 1 - i * 0.2; poly([[x, y - 12 * s - 8], [x + 15 * s, y - 8], [x, y + 12 * s - 8], [x - 15 * s, y - 8]], ["#00b4d8", "#48cae4", "#90e0ef", "#caf0f8"][(i + Math.floor(t * 4)) % 4]); }
+      g.fillStyle = "rgba(144,224,239," + (0.25 + pulse * 0.35) + ")"; g.fillRect(x - 1, y - 32, 3, 19);
     } else {
-      box(x, y, 12, 6, 11, "#8d5b4c", "#6f4e37", "#5c3a21");
-      box(x, y - 11, 13, 7, 3, "#2a9d8f", "#21867a", "#1b6f65");
-      g.fillStyle = "#f1faee"; g.fillRect(x + 3, y - 8, 3, 3); g.fillRect(x + 8, y - 6, 3, 3);
-      g.fillStyle = "#181a1f"; g.fillRect(x + 4, y - 7, 1, 1); g.fillRect(x + 9, y - 5, 1, 1);
+      box(x, y, 16, 8, 15, "#8d5b4c", "#6f4e37", "#5c3a21");
+      box(x, y - 15, 17, 9, 4, "#2a9d8f", "#21867a", "#1b6f65");
+      g.fillStyle = "#f1faee"; g.fillRect(x + 4, y - 11, 4, 4); g.fillRect(x + 11, y - 8, 4, 4);
+      g.fillStyle = "#181a1f"; g.fillRect(x + 5, y - 9, 2, 2); g.fillRect(x + 12, y - 7, 2, 2);
     }
-    if (hot) { g.strokeStyle = "rgba(255,209,102,.9)"; g.lineWidth = 1; g.strokeRect(x - 15, y - b.h - 14, 30, b.h + 26); }
+    if (hot) { g.strokeStyle = "rgba(255,209,102,.9)"; g.lineWidth = 1; g.strokeRect(x - 20, y - b.h - 19, 40, b.h + 35); }
   }
   function label(b, t) {
-    const { x, y } = P(b.u, b.v), hot = hover === b.id, ly = Math.round(y - b.h - 24 - Math.sin(t * 3 + b.u) * 1.5);
-    g.font = "bold 7px monospace";
-    const w = Math.ceil(g.measureText(b.label).width) + 8;
-    g.fillStyle = "rgba(10,14,13,.88)"; g.fillRect(x - w / 2, ly - 8, w, 11);
-    g.strokeStyle = hot ? "#ffd166" : "#2d6a4f"; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, ly - 7.5, w - 1, 10);
-    g.fillStyle = hot ? "#ffd166" : "#f1faee"; g.fillText(b.label, x - w / 2 + 4, ly);
+    const { x, y } = P(b.u, b.v), hot = hover === b.id, ly = Math.round(y - b.h - 28 - Math.sin(t * 3 + b.u) * 2);
+    g.font = "bold 9px monospace";
+    const w = Math.ceil(g.measureText(b.label).width) + 10;
+    g.fillStyle = "rgba(10,14,13,.88)"; g.fillRect(x - w / 2, ly - 11, w, 15);
+    g.strokeStyle = hot ? "#ffd166" : "#2d6a4f"; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, ly - 10.5, w - 1, 14);
+    g.fillStyle = hot ? "#ffd166" : "#f1faee"; g.fillText(b.label, x - w / 2 + 5, ly);
   }
   function drawPet(pt) {
     const { x, y } = P(pt.u, pt.v), bob = pt.moving ? Math.abs(Math.sin(performance.now() / 70)) * 2 : 0, im = sprite(pt.id);
-    g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + 3, 6, 2.5, 0, 0, 6.3); g.fill();
-    if (!im) { g.fillStyle = "#f1faee"; g.fillRect(x - 4, y - 8 - bob, 8, 8); return; }
-    g.save(); g.translate(x, y + 3 - bob); if (pt.f < 0) g.scale(-1, 1); g.drawImage(im, -8, -16, 16, 16); g.restore();
-    if (pt.id === "LOU") { g.fillStyle = "#e63946"; g.beginPath(); g.arc(x + 7, y + 2, 2, 0, 6.3); g.fill(); g.fillStyle = "#f1faee"; g.fillRect(x + 5, y + 1, 4, 1); }
+    g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + 4, 8, 3.4, 0, 0, 6.3); g.fill();
+    if (!im) { g.fillStyle = "#f1faee"; g.fillRect(x - 5, y - 11 - bob, 11, 11); return; }
+    g.save(); g.translate(x, y + 3 - bob); if (pt.f < 0) g.scale(-1, 1); g.drawImage(im, -13, -26, 26, 26); g.restore();
+    if (ballThrow && ballThrow.winner === pt.id && ballThrow.phase !== "fly") { const bx = x + 8, by = y + 3; g.fillStyle = "#e63946"; g.beginPath(); g.arc(bx, by, 3, 0, 6.3); g.fill(); g.fillStyle = "#f1faee"; g.fillRect(bx - 2.7, by - 1.9, 5.4, 1.6); }
+  }
+
+  function drawHomeBall() {
+    if (!ballThrow || ballThrow.phase === "return" || ballThrow.phase === "hold") return;
+    let bu = ballThrow.toU, bv = ballThrow.toV, arc = 0;
+    if (ballThrow.phase === "fly") {
+      const R = window.LolaRPG, L = pets[R ? R.state.lead : "LOLA"];
+      const prog = Math.min(1, (performance.now() - ballThrow.start) / ballThrow.dur);
+      const fu = L ? L.u : ballThrow.fromU, fv = L ? L.v : ballThrow.fromV;
+      bu = fu + (ballThrow.toU - fu) * prog; bv = fv + (ballThrow.toV - fv) * prog;
+      arc = Math.sin(prog * Math.PI) * 12;
+    } else if (ballThrow.phase === "fetch") {
+      arc = Math.abs(Math.sin(performance.now() / 160)) * 3;
+    }
+    const { x, y } = P(bu, bv);
+    g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + 4, 4.7, 2.1, 0, 0, 6.3); g.fill();
+    g.fillStyle = "#e63946"; g.beginPath(); g.arc(x, y + 2 - arc, 3.2, 0, 6.3); g.fill();
+    g.fillStyle = "#f1faee"; g.fillRect(x - 3, y + 0.4 - arc, 6, 1.7);
+    g.strokeStyle = "#000"; g.lineWidth = 0.9; g.beginPath(); g.arc(x, y + 2 - arc, 3.2, 0, 6.3); g.stroke();
   }
 
   function draw(t) {
@@ -160,15 +278,25 @@
     let gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, "#0b1626"); gr.addColorStop(0.55, "#2b4c7e"); gr.addColorStop(1, "#d9a066");
     g.fillStyle = gr; g.fillRect(0, 0, W, hz + 1);
     for (let i = 0; i < 36; i++) { g.fillStyle = "rgba(241,250,238," + (0.25 + 0.25 * Math.sin(t * 2 + i)) + ")"; g.fillRect((i * 73) % W, (i * 41) % Math.max(10, hz * 0.6), 1, 1); }
-    poly([[W / 2 - 80, hz], [W / 2, hz - 62], [W / 2 + 80, hz]], "#34506f"); poly([[W / 2, hz - 62], [W / 2 - 14, hz - 44], [W / 2 + 14, hz - 44]], "#eaf4f4");
-    poly([[W / 2 - 150, hz], [W / 2 - 70, hz - 30], [W / 2, hz]], "#27415a"); poly([[W / 2 + 10, hz], [W / 2 + 90, hz - 26], [W / 2 + 170, hz]], "#27415a");
+    // PNW skyline (unlabeled): Hood's pointy cone, Rainier's broad massif, St Helens' crater rim
+    const hoodX = W * 0.2, rainX = W * 0.52, helX = W * 0.82;
+    poly([[W * 0.02 - 36, hz], [W * 0.02 - 8, hz - 38], [W * 0.02 + 6, hz - 54], [W * 0.02 + 38, hz]], "#3a5a7c");
+    poly([[W * 0.97 - 44, hz], [W * 0.97 - 12, hz - 42], [W * 0.97 + 4, hz - 58], [W * 0.97 + 40, hz]], "#3a5a7c");
+    poly([[rainX - 88, hz], [rainX - 32, hz - 68], [rainX - 12, hz - 86], [rainX, hz - 96], [rainX + 18, hz - 84], [rainX + 36, hz - 64], [rainX + 88, hz]], "#34506f");
+    poly([[rainX - 18, hz - 82], [rainX - 7, hz - 93], [rainX + 1, hz - 96], [rainX + 11, hz - 87], [rainX + 20, hz - 79], [rainX + 7, hz - 76], [rainX - 5, hz - 78]], "#eaf4f4");
+    poly([[hoodX - 42, hz], [hoodX - 15, hz - 46], [hoodX, hz - 78], [hoodX + 17, hz - 45], [hoodX + 42, hz]], "#456f96");
+    poly([[hoodX - 10, hz - 63], [hoodX, hz - 78], [hoodX + 11, hz - 62], [hoodX + 4, hz - 57], [hoodX - 4, hz - 59]], "#f2f7f7");
+    poly([[helX - 54, hz], [helX - 21, hz - 40], [helX - 8, hz - 49], [helX, hz - 43], [helX + 10, hz - 50], [helX + 23, hz - 39], [helX + 54, hz]], "#2e4a66");
+    poly([[helX - 15, hz - 45], [helX - 8, hz - 49], [helX - 1, hz - 43], [helX - 8, hz - 41]], "#eaf4f4");
+    poly([[helX + 4, hz - 45], [helX + 10, hz - 50], [helX + 17, hz - 43], [helX + 10, hz - 41]], "#eaf4f4");
+    poly([[0, hz], [W * 0.16, hz - 15], [W * 0.36, hz]], "#223d57"); poly([[W * 0.64, hz], [W * 0.85, hz - 12], [W, hz]], "#223d57");
     for (let i = 0; i < 3; i++) { g.fillStyle = "rgba(241,250,238,.13)"; g.fillRect(((t * 5 + i * 110) % (W + 80)) - 40, 18 + i * 22, 40 + i * 12, 5); }
     gr = g.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, "#173b2d"); gr.addColorStop(1, "#08140f"); g.fillStyle = gr; g.fillRect(0, hz, W, H - hz);
 
-    const top = P(0, 0), right = P(N - 1, 0), bot = P(N - 1, N - 1), left = P(0, N - 1), D = 10;
-    g.fillStyle = "rgba(0,0,0,.32)"; g.beginPath(); g.ellipse(W / 2, bot.y + D + 12, 112, 12, 0, 0, 6.3); g.fill();
-    poly([[left.x - 12, left.y], [bot.x, bot.y + 6], [bot.x, bot.y + 6 + D], [left.x - 12, left.y + D]], "#4a2f1a");
-    poly([[right.x + 12, right.y], [bot.x, bot.y + 6], [bot.x, bot.y + 6 + D], [right.x + 12, right.y + D]], "#5c3a21");
+    const top = P(0, 0), right = P(N - 1, 0), bot = P(N - 1, N - 1), left = P(0, N - 1), D = 13;
+    g.fillStyle = "rgba(0,0,0,.32)"; g.beginPath(); g.ellipse(W / 2, bot.y + D + 8, 205, 18, 0, 0, 6.3); g.fill();
+    poly([[left.x - 16, left.y], [bot.x, bot.y + 8], [bot.x, bot.y + 8 + D], [left.x - 16, left.y + D]], "#4a2f1a");
+    poly([[right.x + 16, right.y], [bot.x, bot.y + 8], [bot.x, bot.y + 8 + D], [right.x + 16, right.y + D]], "#5c3a21");
 
     for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
       const { x, y } = P(u, v), k = T[v][u];
@@ -182,23 +310,33 @@
     }
     B.forEach(b => objs.push({ d: b.u + b.v + 0.3, fn: () => building(b, t) }));
     Object.values(pets).forEach(pt => objs.push({ d: pt.u + pt.v + 0.2, fn: () => drawPet(pt) }));
+    if (ballThrow && ballThrow.phase !== "return" && ballThrow.phase !== "hold") objs.push({ d: ballThrow.toU + ballThrow.toV + 0.35, fn: () => drawHomeBall() });
     objs.sort((a, b) => a.d - b.d).forEach(o => o.fn());
     B.forEach(b => label(b, t));
   }
 
   // ---- input ----
   const toL = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) }; };
-  const hit = (pt) => B.find(b => { const c = P(b.u, b.v); return Math.abs(pt.x - c.x) < 16 && pt.y > c.y - b.h - 30 && pt.y < c.y + 9; });
+  const hit = (pt) => B.find(b => { const c = P(b.u, b.v); return Math.abs(pt.x - c.x) < 21 && pt.y > c.y - b.h - 40 && pt.y < c.y + 12; });
   cv.addEventListener("pointermove", (e) => { const b = hit(toL(e)); hover = b ? b.id : null; cv.style.cursor = b ? "pointer" : "default"; });
   cv.addEventListener("click", (e) => {
     if (navigating) return;
-    const pt = toL(e), b = hit(pt);
+    const pt = toL(e);
+    if (ballMode) {
+      const a = (pt.x - W / 2) / 16, s = (pt.y - H * 0.58) / 8 + (N - 1);
+      startHomeThrow(Math.max(1.2, Math.min(12.2, (a + s) / 2)), Math.max(1.2, Math.min(12.2, (s - a) / 2)));
+      return;
+    }
+    const b = hit(pt);
     if (b) { mission = b; return; }
     const R = window.LolaRPG, L = pets[R ? R.state.lead : "LOLA"] || Object.values(pets)[0];
     if (!L) return;
-    const a = (pt.x - W / 2) / 12, s = (pt.y - H * 0.55) / 6 + 9;
-    mission = null; L.tu = Math.max(1.2, Math.min(7.8, (a + s) / 2)); L.tv = Math.max(1.2, Math.min(7.8, (s - a) / 2)); L.hold = 300;
+    const a = (pt.x - W / 2) / 16, s = (pt.y - H * 0.58) / 8 + (N - 1);
+    mission = null; L.tu = Math.max(1.2, Math.min(12.2, (a + s) / 2)); L.tv = Math.max(1.2, Math.min(12.2, (s - a) / 2)); L.hold = 300;
   });
+  const homeBallBtn = document.getElementById("homeBallBtn");
+  if (homeBallBtn) homeBallBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleHomeThrow(); });
+  addEventListener("keydown", (e) => { if (!cv.isConnected || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === "t" || e.key === "T") toggleHomeThrow(); });
   document.querySelectorAll(".ow-item").forEach(a => a.addEventListener("pointerenter", () => { hover = a.dataset.go; }));
   document.querySelectorAll(".ow-item").forEach(a => a.addEventListener("pointerleave", () => { hover = null; }));
 

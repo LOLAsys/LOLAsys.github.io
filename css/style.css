@@ -311,7 +311,7 @@ body.ow .site-header { background: rgba(10,14,13,.55); backdrop-filter: blur(3px
 .ow-title p { color: #cfe3d9; font-size: .88rem; }
 .ow-menu { position: absolute; z-index: 4; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: min(92vw, 640px); }
 .ow-item {
-  flex: 1 1 150px; text-align: center; text-decoration: none; color: var(--text); font-weight: bold; font-size: .86rem; letter-spacing: .5px;
+  flex: 1 1 150px; min-width: 0; text-align: center; text-decoration: none; color: var(--text); font-weight: bold; font-size: .86rem; letter-spacing: .5px;
   background: rgba(17,24,22,.82); border: 2px solid var(--vine); padding: 11px 14px; box-shadow: 3px 3px 0 #000; backdrop-filter: blur(3px);
   transition: transform .12s steps(2), border-color .12s;
 }
@@ -342,19 +342,24 @@ body.ow .site-header { background: rgba(10,14,13,.55); backdrop-filter: blur(3px
 .isodpad button:focus-visible, .iso-pad .ab-btns button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .iso-pad .ab-btns button { width: clamp(52px, 15vw, 64px); height: clamp(52px, 15vw, 64px); border-radius: 50%; background: #8f1d3b; }
 .iso-hintbox { font-size: .66rem; color: var(--muted); text-align: center; line-height: 1.5; }
+.ow-item.ball-menu-btn { font-family: var(--font-mono); cursor: pointer; }
+.ow-item.ball-menu-btn.is-on { background: var(--accent); border-color: #ff8fa3; color: #fff; }
+.ow-item.ball-menu-btn.is-empty { opacity: .45; }
  
 /* mobile polish */
 @media (max-width: 640px) {
-  .site-header { padding: 6px 8px; gap: 6px; flex-wrap: nowrap; }
+  .site-header { padding: 6px 8px; gap: 6px; flex-wrap: wrap; }
   .brand__tag { font-size: .66rem; padding: 2px 6px; }
-  .nav { flex-wrap: nowrap; gap: 4px; }
+  .nav { flex-wrap: wrap; gap: 4px; width: 100%; }
   .nav__link { padding: 4px 7px; font-size: .66rem; }
+  .ow-title { top: 104px; }
 }
 @media (max-width: 760px) {
   .ow-title { top: 58px; }
   .ow-title h1 { font-size: 1.9rem; }
   .ow-menu { flex-direction: row; width: 94vw; gap: 6px; }
   .ow-item { flex: 1 1 0; font-size: .68rem; padding: 12px 4px; }
+  .ow-item.ball-menu-btn { font-size: .6rem; padding: 11px 2px; }
 }
  
 /* ===== responsive pass 2 ===== */
@@ -384,5 +389,17 @@ body.ow { overscroll-behavior: none; }
   .isodpad button { height: clamp(56px, 7vw, 76px); font-size: clamp(1.05rem, 1.8vw, 1.35rem); }
   .iso-pad .ab-btns button { width: clamp(58px, 7vw, 72px); height: clamp(58px, 7vw, 72px); }
   .iso-hintbox { display: block; font-size: .78rem; }
+}
+/* Respect reduced-motion: calm the flashes/pulses (body element raises specificity over overlay-injected rules) */
+@media (prefers-reduced-motion: reduce) {
+  .nav__link.just-unlocked { animation: none; }
+  body .vn--seed, body .vn--tip, body .vn--bud, body .vn--gate { animation: none; }
+}
+/* Very narrow phones: keep header/menu text from crowding off-screen */
+@media (max-width: 400px) {
+  .brand__tag { font-size: .6rem; padding: 2px 5px; }
+  .nav__link { padding: 4px 6px; font-size: .62rem; }
+  .ow-item { font-size: .62rem; }
+  .ow-item.ball-menu-btn { font-size: .56rem; }
 }
  

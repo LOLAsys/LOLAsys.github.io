@@ -1,42 +1,45 @@
 window.LolaRPG = (() => {
   const DEX = {
     LOLA: {
-      name: "LOLA", species: "Paladin Pup", move: "BORK WAVE", dmg: 8,
-      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#181a1f" d="M2 2h2v3H2zm6 0h2v3h-2zM3 3h6v6H3zM2 6h8v3H2z"/><path fill="#f1faee" d="M5 6h2v3H5zM3 10h2v2H3zm4 0h2v2H7z"/><path fill="#e63946" d="M3 8h6v1H3z"/><path fill="#8b4513" d="M4 5h1v1H4zm3 0h1v1H7z"/><circle cx="6" cy="9.5" r="1" fill="#ffd166"/></svg>'
+      name: "LOLA", move: "BORK WAVE", dmg: 8,
+      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#181a1f" d="M2 2h3v4H2zm9 0h3v4h-3zM4 3h8v7H4zM3 8h10v3H3z"/><path fill="#f1faee" d="M7 8h2v3H7zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#181a1f" d="M7 8h2v1H7z"/><path fill="#8b4513" d="M5 6h2v2H5zM9 6h2v2H9z"/></svg>'
     },
     CASSINI: {
-      name: "CASSINI", species: "Khajiit Rogue", move: "SKOOMA SLASH", dmg: 11,
-      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#4b5563" d="M2 1h2v3H2zm6 0h2v3h-2zM3 3h6v5H3z"/><path fill="#e5e7eb" d="M5 6h2v2H5z"/><path fill="#d1d5db" d="M3 8h6v2H3zM3 10h2v2H3zm4 0h2v2H7z"/><path fill="#38bdf8" d="M4 4h1v1H4zm3 0h1v1H7z"/><path fill="#f9a8d4" d="M6 6h1v1H6z"/></svg>'
+      name: "CASSINI", move: "SKOOMA SLASH", dmg: 11,
+      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#4b5563" d="M2 1h3v4H2zm9 0h3v4h-3zM4 3h8v6H4z"/><path fill="#e5e7eb" d="M7 8h2v2H7z"/><path fill="#d1d5db" d="M4 9h8v2H4zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#38bdf8" d="M5 5h2v2H5zM9 5h2v2H9z"/><path fill="#f9a8d4" d="M7 8h2v1H7z"/></svg>'
     },
     SHARK: {
-      name: "SHARK", species: "Chomp Hound", move: "TIDAL BITE", dmg: 12,
-      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#8b5a2b" d="M2 3h2v2H2zm6 0h2v2h-2z"/><path fill="#2f4f4f" d="M5 0h2l-1 2H5z"/><path fill="#b07d48" d="M3 3h6v5H3z"/><path fill="#deb887" d="M3 8h6v1H3zM3 9h2v3H3zm4 0h2v3H7z"/><path fill="#219ebc" d="M3 7h6v1H3z"/><path fill="#181a1f" d="M4 5h1v1H4zm3 0h1v1H7zM5 6h2v1H5z"/></svg>'
+      name: "SHARK", move: "TIDAL BITE", dmg: 12,
+      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#8b5a2b" d="M2 3h3v3H2zm9 0h3v3h-3z"/><path fill="#2f4f4f" d="M7 0h2l-1 3H7z"/><path fill="#b07d48" d="M4 3h8v6H4z"/><path fill="#deb887" d="M4 9h8v2H4zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#181a1f" d="M5 6h2v2H5zM9 6h2v2H9zM7 8h2v1H7z"/></svg>'
     },
     LD: {
-      name: "LD", species: "Forest Ranger", move: "ZOOMIE DASH", dmg: 13,
-      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#3b2314" d="M2 2h2v3H2zm6 0h2v3h-2z"/><path fill="#a9714b" d="M3 3h6v5H3zM3 9h2v3H3zm4 0h2v3H7z"/><path fill="#3b2314" d="M4 3h1v5H4zM7 3h1v5H7zM5 4h2v1H5z"/><path fill="#2d6a4f" d="M3 8h6v1H3z"/><path fill="#f1faee" d="M5 6h2v2H5z"/><path fill="#ffd166" d="M4 4h1v1H4zm3 0h1v1H7z"/></svg>'
+      name: "LD", move: "ZOOMIE DASH", dmg: 13,
+      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#3b2314" d="M2 2h3v4H2zm9 0h3v4h-3z"/><path fill="#a9714b" d="M4 3h8v6H4zM4 9h8v2H4zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#3b2314" d="M5 7h1v3H5zM10 7h1v3H10zM7 10h2v1H7z"/><path fill="#181a1f" d="M7 8h2v1H7z"/><path fill="#ffd166" d="M5 5h2v2H5zM9 5h2v2H9z"/></svg>'
     },
     MIA: {
-      name: "MIA", species: "21-Yr Swamp Alpha (JRT)", move: "HAWKSLAYER", dmg: 28,
-      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#b07d48" d="M2 2h2v3H2zm6 0h2v3h-2zM3 3h2v3H3z"/><path fill="#f1faee" d="M5 3h4v6H5zM3 6h6v3H3zM3 9h2v3H3zm4 0h2v3H7z"/><path fill="#b07d48" d="M6 6h3v2H6z"/><path fill="#181a1f" d="M4 5h1v1H4zm3 0h1v1H7zm-1 2h1v1H6z"/></svg>'
+      name: "MIA", move: "HAWKSLAYER", dmg: 28,
+      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#b07d48" d="M2 2h3v4H2zm9 0h3v4h-3zM4 3h3v4H4z"/><path fill="#f1faee" d="M5 3h7v6H5zM4 9h8v2H4zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#b07d48" d="M9 8h3v3H9z"/><path fill="#181a1f" d="M6 6h2v2H6zM9 6h2v2H9zM7 8h2v1H7z"/></svg>'
     },
     LOU: {
-      name: "LOU", species: "Tan Mut", move: "FETCH!", dmg: 9,
-      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#b5651d" d="M2 1h2l-1 3H2zM8 1h2v3H9L8 1z"/><path fill="#cd8500" d="M3 3h6v4H3z"/><path fill="#deb887" d="M4 7h4v2H4zM4 9h1v3H4zm2 0h1v3H6zm2 0h1v3H8z"/><path fill="#8b4513" d="M5 6h2v1H5z"/><path fill="#181a1f" d="M4 4h1v1H4zm3 0h1v1H7z"/><circle cx="10" cy="10" r="1.5" fill="#e63946"/><path fill="#f1faee" d="M9 9h2v1H9z"/></svg>'
+      name: "LOU", move: "FETCH!", dmg: 9,
+      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#b5651d" d="M2 0h3l-1 4H2zM11 0h3v4h-2L11 0z"/><path fill="#cd8500" d="M4 4h8v5H4z"/><path fill="#deb887" d="M5 9h6v2H5zM5 11h2v4H5zm4 0h2v4H9z"/><path fill="#181a1f" d="M7 8h2v1H7z"/><path fill="#181a1f" d="M5 6h2v2H5zM9 6h2v2H9z"/></svg>'
     },
     TRUDIE: {
-      name: "TRUDIE", species: "Truffle Doodle", move: "SNUFFLE", dmg: 7,
-      svg: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#3b2f2f" d="M2 1h2v4H2zm6 0h2v4h-2z"/><path fill="#d9c7a7" d="M3 2h6v6H3z"/><path fill="#f4e9d8" d="M5 5h2v3H5zM3 9h2v2H3zm4 0h2v2H7z"/><path fill="#2a9d8f" d="M3 8h6v1H3z"/><path fill="#181a1f" d="M4 4h1v1H4zm3 0h1v1H7zM5 6h2v1H5z"/><circle cx="6" cy="11" r="1" fill="#5c3a21"/></svg>'
+      name: "TRUDIE", move: "SNUFFLE", dmg: 7,
+      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#3b2f2f" d="M2 1h3v6H2zm9 0h3v6h-3z"/><path fill="#d9c7a7" d="M4 2h8v7H4zM4 9h8v2H4z"/><path fill="#f4e9d8" d="M7 6h2v3H7zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#181a1f" d="M5 5h2v2H5zM9 5h2v2H9zM7 7h2v1H7z"/></svg>'
     }
   };
 
   const DEFAULT_STATE = {
-    xp: 0, lvl: 1, rupees: 15, treats: 5, floor: 1, maxFloor: 1,
+    xp: 0, lvl: 1, rupees: 15, treats: 5, balls: 0, ballFound: false, floor: 1, maxFloor: 1,
     lead: "LOLA", party: new Array("LOLA"), badges: new Array(), recruiterMode: false
   };
 
   const state = Object.assign({}, DEFAULT_STATE, JSON.parse(localStorage.getItem("lolasys_rpg") || "null"));
   state.recruiterMode = true; // every page is open to everyone; the game only adds bonuses
+  state.lvl = 1 + Math.floor(state.xp / 40); // recompute on load so older saves level correctly
+  state.balls = Math.max(0, state.balls || 0); // ball inventory (older saves have none)
+  state.ballFound = !!state.ballFound; // Lou's Ball is unique: once found it never spawns again
 
   function save() {
     state.lvl = 1 + Math.floor(state.xp / 40);
@@ -169,14 +172,14 @@ window.LolaRPG = (() => {
 
   const talkNPC = (id) => NPCS[id]?.();
 
-  function startBattle({ foeName, baseHp = 24, catchPet = null, isFloorBoss = false }) {
+  function startBattle({ foeName, baseHp = 24, catchPet = null, isFloorBoss = false, onVictory = null }) {
     const scale = 1 + (state.floor - 1) * 0.35;
     const maxHp = Math.round(baseHp * scale);
     let hp = maxHp;
 
     const render = (log) => {
       const lead = DEX[state.lead] || DEX.LOLA;
-      const foeSvg = catchPet && DEX[catchPet] ? DEX[catchPet].svg : '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="2" y="3" width="8" height="7" fill="#e63946"/><rect x="4" y="5" width="1" height="2" fill="#ffd166"/><rect x="7" y="5" width="1" height="2" fill="#ffd166"/></svg>';
+      const foeSvg = catchPet && DEX[catchPet] ? DEX[catchPet].svg : '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="4" width="10" height="9" fill="#e63946"/><rect x="5" y="7" width="2" height="3" fill="#ffd166"/><rect x="9" y="7" width="2" height="3" fill="#ffd166"/></svg>';
       const acts = new Array();
 
       if (hp > 0) {
@@ -190,6 +193,7 @@ window.LolaRPG = (() => {
               state.xp += xpGain; state.rupees += rGain;
               if (isFloorBoss) { state.floor++; state.maxFloor = Math.max(state.maxFloor, state.floor); }
               save();
+              if (isFloorBoss && onVictory) onVictory();
               render(`✨ Victory! +${xpGain} XP & +${rGain} Rupees${isFloorBoss ? ` • Unlocked Floor ${state.floor}!` : "!"}`);
             } else {
               render(`${lead.name} used ${lead.move} for ${dmg} DMG!`);
@@ -203,8 +207,10 @@ window.LolaRPG = (() => {
               if (state.treats <= 0) return render("Out of Treats! Buy more from Cassini in Town.");
               state.treats--;
               if (Math.random() < (hp <= maxHp * 0.65 ? 0.85 : 0.45)) {
+                if (isFloorBoss) { state.floor++; state.maxFloor = Math.max(state.maxFloor, state.floor); state.xp += Math.round(18 * scale); state.rupees += Math.round(8 * scale); }
                 recruitPet(catchPet); hp = 0;
-                render(`🎉 GOTCHA! ${catchPet} (${DEX[catchPet].species}) joined your pack!`);
+                if (isFloorBoss && onVictory) onVictory();
+                render(`🎉 GOTCHA! ${catchPet} joined your pack!${isFloorBoss ? ` • Unlocked Floor ${state.floor}!` : ""}`);
               } else {
                 save(); render(`💨 ${catchPet} broke free! Weaken it first!`);
               }

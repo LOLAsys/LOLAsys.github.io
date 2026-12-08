@@ -47,7 +47,7 @@
       .minidv-win .minidv-body{padding:8px}
       .minidv-win .minidv-screen{flex:none;aspect-ratio:16/9;width:100%}
       .minidv-win .minidv-screen.is-off{aspect-ratio:auto;width:1px}
-      .minidv-win.is-min{left:auto!important;right:8px!important;top:52px!important;bottom:auto!important;width:auto!important;border-width:3px;padding-bottom:0}
+      .minidv-win.is-min{left:auto!important;right:8px!important;top:calc(env(safe-area-inset-top,0px) + 112px)!important;bottom:auto!important;width:auto!important;border-width:3px;padding-bottom:0}
       .minidv-win.is-min #ytTab{display:none}
       .minidv-win.is-min .win-bar{padding:4px 7px;gap:8px;font-size:.7rem}
       .minidv-win.is-min .win-btn{padding:2px 7px}
@@ -139,7 +139,8 @@
       <div id="dvFoot" class="dv-foot">TRUST ANCHOR</div>
     </div>`;
   const $ = (id) => dvWin.querySelector("#" + id);
-  let ytMode = localStorage.getItem("lolasys_yt_mode") === "1", ref = localStorage.getItem("lolasys_yt") || "v:jfKfPfyJRdk", frame = null;
+  let ytMode = localStorage.getItem("lolasys_yt_mode") !== "0", ref = localStorage.getItem("lolasys_yt") || "v:jNQXAC9IVRw", frame = null; // default to YouTube ("Me at the zoo") unless the user explicitly toggled back to DV tape
+  if (ref === "v:jfKfPfyJRdk") ref = "v:jNQXAC9IVRw"; // migrate the old dead-livestream fallback
   if (!ref.includes(":")) ref = "v:" + ref;
   let min = localStorage.getItem("lolasys_dv_min"); min = min === null ? mqNarrow.matches : min === "1";
 
