@@ -192,7 +192,7 @@
   $("ytGo").onclick = goYT;
   $("ytIn").addEventListener("keydown", (e) => { if (e.key === "Enter") goYT(); });
   $("ytIn").addEventListener("paste", () => setTimeout(goYT, 60));
-  if (ytMode) loadYT(true); // default: actually play the saved/first video on load
+  if (ytMode) loadYT(false); // auto-load the saved/first video paused — press play in the player when ready
   renderDV();
   root.appendChild(dvWin);
 

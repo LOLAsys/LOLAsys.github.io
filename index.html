@@ -111,7 +111,9 @@
     { id: "HUNTER", name: "HUNTER", u: 17, v: 6, kind: "hunter" },
     { id: "OONA", name: "OONA", u: 6, v: 17, kind: "oona" }
   ];
-  const npcAt = (pt) => NPCS.find(n => { const c = P(n.u, n.v); return Math.abs(pt.x - c.x) < 14 && pt.y > c.y - 26 && pt.y < c.y + 6; });
+  const npcVisible = (n) => { if (n.kind !== "cassini") return true; const R = window.LolaRPG; if (!R) return true; const keeper = R.state.shopCat === "LUCI" ? "LUCI" : "CASSINI"; if (R.state.party.includes(keeper)) return false; if (keeper === "LUCI" && !R.isFullClear()) return false; return true; };
+  const npcAt = (pt) => NPCS.find(n => { if (!npcVisible(n)) return false; const c = P(n.u, n.v); return Math.abs(pt.x - c.x) < 14 && pt.y > c.y - 26 && pt.y < c.y + 6; });
+  const petSize = (id) => { const d = window.LolaRPG && window.LolaRPG.DEX[id]; return (d && d.size) || 1; };
   let mission = null, navigating = false, hover = null;
   let ballMode = false, ballThrow = null, fishing = null, truffleCooldownUntil = 0, lastBallKey = "";
   const HINT_DEFAULT = "Tap a building, tap the ground, or pick from the menu.";
@@ -448,11 +450,21 @@
     g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + 3, 7, 3, 0, 0, 6.3); g.fill();
     g.save(); g.translate(x, y + 3 - bob);
     if (n.kind === "cassini") {
-      g.fillStyle = "#52b788"; g.fillRect(-5, -13, 10, 12);
-      g.fillStyle = "#7a4a21"; g.fillRect(-6, -9, 4, 5);
-      g.fillStyle = "#d2b48c"; g.fillRect(-4, -20, 8, 6);
-      poly([[-4, -20], [-3, -24], [-1, -20]], "#d2b48c"); poly([[1, -20], [3, -24], [4, -20]], "#d2b48c");
-      g.fillStyle = "#181a1f"; g.fillRect(-3, -17, 2, 1); g.fillRect(1, -17, 2, 1);
+      const R = window.LolaRPG, keeper = (R && R.state.shopCat === "LUCI") ? "LUCI" : "CASSINI";
+      const im = sprite(keeper);
+      if (im) { const cw = 26 * petSize(keeper); g.drawImage(im, -cw / 2, -cw, cw, cw); }
+      else {
+        const luci = keeper === "LUCI";
+        g.fillStyle = luci ? "#181a1f" : "#52b788"; g.fillRect(-5, -13, 10, 12);
+        if (luci) { g.fillStyle = "#f1faee"; g.fillRect(-2, -12, 4, 8); }
+        else { g.fillStyle = "#7a4a21"; g.fillRect(-6, -9, 4, 5); }
+        const fur = luci ? "#181a1f" : "#4b5563";
+        g.fillStyle = fur; g.fillRect(-4, -20, 8, 6);
+        poly([[-4, -20], [-3, -24], [-1, -20]], fur); poly([[1, -20], [3, -24], [4, -20]], fur);
+        g.fillStyle = luci ? "#ffd166" : "#38bdf8"; g.fillRect(-3, -17, 2, 1); g.fillRect(1, -17, 2, 1);
+        if (luci) { g.fillStyle = "#f1faee"; g.fillRect(-6, -16, 3, 1); g.fillRect(3, -16, 3, 1); }
+        else { g.fillStyle = "#f1faee"; g.fillRect(-2, -16, 4, 2); g.fillRect(-6, -16, 3, 1); g.fillRect(3, -16, 3, 1); g.fillStyle = "#f9a8d4"; g.fillRect(-1, -16, 2, 1); }
+      }
     } else {
       // Yellow labs — Kari, Oona & Hunter are all labs; accessories tell them apart
       g.fillStyle = "#e3b356"; g.fillRect(-6, -13, 12, 11); g.fillRect(-5, -20, 10, 8);
@@ -480,7 +492,7 @@
     const { x, y } = P(pt.u, pt.v), bob = pt.moving ? Math.abs(Math.sin(performance.now() / 70)) * 2 : 0, im = sprite(pt.id);
     g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + 4, 8, 3.4, 0, 0, 6.3); g.fill();
     if (!im) { g.fillStyle = "#f1faee"; g.fillRect(x - 5, y - 11 - bob, 11, 11); return; }
-    g.save(); g.translate(x, y + 3 - bob); if (pt.f < 0) g.scale(-1, 1); g.drawImage(im, -13, -26, 26, 26); g.restore();
+    g.save(); g.translate(x, y + 3 - bob); if (pt.f < 0) g.scale(-1, 1); const pw = 26 * petSize(pt.id); g.drawImage(im, -pw / 2, -pw, pw, pw); g.restore();
     if (ballThrow && ballThrow.winner === pt.id && ballThrow.phase !== "fly") { const bx = x + 8, by = y + 3; g.fillStyle = "#e63946"; g.beginPath(); g.arc(bx, by, 3, 0, 6.3); g.fill(); g.fillStyle = "#f1faee"; g.fillRect(bx - 2.7, by - 1.9, 5.4, 1.6); }
   }
 
@@ -553,7 +565,7 @@
     }
     B.forEach(b => objs.push({ d: b.u + b.v + 0.3, fn: () => building(b, t) }));
     Object.values(pets).forEach(pt => objs.push({ d: pt.u + pt.v + 0.2, fn: () => drawPet(pt) }));
-    NPCS.forEach(n => objs.push({ d: n.u + n.v + 0.25, fn: () => drawNpc(n) }));
+    NPCS.forEach(n => { if (npcVisible(n)) objs.push({ d: n.u + n.v + 0.25, fn: () => drawNpc(n) }); });
     if (playerReady) objs.push({ d: playerObj.u + playerObj.v + 0.25, fn: () => drawPlayer() });
     if (ballThrow && ballThrow.phase !== "return" && ballThrow.phase !== "hold") objs.push({ d: ballThrow.toU + ballThrow.toV + 0.35, fn: () => drawHomeBall() });
     objs.push({ d: 17 + 18 - 0.3, fn: () => { const { x, y } = P(17, 18); g.fillStyle = "#7a5a3a"; g.fillRect(x - 14, y - 1, 28, 3); g.fillStyle = "#5c3a21"; g.fillRect(x - 14, y + 2, 28, 3); g.fillRect(x - 12, y + 4, 3, 4); g.fillRect(x + 9, y + 4, 3, 4); } });
@@ -561,6 +573,7 @@
     objs.sort((a, b) => a.d - b.d).forEach(o => o.fn());
     B.forEach(b => label(b, t));
     NPCS.forEach(n => {
+      if (!npcVisible(n)) return;
       const { x, y } = P(n.u, n.v);
       g.font = "bold 7px monospace";
       const w = Math.ceil(g.measureText(n.name).width) + 8;

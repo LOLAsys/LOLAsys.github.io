@@ -145,7 +145,7 @@
   const p = { x: 4, y: 20 };
   const trail = [{ x: 3, y: 20 }, { x: 3, y: 19 }, { x: 3, y: 18 }, { x: 3, y: 17 }];
   const disp = { p: { c: 4, r: 20, f: 1 }, f: [] };
-  let chestLooted = false, ballTaken = false, graceSteps = 0, path = [], stepAt = 0, t = 0, parts = [], lastHud = "";
+  let chestLooted = false, ballTaken = false, graceSteps = 0, path = [], resumePath = [], stepAt = 0, t = 0, parts = [], lastHud = "";
 
   const imgs = {};
   const sprite = (id) => {
@@ -183,7 +183,8 @@
     const { x, y } = S(c, r), cx = x, cy = y + 11, bob = moving ? Math.abs(Math.sin(t * 14)) * 2 : 0, im = sprite(id);
     ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(cx, cy, 9, 4, 0, 0, 6.3); ctx.fill();
     if (!im) { ctx.fillStyle = "#f1faee"; ctx.fillRect(cx - 7, cy - 14 - bob, 14, 14); return; }
-    ctx.save(); ctx.translate(cx, cy - bob); if (f < 0) ctx.scale(-1, 1); ctx.drawImage(im, -12, -24, 24, 24); ctx.restore();
+    const pSize = (window.LolaRPG && window.LolaRPG.DEX[id] && window.LolaRPG.DEX[id].size) || 1; const pw = 24 * pSize;
+    ctx.save(); ctx.translate(cx, cy - bob); if (f < 0) ctx.scale(-1, 1); ctx.drawImage(im, -pw / 2, -pw, pw, pw); ctx.restore();
   }
   const LOOK_FALLBACK = { skinCols: ["#f7d7b5", "#eabb90", "#c98a5a", "#9a5f38", "#6f4127"], hairCols: ["#2b2b2b", "#6b4423", "#c98a3d", "#d9d9d9", "#b03a2e", "#3d6db5"], outfitCols: ["#2d6a4f", "#b03a2e", "#2f4fa3", "#e0a100", "#6d597a", "#22252a"] };
   function drawFigure(c2, x, y, s, look) {
@@ -265,6 +266,8 @@
     if (hud !== lastHud) { lastHud = hud; const [a, b] = hud.split("|"); document.getElementById("wFloor").textContent = a; document.getElementById("wStats").textContent = b; }
   }
 
+  window.__wildDebug = { get pos() { return [p.x, p.y]; }, get cam() { return [camC, camR]; }, get pathLen() { return path.length; } };
+
   function glide() {
     const st = window.LolaRPG ? window.LolaRPG.state : { party: ["LOLA"] };
     const ease = (d, tc, tr) => { const dc = tc - d.c, dr = tr - d.r; d.m = Math.abs(dc) + Math.abs(dr) > 0.04; d.c += dc * 0.28; d.r += dr * 0.28; if (Math.abs(dc - dr) > 0.02) d.f = dc - dr > 0 ? 1 : -1; };
@@ -343,6 +346,7 @@
     const encChance = RPG.state.party.includes("TRUDIE") ? 0.11 : 0.16;
     if (!hadGrace && grid[ny][nx] === 2 && Math.random() < encChance) {
       graceSteps = 8;
+      resumePath = path.slice();
       path = [];
       const candidates = ["SHARK", "LD"];
       if (RPG.state.floor >= 2) candidates.push("LOU");
@@ -387,6 +391,7 @@
     if (!cvs.isConnected) return;
     requestAnimationFrame(frame);
     t = now / 1000;
+    if (!path.length && resumePath.length && !document.querySelector(".rpg-modal")) { path = resumePath; resumePath = []; }
     if (path.length && now > stepAt && !document.querySelector(".rpg-modal")) { const [dx, dy] = path.shift(); wStep(dx, dy); stepAt = now + 150; }
     glide(); draw();
   })(performance.now());

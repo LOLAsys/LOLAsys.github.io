@@ -10,8 +10,12 @@ window.LolaRPG = (() => {
       svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#181a1f" d="M2 2h3v4H2zm9 0h3v4h-3zM4 3h8v7H4zM3 8h10v3H3z"/><path fill="#f1faee" d="M6 8h4v3H6zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#181a1f" d="M7 9h2v1H7z"/><path fill="#8b4513" d="M5 6h2v2H5zM9 6h2v2H9z"/></svg>'
     },
     CASSINI: {
-      name: "CASSINI", move: "SKOOMA SLASH", dmg: 11, hp: 65,
-      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#4b5563" d="M2 1h3v4H2zm9 0h3v4h-3zM4 3h8v6H4z"/><path fill="#e5e7eb" d="M7 8h2v2H7z"/><path fill="#d1d5db" d="M4 9h8v2H4zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#38bdf8" d="M5 5h2v2H5zM9 5h2v2H9z"/><path fill="#f9a8d4" d="M7 8h2v1H7z"/></svg>'
+      name: "CASSINI", move: "SKOOMA SLASH", dmg: 11, hp: 65, size: 0.85,
+      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#4b5563" d="M2 1h3l-1 3H2zM11 1h3v3h-2L11 1zM4 4h8v5H4z"/><path fill="#e5e7eb" d="M7 8h2v2H7z"/><path fill="#d1d5db" d="M5 9h6v2H5zM5 11h2v4H5zm4 0h2v4H9z"/><path fill="#4b5563" d="M12 9h2v4h-2zM10 8h3v2h-3z"/><path fill="#f4e9d8" d="M2 8h2v1H2zM12 8h2v1h-2z"/><path fill="#38bdf8" d="M5 5h2v2H5zM9 5h2v2H9z"/><path fill="#f9a8d4" d="M7 8h2v1H7z"/></svg>'
+    },
+    LUCI: {
+      name: "LUCI", move: "VOID POUNCE", dmg: 14, hp: 60, size: 0.85,
+      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#181a1f" d="M2 1h3l-1 3H2zM11 1h3v3h-2L11 1zM4 4h8v5H4zM5 9h6v2H5z"/><path fill="#f1faee" d="M7 8h2v2H7zM5 11h2v4H5zm4 0h2v4H9zM12 12h2v1h-2z"/><path fill="#181a1f" d="M12 9h2v4h-2zM10 8h3v2h-3z"/><path fill="#f1faee" d="M2 8h2v1H2zM12 8h2v1h-2z"/><path fill="#ffd166" d="M5 5h2v2H5zM9 5h2v2H9z"/><path fill="#f9a8d4" d="M7 8h2v1H7z"/></svg>'
     },
     SHARK: {
       name: "SHARK", move: "TIDAL BITE", dmg: 12, hp: 95,
@@ -19,7 +23,7 @@ window.LolaRPG = (() => {
     },
     LD: {
       name: "LD", move: "ZOOMIE DASH", dmg: 13, hp: 85,
-      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#3b2314" d="M2 2h3v4H2zm9 0h3v4h-3z"/><path fill="#a9714b" d="M4 3h8v6H4zM4 9h8v2H4zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#3b2314" d="M5 7h1v3H5zM10 7h1v3H10zM7 10h2v1H7z"/><path fill="#181a1f" d="M7 8h2v1H7z"/><path fill="#ffd166" d="M5 5h2v2H5zM9 5h2v2H9z"/></svg>'
+      svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#3b2314" d="M2 2h3v4H2zm9 0h3v4h-3z"/><path fill="#a9714b" d="M4 3h8v6H4zM4 9h8v2H4zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#3b2314" d="M5 7h1v2H5zM5 10h1v2H5zM10 7h1v2H10zM10 10h1v2H10zM7 10h2v1H7z"/><path fill="#181a1f" d="M7 8h2v1H7z"/><path fill="#ffd166" d="M5 5h2v2H5zM9 5h2v2H9z"/></svg>'
     },
     MIA: {
       name: "MIA", move: "HAWKSLAYER", dmg: 28, hp: 130,
@@ -36,7 +40,7 @@ window.LolaRPG = (() => {
   };
 
   const DEFAULT_STATE = {
-    xp: 0, lvl: 1, rupees: 15, treats: 5, balls: 0, ballFound: false, cheese: 0, inventory: [], petHp: {}, player: null, floor: 1, maxFloor: 1,
+    xp: 0, lvl: 1, rupees: 15, treats: 5, balls: 0, ballFound: false, cheese: 0, inventory: [], petHp: {}, shopCat: "CASSINI", player: null, floor: 1, maxFloor: 1,
     lead: "LOLA", party: new Array("LOLA"), badges: new Array(), recruiterMode: false
   };
 
@@ -50,6 +54,10 @@ window.LolaRPG = (() => {
   state.inventory = Array.isArray(state.inventory) ? state.inventory.filter(it => it && it.id && it.qty > 0) : [];
   state.petHp = (state.petHp && typeof state.petHp === "object") ? state.petHp : {};
   Object.keys(DEX).forEach(id => { const max = DEX[id].hp; const cur = state.petHp[id]; state.petHp[id] = (typeof cur === "number") ? Math.max(0, Math.min(max, cur)) : max; });
+  state.shopCat = state.shopCat === "LUCI" ? "LUCI" : "CASSINI";
+  { const fc = state.badges.length >= 2 && (state.party.includes("CASSINI") || state.party.includes("LUCI") || state.shopCat === "LUCI");
+    if (state.shopCat === "LUCI" && !fc) state.shopCat = "CASSINI";
+    if (state.party.includes(state.shopCat) && fc && state.shopCat === "CASSINI") state.shopCat = "LUCI"; }
 
   function save() {
     state.lvl = 1 + Math.floor(state.xp / 40);
@@ -64,7 +72,20 @@ window.LolaRPG = (() => {
   function countItem(id) { const e = state.inventory.find(i => i.id === id); return e ? e.qty : 0; }
   function sellAll() { let total = 0; state.inventory.forEach(i => { total += (SELL_VALUES[i.id] || 0) * i.qty; }); if (total > 0) { state.rupees += total; state.inventory = state.inventory.filter(i => !SELL_VALUES[i.id]); save(); } return total; }
 
-  const isFullClear = () => state.badges.length >= 2 && state.party.includes("CASSINI");
+  function shopSister() { return state.shopCat === "LUCI" ? "LUCI" : "CASSINI"; }
+  function swapSisters() {
+    const atShop = shopSister();
+    const other = atShop === "CASSINI" ? "LUCI" : "CASSINI";
+    if (other === "LUCI" && !isFullClear()) return false;
+    if (!state.party.includes(atShop)) state.party.push(atShop);
+    if (state.party.includes(other)) state.party = state.party.filter(id => id !== other);
+    if (state.lead === other) state.lead = atShop;
+    state.shopCat = other;
+    save();
+    return true;
+  }
+
+  const isFullClear = () => state.badges.length >= 2 && (state.party.includes("CASSINI") || state.party.includes("LUCI") || state.shopCat === "LUCI");
 
   function unlockBadge(key) {
     if (!key || state.badges.includes(key)) return;
@@ -137,11 +158,18 @@ window.LolaRPG = (() => {
   }
   const NPCS = {
     CASSINI: () => {
-      if (isFullClear()) {
+      if (state.party.includes("CASSINI") && !isFullClear()) {
         return openModal({
-          tag: "EASTER EGG KEEPER", title: "THE WANDERING PAW",
-          body: `🐈‍⬛ <em>"Mrrp! Cassini joined your party, so Luci minds the stall now. Pure black &amp; white—no red!"</em><br>Rupees: <b>${state.rupees}</b> | Treats: <b>${state.treats}</b> | Cheese: <b>${state.cheese || 0}</b>`,
-          actions: new Array({ label: "🎁 FREE LUCI TREAT", fn: () => { state.treats++; save(); } }, { label: "🧀 BUY CHEESE (20R)", keepOpen: true, fn: () => { if (state.rupees >= 20) { state.rupees -= 20; state.cheese = (state.cheese || 0) + 1; save(); talkNPC("CASSINI"); } } }, { label: "🧪 BUY TONIC (15R)", keepOpen: true, fn: () => { if (state.rupees >= 15) { state.rupees -= 15; addItem("tonic", 1); talkNPC("CASSINI"); } } }, { label: "✨ BUY ELIXIR (40R)", keepOpen: true, fn: () => { if (state.rupees >= 40) { state.rupees -= 40; addItem("elixir", 1); talkNPC("CASSINI"); } } }, { label: "💊 BUY REVIVE TONIC (30R)", keepOpen: true, fn: () => { if (state.rupees >= 30) { state.rupees -= 30; addItem("revive_tonic", 1); talkNPC("CASSINI"); } } }, { label: "💰 SELL FISH & FINDS", keepOpen: true, fn: () => { sellAll(); talkNPC("CASSINI"); } })
+          tag: "THE WANDERING PAW", title: "STALL'S CLOSED",
+          body: `🐱 <em>"I'm walking with you now, remember? The stall stays closed until Luci minds it. Earn both badges — the Resume stamp and the Videos vault — and she'll take over."</em><br>Badges: <b>${state.badges.length}/2</b>`,
+          actions: new Array()
+        });
+      }
+      if (shopSister() === "LUCI" && isFullClear()) {
+        return openModal({
+          tag: "THE WANDERING PAW", title: "LUCI ON DUTY",
+          body: `🐈‍⬛ <em>"Mrrp. Cassini's out with you, so I'm minding the stall. Black and white, no red."</em><br>Rupees: <b>${state.rupees}</b> | Treats: <b>${state.treats}</b> | Cheese: <b>${state.cheese || 0}</b>`,
+          actions: new Array({ label: "🎁 FREE LUCI TREAT", fn: () => { state.treats++; save(); } }, { label: "🧀 BUY CHEESE (20R)", keepOpen: true, fn: () => { if (state.rupees >= 20) { state.rupees -= 20; state.cheese = (state.cheese || 0) + 1; save(); talkNPC("CASSINI"); } } }, { label: "🧪 BUY TONIC (15R)", keepOpen: true, fn: () => { if (state.rupees >= 15) { state.rupees -= 15; addItem("tonic", 1); talkNPC("CASSINI"); } } }, { label: "✨ BUY ELIXIR (40R)", keepOpen: true, fn: () => { if (state.rupees >= 40) { state.rupees -= 40; addItem("elixir", 1); talkNPC("CASSINI"); } } }, { label: "💊 BUY REVIVE TONIC (30R)", keepOpen: true, fn: () => { if (state.rupees >= 30) { state.rupees -= 30; addItem("revive_tonic", 1); talkNPC("CASSINI"); } } }, { label: "💰 SELL FISH & FINDS", keepOpen: true, fn: () => { sellAll(); talkNPC("CASSINI"); } }, { label: "🔄 SWAP SHIFTS (LUCI WALKS WITH YOU)", keepOpen: true, fn: () => { if (swapSisters()) talkNPC("CASSINI"); } })
         });
       }
       const acts = new Array({
@@ -168,7 +196,8 @@ window.LolaRPG = (() => {
         label: "💰 SELL FISH & FINDS", keepOpen: true,
         fn: () => { sellAll(); talkNPC("CASSINI"); }
       });
-      if (!state.party.includes("CASSINI")) {
+      if (isFullClear()) acts.push({ label: "🔄 SWAP SHIFTS (CASSINI WALKS WITH YOU)", keepOpen: true, fn: () => { if (swapSisters()) talkNPC("CASSINI"); } });
+      if (!state.party.includes("CASSINI") && !isFullClear()) {
         acts.unshift({
           label: "🐟 RECRUIT CASSINI (3 TREATS)",
           fn: () => { if (state.treats >= 3) { state.treats -= 3; recruitPet("CASSINI"); } }
