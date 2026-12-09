@@ -419,4 +419,30 @@ body.ow { overscroll-behavior: none; }
   .ow-item { font-size: .62rem; }
   .ow-item.ball-menu-btn { font-size: .56rem; }
 }
+/* Diablo-flavored RPG windows: dark iron-and-gold panels, rarity item grids, vendor panes */
+.float-win.rpg-modal { background:#17130c; border:3px solid #8a6d2b; box-shadow:0 0 0 2px #0a0805, 0 12px 34px rgba(0,0,0,.75); }
+.float-win.rpg-modal .win-bar { background:linear-gradient(#4a2c14,#241708); border-bottom:2px solid #8a6d2b; }
+.float-win.rpg-modal.battle { background:#1c0f08; border-color:#c77d2b; }
+.float-win.rpg-modal.battle .win-bar { background:linear-gradient(#5c1a0e,#2b0d06); border-bottom-color:#c77d2b; }
+.float-win.rpg-modal .win-btn { background:#2b1d0e; border:1px solid #8a6d2b; color:#f3d9a4; padding:5px 9px; }
+.float-win.rpg-modal .win-btn:hover { background:#4a3010; border-color:#ffd47e; }
+.inv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); gap:6px; margin:4px 0 8px; }
+.inv-cell { border:2px solid #6c757d; background:#0d0f0c; padding:6px 4px; text-align:center; font-size:.62rem; line-height:1.4; color:#e8e3d9; }
+.inv-cell .ic { font-size:1.3rem; display:block; line-height:1.2; }
+.rar-common { border-color:#8d99ae; }
+.rar-magic { border-color:#4dabf7; box-shadow:inset 0 0 9px rgba(77,171,247,.28); }
+.rar-rare { border-color:#ffd43b; box-shadow:inset 0 0 9px rgba(255,212,59,.28); }
+.rar-unique { border-color:#ff922b; box-shadow:inset 0 0 11px rgba(255,146,43,.4); }
+.bag-stats { border:1px solid #8a6d2b; background:#0d0f0c; padding:6px 8px; margin-top:4px; font-size:.68rem; line-height:1.55; }
+.hp-fill { transition:width .35s ease; }
+/* Pack view (Fire Emblem-style party screen) */
+.pack-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:6px; margin:4px 0 8px; }
+.pack-card { border:2px solid #6c757d; background:#0d0f0c; padding:6px; font-size:.66rem; line-height:1.5; color:#e8e3d9; overflow:hidden; }
+.pack-card.active { border-color:#ffd43b; box-shadow:inset 0 0 9px rgba(255,212,59,.16); }
+.pack-card .nm { font-weight:bold; color:#f3d9a4; }
+.pack-card .sprite { float:right; width:34px; height:34px; margin-left:6px; }
+.pack-card .sprite svg { width:34px; height:34px; }
+.pack-hpbar { display:block; height:6px; background:#263238; border:1px solid #000; margin:3px 0; }
+.pack-sec { color:#e9c46a; font-weight:bold; margin:8px 0 2px; font-size:.72rem; }
+.float-win.rpg-modal { max-height:calc(100vh - 100px); overflow-y:auto; }
  

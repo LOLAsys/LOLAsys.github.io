@@ -31,22 +31,9 @@
     </p>
 
     <div class="iso-frame">
-      <div class="iso-hud"><span id="wFloor">FLOOR 1 // MOSSY TRAIL</span><span id="wStats">LV.1 • XP:0 • TREATS:5</span></div>
-      <div class="iso-view"><canvas id="wild-canvas" width="384" height="240" role="img" aria-label="Dog Walker Pro wilds map. Tap a tile to walk, or use the arrow buttons."></canvas></div>
-      <div class="iso-log" id="wildLog">Tap a tile to walk there, or use the arrows / WASD. Step on [BOSS] to clear the floor, or [TOWN] to warp home.</div>
-      <div class="iso-pad">
-        <div class="isodpad">
-          <button onclick="wStep(-1,0)" aria-label="Move up-left">↖</button>
-          <button onclick="wStep(0,-1)" aria-label="Move up-right">↗</button>
-          <button onclick="wStep(0,1)" aria-label="Move down-left">↙</button>
-          <button onclick="wStep(1,0)" aria-label="Move down-right">↘</button>
-        </div>
-        <div class="iso-hintbox">ARROWS / WASD · +/− ZOOM<br>↑ ↗ · ← ↖ · ↓ ↙ · → ↘</div>
-        <div class="ab-btns">
-          <button onclick="wStep(0,0)" title="A: Search">A</button>
-          <button onclick="wSwap()" title="B: Swap lead pet">B</button>
-        </div>
-      </div>
+      <div class="iso-hud"><span id="wFloor">FLOOR 1 // MOSSY TRAIL</span><span id="wStats">LV.1 • XP:0 • TREATS:5</span><button type="button" onclick="window.LolaRPG&&window.LolaRPG.openLineup()" title="Pack lineup" style="background:#2b1d0e;border:1px solid #8a6d2b;color:#f3d9a4;font-family:inherit;font-weight:bold;padding:2px 8px;cursor:pointer">⚔ PACK</button></div>
+      <div class="iso-view"><canvas id="wild-canvas" width="384" height="240" role="img" aria-label="Dog Walker Pro wilds map. Tap a tile to walk there, or use WASD or the arrow keys. B swaps the lead dog, Space searches."></canvas></div>
+      <div class="iso-log" id="wildLog">Tap a tile to walk there, or use the arrows / WASD. Minimap (top-right): blue = TOWN (home), red = BOSS, gold = loot & gather nodes. Step on [BOSS] to clear the floor.</div>
     </div>
   </section>
 </main>
@@ -56,25 +43,25 @@
   const cvs = document.getElementById("wild-canvas");
   if (!cvs) return;
   const ctx = cvs.getContext("2d");
-  const COLS = 32, ROWS = 24, OX = 192, OY = 120; // 384x240 viewport; camera pans over one big 32x24 Wilds level
+  const COLS = 40, ROWS = 28, OX = 192, OY = 120; // 384x240 viewport; camera pans over one big 40x28 Wilds level
   // 0=ground, 1=dirt trail, 2=tall grass (encounters), 3=trees, 4=flowers (safe, no encounters)
   const BASE_GRID = (() => {
     const g = Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => (x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1) ? 3 : 0));
     const set = (x, y, v) => { if (x > 0 && y > 0 && x < COLS - 1 && y < ROWS - 1) g[y][x] = v; };
     const rect = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, v); };
-    rect(1, 1, 4, 4, 2); rect(16, 1, 18, 3, 2); rect(1, 17, 4, 20, 2); rect(24, 17, 28, 20, 2); rect(9, 5, 11, 7, 2); rect(20, 12, 22, 14, 2);
-    set(14, 5, 4); set(6, 16, 4); set(21, 15, 4); set(12, 9, 4);
-    set(6, 2, 3); set(13, 5, 3); set(18, 10, 3); set(5, 14, 3); set(22, 15, 3); set(25, 8, 3);
-    for (let x = 3; x <= 27; x++) set(x, 13, 5);
-    set(13, 13, 1); set(14, 13, 1);
-    [[5,20],[5,19],[6,19],[6,18],[7,18],[8,18],[8,17],[9,17],[9,16],[10,16],[11,16],[11,15],[11,14],[11,13],[11,12],[12,12],[13,12],[13,11],[14,11],[15,11],[15,10],[16,10],[17,10],[17,9],[18,9],[19,9],[20,9],[20,8],[21,8],[22,8],[22,7],[23,7],[24,7],[24,6],[25,6],[26,6],[26,5],[27,5],[28,5],[28,4],[29,4],[29,3]].forEach(([x, y]) => set(x, y, 1));
-    set(3, 20, 1); set(4, 20, 1); set(29, 3, 1); set(28, 3, 1); set(29, 4, 1); set(28, 4, 1);
-    set(9, 4, 4); set(9, 15, 2);
+    rect(1, 1, 5, 5, 2); rect(20, 1, 23, 4, 2); rect(1, 21, 5, 25, 2); rect(30, 21, 35, 25, 2); rect(11, 6, 14, 8, 2); rect(24, 14, 27, 16, 2); rect(33, 8, 36, 10, 2);
+    set(17, 6, 4); set(7, 19, 4); set(26, 18, 4); set(15, 11, 4); set(35, 15, 4);
+    set(7, 3, 3); set(16, 6, 3); set(23, 12, 3); set(6, 17, 3); set(28, 18, 3); set(32, 9, 3); set(12, 22, 3);
+    for (let x = 1; x <= COLS - 2; x++) set(x, 17, 5); // river edge-to-edge, crossed only at the bridge below
+    set(17, 17, 1); set(18, 17, 1);
+    [[5,24],[5,23],[6,23],[6,22],[7,22],[8,22],[8,21],[9,21],[9,20],[10,20],[11,20],[11,19],[12,19],[13,19],[13,18],[14,18],[15,18],[16,18],[17,18],[17,17],[17,16],[18,16],[19,16],[20,16],[20,15],[21,15],[22,15],[22,14],[23,14],[24,14],[24,13],[25,13],[26,13],[26,12],[27,12],[28,12],[28,11],[29,11],[30,11],[30,10],[31,10],[32,10],[32,9],[33,9],[34,9],[34,8],[35,8],[36,8],[36,7],[36,6],[36,5],[36,4]].forEach(([x, y]) => set(x, y, 1));
+    set(3, 24, 1); set(4, 24, 1); set(36, 4, 1); set(35, 4, 1); set(36, 5, 1); set(35, 5, 1);
+    set(11, 5, 4); set(11, 19, 2);
     return g;
   })();
-  const KEY_TILES = [[3, 20], [4, 20], [29, 3], [9, 4], [9, 15]]; // town, start, boss, crate, ball
+  const KEY_TILES = [[3, 24], [4, 24], [36, 4], [11, 5], [11, 19]]; // town, start, boss, crate, ball
   let builtFloor = 1;
-  let camC = 4, camR = 20; // camera center in tile coords, follows your dude
+  let camC = 4, camR = 24; // camera center in tile coords, follows your dude
   let grid = BASE_GRID.map(r => r.slice());
   function seededRand(seed) {
     return function () {
@@ -86,8 +73,9 @@
   }
   function keysReachable(g, keys = KEY_TILES) {
     const seen = new Set(["1,6"]), q = [[1, 6]];
-    while (q.length) {
-      const [x, y] = q.shift();
+    let qh = 0;
+    while (qh < q.length) {
+      const [x, y] = q[qh++];
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || g[ny][nx] === 3 || g[ny][nx] === 5 || seen.has(nx + "," + ny)) continue;
@@ -96,9 +84,13 @@
     }
     return keys.every(([x, y]) => seen.has(x + "," + y));
   }
-  const NODE_SPOTS = [[8, 2], [3, 3], [12, 5], [4, 7], [18, 6], [3, 12], [8, 13], [20, 3], [6, 16], [14, 11], [19, 9], [5, 5]];
+  const WILD_NODES = [
+    { id: "wfl1", kind: "flower", x: 12, y: 10 }, { id: "wbr1", kind: "branch", x: 22, y: 20 },
+    { id: "wst1", kind: "stone", x: 30, y: 12 }, { id: "wfl2", kind: "flower", x: 35, y: 22 }
+  ];
+  const NODE_SPOTS = [[8, 2], [3, 3], [14, 6], [4, 8], [22, 7], [3, 13], [8, 15], [25, 3], [6, 20], [17, 12], [23, 10], [5, 6], [31, 14], [13, 22], [27, 22], [35, 20]];
   function pickNodeSpots(floor) {
-    if (floor <= 1) return { chest: [7, 3], ball: [7, 11] };
+    if (floor <= 1) return { chest: [11, 5], ball: [11, 19] };
     const rnd = seededRand(floor * 733 + 31);
     const spots = NODE_SPOTS.slice();
     for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const tmp = spots[i]; spots[i] = spots[j]; spots[j] = tmp; }
@@ -108,7 +100,7 @@
     const base = BASE_GRID.map(r => r.slice());
     if (floor <= 1) return base;
     const spots = pickNodeSpots(floor);
-    const keys = KEY_TILES.slice(0, 3).concat([spots.chest, spots.ball]);
+    const keys = KEY_TILES.slice(0, 3).concat([spots.chest, spots.ball], WILD_NODES.map(n => [n.x, n.y]));
     const isKey = (x, y) => keys.some(([kx, ky]) => kx === x && ky === y);
     for (let attempt = 0; attempt < 40; attempt++) {
       const rnd = seededRand(floor * 1009 + attempt * 9176 + 77);
@@ -125,16 +117,16 @@
         const r = rnd();
         if (r < 0.12) g[y][x] = 2; else if (r < 0.24) g[y][x] = 4;
       }
-      g[20][3] = 1; g[20][4] = 1; g[3][29] = 1; g[3][28] = 1; g[4][29] = 1; g[4][28] = 1; g[spots.chest[1]][spots.chest[0]] = 4; g[spots.ball[1]][spots.ball[0]] = 2;
+      g[24][3] = 1; g[24][4] = 1; g[4][36] = 1; g[4][35] = 1; g[5][36] = 1; g[5][35] = 1; g[spots.chest[1]][spots.chest[0]] = 4; g[spots.ball[1]][spots.ball[0]] = 2; WILD_NODES.forEach(n => { g[n.y][n.x] = 4; });
       if (keysReachable(g, keys)) return g;
     }
     return base;
   }
   const nodes = [
-    { x: 3, y: 20, type: "TOWN", label: "TOWN", color: "#00b4d8" },
-    { x: 29, y: 3, type: "BOSS", label: "BOSS", color: "#e63946" },
-    { x: 9, y: 4, type: "CHEST", label: "LOOT", color: "#ffd166" },
-    { x: 9, y: 15, type: "BALL", label: "LOU'S BALL", color: "#e63946" }
+    { x: 3, y: 24, type: "TOWN", label: "TOWN", color: "#00b4d8" },
+    { x: 36, y: 4, type: "BOSS", label: "BOSS", color: "#e63946" },
+    { x: 11, y: 5, type: "CHEST", label: "LOOT", color: "#ffd166" },
+    { x: 11, y: 19, type: "BALL", label: "LOU'S BALL", color: "#e63946" }
   ];
   const PAL = [
     { a: "#2d6a4f", b: "#2a6149", dirt: "#7a5a3a", sky: ["#0f2236", "#5b8a8c"], tree: ["#1b4332", "#2d6a4f"], fx: "fly" },
@@ -142,10 +134,12 @@
     { a: "#4a5a2a", b: "#42512a", dirt: "#6b5a3a", sky: ["#161c0e", "#6b7a45"], tree: ["#2a3318", "#46562a"], fx: "fog" },
     { a: "#3d2f5c", b: "#352952", dirt: "#5a4a6a", sky: ["#0d0819", "#4b2f73"], tree: ["#211538", "#3d2f5c"], fx: "ember" }
   ];
-  const p = { x: 4, y: 20 };
-  const trail = [{ x: 3, y: 20 }, { x: 3, y: 19 }, { x: 3, y: 18 }, { x: 3, y: 17 }];
-  const disp = { p: { c: 4, r: 20, f: 1 }, f: [] };
+  const ZONE_NAMES = ["MOSSY TRAIL", "RAINY RAVINE", "SWAMP OF MIA", "DEEP RIFT"];
+  const p = { x: 4, y: 24 };
+  const trail = [{ x: 3, y: 24 }, { x: 3, y: 23 }, { x: 3, y: 22 }, { x: 3, y: 21 }];
+  const disp = { p: { c: 4, r: 24, f: 1 }, f: [] };
   let chestLooted = false, ballTaken = false, graceSteps = 0, path = [], resumePath = [], stepAt = 0, t = 0, parts = [], lastHud = "";
+  let harvestedWild = {}, minimapCanvas = null, minimapDirty = true;
   const WILD_ZOOMS = [0.8, 1, 1.3, 1.65]; let wildZoomIdx = 1, lastWildZoomAt = 0;
   function setWildZoom(i) { wildZoomIdx = Math.max(0, Math.min(WILD_ZOOMS.length - 1, i)); cvs.style.zoom = WILD_ZOOMS[wildZoomIdx]; }
 
@@ -157,7 +151,7 @@
   };
   const S = (c, r) => ({ x: OX + ((c - camC) - (r - camR)) * 16, y: OY + ((c - camC) + (r - camR)) * 8 });
   const poly = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); };
-  const diamond = (x, y, col) => poly([[x, y], [x + 16, y + 8], [x, y + 16], [x - 16, y + 8]], col);
+  const diamond = (x, y, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 16, y + 8); ctx.lineTo(x, y + 16); ctx.lineTo(x - 16, y + 8); ctx.closePath(); ctx.fill(); };
   const box = (cx, cy, hw, hh, h, top, left, right) => {
     poly([[cx - hw, cy], [cx, cy + hh], [cx, cy + hh - h], [cx - hw, cy - h]], left);
     poly([[cx + hw, cy], [cx, cy + hh], [cx, cy + hh - h], [cx + hw, cy - h]], right);
@@ -212,16 +206,40 @@
     drawFigure(ctx, cx, cy - bob, 1.05, look);
   }
 
+  function buildMinimap() {
+    const cell = 3, mc = document.createElement("canvas");
+    mc.width = COLS * cell; mc.height = ROWS * cell;
+    const m = mc.getContext("2d");
+    const cols = { "0": "#2d6a4f", "1": "#b08968", "2": "#52b788", "3": "#1b4332", "4": "#8fd0a0", "5": "#219ebc" };
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { m.fillStyle = cols[grid[y][x]] || "#000"; m.fillRect(x * cell, y * cell, cell, cell); }
+    minimapCanvas = mc; minimapDirty = false;
+  }
+  function drawMinimap(st) {
+    if (minimapDirty || !minimapCanvas) buildMinimap();
+    const cell = 3, mw = COLS * cell, mh = ROWS * cell, ox = cvs.width - mw - 9, oy = 6;
+    ctx.fillStyle = "rgba(8,12,14,.85)"; ctx.fillRect(ox - 3, oy - 3, mw + 6, mh + 6);
+    ctx.strokeStyle = "#2d6a4f"; ctx.lineWidth = 1; ctx.strokeRect(ox - 2.5, oy - 2.5, mw + 5, mh + 5);
+    ctx.drawImage(minimapCanvas, ox, oy);
+    const dot = (x, y, col, rr) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ox + x * cell, oy + y * cell, rr || 2, 0, 6.3); ctx.fill(); };
+    nodes.forEach(n => {
+      if (n.type === "CHEST" && chestLooted) return;
+      if (n.type === "BALL" && (ballTaken || st.ballFound || !st.party.includes("LOU"))) return;
+      dot(n.x, n.y, n.color, 2.4);
+    });
+    WILD_NODES.forEach(n => { if (!harvestedWild[n.id]) dot(n.x, n.y, "#ffd166", 1.8); });
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ox + p.x * cell, oy + p.y * cell, 2.6, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#181a1f"; ctx.beginPath(); ctx.arc(ox + p.x * cell, oy + p.y * cell, 1.2, 0, 6.3); ctx.fill();
+  }
   function draw() {
     const RPG = window.LolaRPG, st = RPG ? RPG.state : { floor: 1, lvl: 1, xp: 0, treats: 5, party: ["LOLA"], lead: "LOLA" };
-    if (st.floor !== builtFloor) { builtFloor = st.floor; grid = buildGridForFloor(st.floor); const sp = pickNodeSpots(st.floor); nodes[2].x = sp.chest[0]; nodes[2].y = sp.chest[1]; nodes[3].x = sp.ball[0]; nodes[3].y = sp.ball[1]; }
+    if (st.floor !== builtFloor) { builtFloor = st.floor; grid = buildGridForFloor(st.floor); const sp = pickNodeSpots(st.floor); nodes[2].x = sp.chest[0]; nodes[2].y = sp.chest[1]; nodes[3].x = sp.ball[0]; nodes[3].y = sp.ball[1]; harvestedWild = {}; minimapDirty = true; }
     const pZone = disp.p.c >= COLS / 2 ? (disp.p.r < ROWS / 2 ? 3 : 2) : (disp.p.r < ROWS / 2 ? 1 : 0);
     const pal = PAL[pZone], W = cvs.width, H = cvs.height;
     const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, pal.sky[0]); gr.addColorStop(1, pal.sky[1]);
     ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     // floating island base
     const L = S(0, ROWS - 1), Bt = S(COLS - 1, ROWS - 1), R = S(COLS - 1, 0), D = 16;
-    ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(OX + 32, Bt.y + 16 + D + 12, 150, 14, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(OX + 32, Bt.y + 16 + D + 12, 219, 17, 0, 0, 6.3); ctx.fill();
     poly([[L.x - 16, L.y + 8], [Bt.x, Bt.y + 16], [Bt.x, Bt.y + 16 + D], [L.x - 16, L.y + 8 + D]], "#3b2616");
     poly([[R.x + 16, R.y + 8], [Bt.x, Bt.y + 16], [Bt.x, Bt.y + 16 + D], [R.x + 16, R.y + 8 + D]], "#4a2f1a");
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -241,6 +259,12 @@
       if (v === 4) objs.push({ d: c + r - 0.5, fn: () => {
         [[-8, 3], [1, 5], [9, 1]].forEach(([dx, dy], i) => { ctx.fillStyle = ["#ffd166", "#f1faee", "#ff8fa3"][(c + r + i) % 3]; ctx.fillRect(cx + dx, cy + dy - 3, 3, 3); ctx.fillStyle = "#52b788"; ctx.fillRect(cx + dx, cy + dy, 2, 3); });
       } });
+      if (v === 0) {
+        const h = (c * 31 + r * 17 + st.floor * 101) % 23;
+        if (h === 3) objs.push({ d: c + r - 0.4, fn: () => { ctx.fillStyle = "#8d99ae"; ctx.beginPath(); ctx.ellipse(cx - 3, cy + 1, 6, 3, 0, 0, 6.3); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx + 5, cy + 2, 4, 2.4, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = "#adb5bd"; ctx.fillRect(cx - 5, cy - 1, 3, 1.6); } });
+        else if (h === 9) objs.push({ d: c + r - 0.4, fn: () => { ctx.fillStyle = "#f1faee"; ctx.fillRect(cx - 1, cy - 1, 3, 5); ctx.fillStyle = "#e63946"; ctx.beginPath(); ctx.arc(cx, cy - 2, 4.4, Math.PI, 0); ctx.fill(); ctx.fillStyle = "#f1faee"; ctx.fillRect(cx - 2, cy - 4, 1.6, 1.6); } });
+        else if (h === 15) objs.push({ d: c + r - 0.4, fn: () => { ctx.fillStyle = "#6b4226"; ctx.fillRect(cx - 4, cy - 3, 8, 7); ctx.fillStyle = "#deb887"; ctx.beginPath(); ctx.ellipse(cx, cy - 3, 4, 2, 0, 0, 6.3); ctx.fill(); } });
+      }
     }
     nodes.forEach(n => {
       if (n.type === "CHEST" && chestLooted) return;
@@ -248,11 +272,32 @@
       objs.push({ d: n.x + n.y + (n.type === "BOSS" ? 2 : 1.2), fn: () => {
         const { x, y } = S(n.x, n.y), cx = x, cy = y + 8;
         if (n.type === "TOWN") { for (let i = 0; i < 4; i++) { const s = 1 - i * 0.2; poly([[cx, cy - 9 * s - 4], [cx + 17 * s, cy - 4], [cx, cy + 9 * s - 4], [cx - 17 * s, cy - 4]], ["#00b4d8", "#48cae4", "#90e0ef", "#caf0f8"][(i + Math.floor(t * 4)) % 4]); } }
-        else if (n.type === "BOSS") box(cx, cy, 13, 7, 11, "#ff6b6b", "#a4161a", "#7a0f13");
+        else if (n.type === "BOSS") { const bc = [["#ff6b6b", "#a4161a", "#7a0f13"], ["#ffd166", "#c07f13", "#8a5a10"], ["#90e0ef", "#2a7fa5", "#1b5a78"], ["#c77dff", "#6d28a8", "#3d1670"]][Math.min(3, st.floor - 1)]; box(cx, cy, 13, 7, 11, bc[0], bc[1], bc[2]); }
         else if (n.type === "BALL") { ctx.fillStyle = "#e63946"; ctx.beginPath(); ctx.arc(cx, cy - 5, 7, 0, 6.3); ctx.fill(); ctx.fillStyle = "#f1faee"; ctx.fillRect(cx - 6, cy - 6, 12, 3); ctx.strokeStyle = "#000"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy - 5, 7, 0, 6.3); ctx.stroke(); }
         else box(cx, cy, 9, 5, 8, "#ffe08a", "#c9962b", "#a07820");
         ctx.font = "bold 8px monospace"; ctx.fillStyle = "#f1faee"; ctx.strokeStyle = "#000"; ctx.lineWidth = 2;
         ctx.strokeText(n.label, cx - 14, cy - 19 - Math.sin(t * 3) * 2); ctx.fillText(n.label, cx - 14, cy - 19 - Math.sin(t * 3) * 2);
+      } });
+    });
+    WILD_NODES.forEach(n => {
+      if (harvestedWild[n.id]) return;
+      objs.push({ d: n.x + n.y + 0.9, fn: () => {
+        const { x, y } = S(n.x, n.y), cx = x, cy = y + 8;
+        if (n.kind === "flower") {
+          ctx.strokeStyle = "#2d6a4f"; ctx.lineWidth = 1;
+          [-5, 0, 5].forEach(o => { ctx.beginPath(); ctx.moveTo(cx + o, cy + 2); ctx.lineTo(cx + o, cy - 3); ctx.stroke(); });
+          ["#ef476f", "#ffd166", "#f1faee"].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx - 5 + i * 5, cy - 4 + (i % 2) * -2, 2.4, 0, 6.3); ctx.fill(); });
+        } else if (n.kind === "branch") {
+          ctx.strokeStyle = "#7a5a3a"; ctx.lineWidth = 3; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(cx - 8, cy + 1); ctx.lineTo(cx + 6, cy - 5); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - 5, cy + 2); ctx.lineTo(cx + 8, cy - 2); ctx.stroke();
+        } else {
+          ctx.fillStyle = "#8d99ae";
+          ctx.beginPath(); ctx.ellipse(cx - 3, cy - 1, 7, 4, 0, 0, 6.3); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx + 5, cy - 2, 5, 3.4, 0, 0, 6.3); ctx.fill();
+          ctx.fillStyle = "#adb5bd"; ctx.fillRect(cx - 6, cy - 4, 4, 2);
+        }
+        if (Math.sin(t * 3 + n.x + n.y) > 0.4) { ctx.fillStyle = "#fff"; ctx.fillRect(cx + 7, cy - 11, 2, 2); }
       } });
     });
     st.party.forEach((id, i) => {
@@ -262,13 +307,14 @@
     objs.push({ d: disp.p.c + disp.p.r + 0.3, fn: () => drawWalker(disp.p.c, disp.p.r, disp.p.m) });
     objs.sort((a, b) => a.d - b.d).forEach(o => o.fn());
     spawnFx(pal.fx, W, H); drawFx(pal.fx);
+    drawMinimap(st);
 
-    const zoneNames = ["MOSSY TRAIL", "RAINY RAVINE", "SWAMP OF MIA", "DEEP RIFT"];
+    const zoneNames = ZONE_NAMES;
     const hud = `FLOOR ${st.floor} // ${zoneNames[pZone]}|LV.${st.lvl} • XP:${st.xp} • TREATS:${st.treats} • 🎾:${st.balls || 0}`;
     if (hud !== lastHud) { lastHud = hud; const [a, b] = hud.split("|"); document.getElementById("wFloor").textContent = a; document.getElementById("wStats").textContent = b; }
   }
 
-  window.__wildDebug = { get pos() { return [p.x, p.y]; }, get cam() { return [camC, camR]; }, get pathLen() { return path.length; } };
+  window.__wildDebug = { get pos() { return [p.x, p.y]; }, get cam() { return [camC, camR]; }, get pathLen() { return path.length; }, get grid() { return grid; } };
 
   function glide() {
     const st = window.LolaRPG ? window.LolaRPG.state : { party: ["LOLA"] };
@@ -282,11 +328,14 @@
 
   function route(tx, ty) {
     const key = (x, y) => y * COLS + x, prev = new Map([[key(p.x, p.y), null]]), q = [[p.x, p.y]];
-    while (q.length) {
-      const [x, y] = q.shift(); if (x === tx && y === ty) break;
+    let qh = 0;
+    while (qh < q.length) {
+      const [x, y] = q[qh++]; if (x === tx && y === ty) break;
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || grid[ny][nx] === 3 || grid[ny][nx] === 5 || prev.has(key(nx, ny))) return;
+        const nn = nodes.find(n => n.x === nx && n.y === ny);
+        if (nn && nn.type === "TOWN" && !(nx === tx && ny === ty)) return; // never route through the warp-home portal
         prev.set(key(nx, ny), [x, y]); q.push([nx, ny]);
       });
     }
@@ -338,12 +387,20 @@
         log.textContent = catchMia ? `⚔️ ${bName} appears, and 21-yr-old Jack Russell Alpha MIA is fighting alongside it! Throw a Treat!` : `⚔️ Floor ${RPG.state.floor} Guardian: ${bName}!`;
         RPG.startBattle({ foeName: catchMia ? "SWAMP ALPHA MIA" : bName, baseHp: 55, catchPet: catchMia, isFloorBoss: true, onVictory: () => {
           chestLooted = false; graceSteps = 8; path = [];
-          p.x = 3; p.y = 20;
-          trail.length = 0; trail.push({ x: 3, y: 20 }, { x: 3, y: 19 }, { x: 3, y: 18 }, { x: 3, y: 17 });
+          p.x = 3; p.y = 24;
+          trail.length = 0; trail.push({ x: 3, y: 24 }, { x: 3, y: 23 }, { x: 3, y: 22 }, { x: 3, y: 21 });
           log.textContent = `🌀 Floor ${RPG.state.floor}. You're back at town, and the crate has respawned.`;
         } });
         return;
       }
+    }
+    const wNode = WILD_NODES.find(n => n.x === nx && n.y === ny);
+    if (wNode && !harvestedWild[wNode.id]) {
+      harvestedWild[wNode.id] = true;
+      RPG.addItem(wNode.kind, 1);
+      if (RPG.sfx) RPG.sfx("pickup");
+      log.textContent = `🧺 Gathered ${wNode.kind} in the Wilds. It's in your bag.`;
+      return;
     }
     const encChance = RPG.state.party.includes("TRUDIE") ? 0.11 : 0.16;
     if (!hadGrace && grid[ny][nx] === 2 && Math.random() < encChance) {
@@ -365,8 +422,10 @@
   };
   window.wSwap = () => {
     const st = window.LolaRPG && window.LolaRPG.state; if (!st) return;
-    st.lead = st.party[(st.party.indexOf(st.lead) + 1) % st.party.length]; window.LolaRPG.save();
-    document.getElementById("wildLog").textContent = `${st.lead} took the lead!`;
+    st.lead = st.party[(st.party.indexOf(st.lead) + 1) % st.party.length];
+    st.activeTrio = [st.lead, ...(st.activeTrio || []).filter(x => x !== st.lead && st.party.includes(x))].slice(0, 3); // lead walks point: battle slot 1
+    window.LolaRPG.save();
+    document.getElementById("wildLog").textContent = `${st.lead} took the lead — slot 1 in battle!`;
   };
 
   window.addEventListener("keydown", e => {
@@ -375,6 +434,8 @@
     if (k === "+" || k === "=") { setWildZoom(wildZoomIdx + 1); return; }
     if (k === "-" || k === "_") { setWildZoom(wildZoomIdx - 1); return; }
     if (k === "0") { setWildZoom(1); return; }
+    if (k === "b" || k === "B") { wSwap(); return; }
+    if (k === " ") { e.preventDefault(); wStep(0, 0); return; }
     if (["ArrowUp", "w", "W"].includes(k)) m = [0, -1]; else if (["ArrowDown", "s", "S"].includes(k)) m = [0, 1];
     else if (["ArrowLeft", "a", "A"].includes(k)) m = [-1, 0]; else if (["ArrowRight", "d", "D"].includes(k)) m = [1, 0];
     if (m) { e.preventDefault(); path = []; wStep(m[0], m[1]); }
@@ -396,7 +457,7 @@
     requestAnimationFrame(frame);
     t = now / 1000;
     if (!path.length && resumePath.length && !document.querySelector(".rpg-modal")) { path = resumePath; resumePath = []; }
-    if (path.length && now > stepAt && !document.querySelector(".rpg-modal")) { const [dx, dy] = path.shift(); wStep(dx, dy); stepAt = now + 90; }
+    if (path.length && now > stepAt && !document.querySelector(".rpg-modal")) { const [dx, dy] = path.shift(); wStep(dx, dy); stepAt = now + 75; }
     glide(); draw();
   })(performance.now());
 })();

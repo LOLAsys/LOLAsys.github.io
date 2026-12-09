@@ -135,7 +135,7 @@
         <div class="dv-none" id="dvNone" hidden><canvas id="dvNoise" width="64" height="40"></canvas><div class="dv-msg">NO TAPE<small>tap ▶ YT for music</small></div></div>
       </div>
       <div class="minidv-screen is-off" id="ytScreen"></div>
-      <div class="yt-bar" id="ytBar" hidden><input class="yt-in" id="ytIn" placeholder="Paste a YouTube link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="win-btn" id="ytGo">GO</button></div>
+      <div class="yt-bar" id="ytBar" hidden><input class="yt-in" id="ytIn" placeholder="Search YouTube or paste a link" inputmode="search" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="win-btn" id="ytGo">GO</button></div>
       <div id="dvFoot" class="dv-foot">TRUST ANCHOR</div>
     </div>`;
   const $ = (id) => dvWin.querySelector("#" + id);
@@ -185,13 +185,19 @@
   $("dvMin").onclick = () => setMin(!min);
   $("ytTab").onclick = () => { if (min) { min = false; localStorage.setItem("lolasys_dv_min", "0"); } ytMode = !ytMode; localStorage.setItem("lolasys_yt_mode", ytMode ? "1" : "0"); if (ytMode) { vid.pause(); if (!frame) loadYT(true); } renderDV(); };
   function goYT() {
-    const r = parseRef($("ytIn").value);
-    if (!r) { $("dvFoot").textContent = "COULDN'T READ THAT LINK"; return; }
+    const raw = $("ytIn").value;
+    const r = parseRef(raw);
+    if (!r) {
+      const q = raw.trim();
+      if (q) { window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(q), "_blank", "noopener"); $("dvFoot").textContent = "SEARCHING ON YOUTUBE — PICK A VIDEO THERE"; }
+      else $("dvFoot").textContent = "TYPE A SEARCH OR PASTE A LINK";
+      return;
+    }
     ref = r; localStorage.setItem("lolasys_yt", ref); $("ytIn").value = ""; loadYT(true); renderDV();
   }
   $("ytGo").onclick = goYT;
   $("ytIn").addEventListener("keydown", (e) => { if (e.key === "Enter") goYT(); });
-  $("ytIn").addEventListener("paste", () => setTimeout(goYT, 60));
+  $("ytIn").addEventListener("paste", () => setTimeout(() => { if (parseRef($("ytIn").value)) goYT(); }, 60)); // only auto-load pasted links, not search text
   if (ytMode) loadYT(false); // auto-load the saved/first video paused — press play in the player when ready
   renderDV();
   root.appendChild(dvWin);
@@ -199,7 +205,7 @@
   function placeDV() {
     if (mqNarrow.matches) { dvWin.style.left = dvWin.style.top = dvWin.style.width = dvWin.style.height = ""; return; }
     let p = JSON.parse(localStorage.getItem("lolasys_pos_dv") || "null") || { x: window.innerWidth - 276, y: window.innerHeight - 214 };
-    p = { x: clamp(p.x, 4, window.innerWidth - 150), y: clamp(p.y, 56, window.innerHeight - 60) };
+    p = { x: clamp(p.x, 4, Math.max(4, window.innerWidth - (dvWin.offsetWidth || 276))), y: clamp(p.y, 56, window.innerHeight - 60) };
     Object.assign(dvWin.style, { left: `${p.x}px`, top: `${p.y}px` });
   }
   placeDV(); window.addEventListener("resize", placeDV);

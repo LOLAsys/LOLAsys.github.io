@@ -73,7 +73,7 @@
 
   const P = (u, v) => ({ x: Math.round(W / 2 + ((u - camU) - (v - camV)) * 16), y: Math.round(H * 0.58 + ((u - camU) + (v - camV)) * 8) });
   const poly = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
-  const tile = (cx, cy, col) => poly([[cx, cy - 8], [cx + 16, cy], [cx, cy + 8], [cx - 16, cy]], col);
+  const tile = (cx, cy, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(cx, cy - 8); g.lineTo(cx + 16, cy); g.lineTo(cx, cy + 8); g.lineTo(cx - 16, cy); g.closePath(); g.fill(); };
   const box = (cx, cy, hw, hh, h, top, left, right) => {
     poly([[cx - hw, cy], [cx, cy + hh], [cx, cy + hh - h], [cx - hw, cy - h]], left);
     poly([[cx + hw, cy], [cx, cy + hh], [cx, cy + hh - h], [cx + hw, cy - h]], right);
@@ -90,6 +90,7 @@
   ];
   const T = Array.from({ length: N }, () => Array(N).fill("g"));
   const set = (u, v, c) => { T[v][u] = c; };
+  const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
     const edge = u === 0 || v === 0 || u === N - 1 || v === N - 1, r = rnd();
@@ -107,6 +108,13 @@
   B.forEach(b => set(b.u, b.v, "b"));
   set(13, 4, "B"); set(17, 12, "B"); // plank bridges: north road at the falls, main path mid-brook
   for (let u = 25; u <= 28; u++) for (let v = 2; v <= 5; v++) set(u, v, "g"); // dog park clearing (NE corner)
+  // Harvestable grove nodes (click to gather; shrine drink regrows them)
+  const NODES = [
+    { id: "fl1", kind: "flower", u: 24, v: 3 }, { id: "fl2", kind: "flower", u: 27, v: 4 }, { id: "fl3", kind: "flower", u: 10, v: 3 }, { id: "fl4", kind: "flower", u: 6, v: 14 },
+    { id: "br1", kind: "branch", u: 3, v: 10 }, { id: "br2", kind: "branch", u: 7, v: 21 }, { id: "br3", kind: "branch", u: 21, v: 8 },
+    { id: "st1", kind: "stone", u: 22, v: 14 }, { id: "st2", kind: "stone", u: 15, v: 22 }, { id: "st3", kind: "stone", u: 8, v: 9 },
+    { id: "ap1", kind: "apple", u: 3, v: 3 }
+  ];
 
   // ---- pets ----
   const imgs = {}, pets = {};
@@ -125,8 +133,8 @@
   const npcAt = (pt) => NPCS.find(n => { if (!npcVisible(n)) return false; const c = P(n.u, n.v); return Math.abs(pt.x - c.x) < 14 && pt.y > c.y - 26 && pt.y < c.y + 6; });
   const petSize = (id) => { const d = window.LolaRPG && window.LolaRPG.DEX[id]; return (d && d.size) || 1; };
   let mission = null, navigating = false, hover = null;
-  let ballMode = false, ballThrow = null, fishing = null, pendingFish = null, truffleCooldownUntil = 0, lastBallKey = "";
-  const HINT_DEFAULT = "Tap a building, tap the ground, or pick from the menu.";
+  let ballMode = false, ballThrow = null, fishing = null, pendingFish = null, pendingGather = null, truffleCooldownUntil = 0, lastBallKey = "";
+  const HINT_DEFAULT = "Tap a building, a sparkling node, or the ground — or pick from the menu.";
   let hintTimer = null;
   function owHint(msg, holdMs) {
     const el = document.querySelector(".ow-hint"); if (!el) return;
@@ -192,24 +200,35 @@
     lastBallKey = ""; syncHomeBallBtn();
   }
 
-  const ITEM_NAMES = { cheese: "Cheese (bait)", truffle: "Truffle", bluegill: "Bluegill", trout: "Trout", golden_koi: "Golden Koi", boot: "Old Boot", tonic: "Healing Tonic", elixir: "Elixir", revive_tonic: "Revive Tonic", rod: "Fishing Rod" };
-  const SELL_FALLBACK = { bluegill: 8, trout: 20, golden_koi: 75, boot: 1, truffle: 25 };
+  const ITEM_NAMES = { cheese: "Cheese (bait)", truffle: "Truffle", bluegill: "Bluegill", trout: "Trout", golden_koi: "Golden Koi", boot: "Old Boot", tonic: "Healing Tonic", elixir: "Elixir", revive_tonic: "Revive Tonic", rod: "Fishing Rod", flower: "Flower", branch: "Branch", stone: "Stone", apple: "Apple", flower_crown: "Flower Crown", branch_toy: "Branch Toy", flint_charm: "Flint Charm" };
+  const SELL_FALLBACK = { bluegill: 8, trout: 20, golden_koi: 75, boot: 1, truffle: 25, flower: 3, branch: 2, stone: 2, apple: 5 };
   function openBag() {
     const R = window.LolaRPG; if (!R) return;
     const inv = R.state.inventory || [];
     const sellVals = R.SELL_VALUES || SELL_FALLBACK;
-    const rows = [];
-    if (R.state.cheese > 0) rows.push(`🧀 Cheese (bait) ×${R.state.cheese} — click the pond to fish`);
-    inv.forEach(i => { const sell = sellVals[i.id]; rows.push(`${ITEM_NAMES[i.id] || i.id} ×${i.qty}${sell ? ` — sells for ${sell}R` : ""}`); });
+    const ITEM_ICONS = { cheese: "🧀", truffle: "🍄", bluegill: "🐟", trout: "🐠", golden_koi: "✨", boot: "🥾", tonic: "🧪", elixir: "✨", revive_tonic: "💊", rod: "🎣", flower: "🌸", branch: "🪵", stone: "🪨", apple: "🍎", flower_crown: "🌸", branch_toy: "🪵", flint_charm: "🔶" };
+    const rarityOf = id => id === "golden_koi" ? "rar-unique" : ["flower_crown", "branch_toy", "flint_charm", "rod", "elixir"].includes(id) ? "rar-rare" : ["tonic", "revive_tonic"].includes(id) ? "rar-magic" : "rar-common";
+    const cells = [];
+    if (R.state.cheese > 0) cells.push(`<div class="inv-cell rar-common"><span class="ic">🧀</span>Cheese ×${R.state.cheese}<br>bait</div>`);
+    inv.forEach(i => { const sell = sellVals[i.id]; cells.push(`<div class="inv-cell ${rarityOf(i.id)}"><span class="ic">${ITEM_ICONS[i.id] || "•"}</span>${ITEM_NAMES[i.id] || i.id} ×${i.qty}${sell ? `<br>${sell}R` : ""}</div>`); });
+    const gridHtml = cells.length ? `<div class="inv-grid">${cells.join("")}</div>` : "";
     const acts = [];
-    if (R.countItem("truffle") > 0) acts.push({ label: "🍄 EAT TRUFFLE (+2 TREATS)", keepOpen: true, fn: () => { if (R.removeItem("truffle", 1)) { R.state.treats += 2; R.save(); openBag(); } } });
     const leadId = R.state.lead, leadMax = R.DEX[leadId].hp, leadHp = R.state.petHp[leadId] ?? leadMax;
+    if (R.countItem("truffle") > 0) acts.push({ label: "🍄 EAT TRUFFLE (+2 TREATS)", keepOpen: true, fn: () => { if (R.removeItem("truffle", 1)) { R.state.treats += 2; R.save(); openBag(); } } });
+    if (R.countItem("apple") > 0) acts.push({ label: "🍎 EAT APPLE (HEAL LEAD +15)", keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (leadHp >= leadMax) { owHint(`${leadId} is already at full health.`, 2500); return; } if (R.removeItem("apple", 1)) { R.state.petHp[leadId] = Math.min(leadMax, leadHp + 15); R.save(); openBag(); } } });
+    if (R.countItem("flower") >= 3) acts.push({ label: "🌸 WEAVE FLOWER CROWN (3 FLOWERS)", keepOpen: true, fn: () => { if (R.removeItem("flower", 3) === 3) { R.addItem("flower_crown", 1); openBag(); } } });
+    if (R.countItem("flower_crown") > 0) acts.push({ label: `🌸 WEAR FLOWER CROWN (${leadId})`, keepOpen: true, fn: () => { if (R.removeItem("flower_crown", 1)) { R.state.gear[leadId] = "flower_crown"; R.save(); owHint(`🌸 ${leadId} is wearing a flower crown (+1 DEF, +1 LUCK).`, 3500); openBag(); } } });
+    if (R.countItem("branch") >= 2) acts.push({ label: "🪵 CRAFT BRANCH TOY (2 BRANCHES)", keepOpen: true, fn: () => { if (R.removeItem("branch", 2) === 2) { R.addItem("branch_toy", 1); openBag(); } } });
+    if (R.countItem("branch_toy") > 0) acts.push({ label: R.state.party.includes("LOU") ? "🪵 GIVE BRANCH TOY (LOU, +3 DMG)" : "🪵 BRANCH TOY (NEEDS LOU TO WIELD)", keepOpen: true, fn: () => { if (!R.state.party.includes("LOU")) { owHint("🪵 Lou has to be in your pack to wield the Branch Toy.", 3000); return; } if (R.removeItem("branch_toy", 1)) { R.state.gear.LOU = "branch_toy"; R.save(); owHint("🪵 Lou got the Branch Toy (+3 DMG). Dangerous tail-wagging ensues.", 3500); openBag(); } } });
+    if (R.countItem("stone") >= 2) acts.push({ label: "🪨 CRAFT FLINT CHARM (2 STONES)", keepOpen: true, fn: () => { if (R.removeItem("stone", 2) === 2) { R.addItem("flint_charm", 1); openBag(); } } });
+    if (R.countItem("flint_charm") > 0) acts.push({ label: `🔶 WEAR FLINT CHARM (${leadId})`, keepOpen: true, fn: () => { if (R.removeItem("flint_charm", 1)) { R.state.gear[leadId] = "flint_charm"; R.save(); owHint(`🔶 ${leadId} wears a flint charm (+crit).`, 3500); openBag(); } } });
     if (R.countItem("tonic") > 0) acts.push({ label: `🧪 USE TONIC (HEALS ${leadId} +40)`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (leadHp >= leadMax) { owHint(`${leadId} is already at full health.`, 2500); return; } if (R.removeItem("tonic", 1)) { R.state.petHp[leadId] = Math.min(leadMax, leadHp + 40); R.save(); openBag(); } } });
     if (R.countItem("elixir") > 0) acts.push({ label: `✨ USE ELIXIR (FULL HEAL ${leadId})`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (leadHp >= leadMax) { owHint(`${leadId} is already at full health.`, 2500); return; } if (R.removeItem("elixir", 1)) { R.state.petHp[leadId] = leadMax; R.save(); openBag(); } } });
     if (R.countItem("revive_tonic") > 0) acts.push({ label: "💊 USE REVIVE TONIC", keepOpen: true, fn: () => { const down = [leadId, ...R.state.party].find(id => (R.state.petHp[id] ?? R.DEX[id].hp) <= 0); if (!down) { owHint("Nobody is down right now.", 2500); return; } if (R.removeItem("revive_tonic", 1)) { R.state.petHp[down] = Math.round(R.DEX[down].hp / 2); R.save(); openBag(); owHint(`${down} is back up at half health.`, 3000); } } });
+    const gearLine = R.state.party.map(id => (R.state.gear && R.state.gear[id]) ? `${id}: ${((R.GEAR || {})[R.state.gear[id]] || {}).label || R.state.gear[id]}` : null).filter(Boolean).join(" • ");
     const sellTotal = inv.reduce((s, i) => s + ((sellVals[i.id] || 0) * i.qty), 0);
     if (sellTotal > 0) acts.push({ label: `💰 SELL FINDS (+${sellTotal}R)`, keepOpen: true, fn: () => { R.sellAll(); openBag(); } });
-    R.openModal({ tag: "BAG", title: "INVENTORY", body: rows.length ? rows.join("<br>") + `<br><br>Rupees: <b>${R.state.rupees}</b> | Treats: <b>${R.state.treats}</b> | 🎾 Balls: <b>${R.state.balls || 0}</b>` : "🎒 Your bag is empty for now.<br>Buy cheese from Cassini and fish the pond. Trudie sometimes finds truffles, too.", actions: acts });
+    R.openModal({ tag: "BAG", title: "INVENTORY", wide: true, cls: "bag", body: cells.length ? gridHtml + `<div class="bag-stats">💰 Rupees: <b>${R.state.rupees}</b> | 🍖 Treats: <b>${R.state.treats}</b> | 🎾 Balls: <b>${R.state.balls || 0}</b>${gearLine ? `<br>✨ Worn gear: ${gearLine}` : ""}<br>💰 Sell value in bag: <b>${sellTotal}R</b> (the Paw buys finds)</div>` : "🎒 Your bag is empty for now.<br>Buy cheese from Cassini, fish the pond, or tap the sparkling grove nodes around the park, shrine, and pond shore.", actions: acts });
   }
   const SHRINE_TIPS = [
     "🎾 Lou wants that ball more than anything. Mia and LD are the next most likely to fetch it. Lola will only bother if it lands near you.",
@@ -241,10 +260,64 @@
       actions: [{ label: "🥤 DRINK FROM THE SPRING (+15 HP ALL)", fn: () => {
         let healed = false;
         R.state.party.forEach(id => { const cur = R.state.petHp[id] ?? R.DEX[id].hp; if (cur > 0 && cur < R.DEX[id].hp) healed = true; R.state.petHp[id] = cur > 0 ? Math.min(R.DEX[id].hp, cur + 15) : cur; });
+        const regrown = R.state.harvested && Object.keys(R.state.harvested).length > 0;
+        R.state.harvested = {};
         R.save();
-        owHint(healed ? "🥤 Cold spring water. Your party feels a little better (+15 HP)." : "🥤 Cold spring water. Your party is already in fine shape.", 3500);
-      } }]
+        owHint((healed ? "🥤 Cold spring water. Your party feels a little better (+15 HP)." : "🥤 Cold spring water. Your party is already in fine shape.") + (regrown ? " The grove nodes have regrown." : ""), 3500);
+      } }, { label: "📋 QUEST JOURNAL", fn: () => R.openQuestJournal() }]
     });
+  }
+  const NODE_ICON = { flower: "🌸", branch: "🪵", stone: "🪨", apple: "🍎" };
+  const NODE_USE = { flower: "Weave 3 into a flower crown in your Bag.", branch: "Craft a Branch Toy with 2 in your Bag.", stone: "Craft a Flint Charm with 2 in your Bag.", apple: "Eat one in your Bag to heal your lead, or sell it." };
+  function harvestNode(n) {
+    const R = window.LolaRPG; if (!R) return;
+    if (R.state.harvested && R.state.harvested[n.id]) { owHint("🌱 Already gathered — drink at the Spring Shrine to regrow the grove.", 3000); return; }
+    R.state.harvested = R.state.harvested || {};
+    R.state.harvested[n.id] = true;
+    const lead = R.state.lead;
+    let amt = 1, bonus = "";
+    if (n.kind === "flower" && lead === "LD") { amt = 2; bonus = " LD's nose found an extra bloom."; }
+    else if (n.kind === "branch" && lead === "LOU") { amt = 2; bonus = " Lou carried back an extra branch."; }
+    else if (n.kind === "stone" && lead === "SHARK") { amt = 2; bonus = " Shark cracked loose an extra stone."; }
+    R.addItem(n.kind, amt);
+    if (R.sfx) R.sfx("pickup");
+    owHint(`${NODE_ICON[n.kind]} Gathered ${ITEM_NAMES[n.kind]} ×${amt}.${bonus} ${NODE_USE[n.kind]}`, 4000);
+  }
+  function drawNode(n, t) {
+    const { x, y } = P(n.u, n.v);
+    const R = window.LolaRPG;
+    const gone = !!(R && R.state.harvested && R.state.harvested[n.id]);
+    g.save();
+    if (gone) g.globalAlpha = 0.4;
+    const bobY = Math.sin(t * 2 + n.u + n.v) * 1;
+    if (n.kind === "flower") {
+      g.strokeStyle = "#2d6a4f"; g.lineWidth = 1;
+      const cols = ["#ef476f", "#ffd166", "#f1faee", "#b388ff", "#ef476f"];
+      cols.forEach((c, i) => {
+        const ox = -6 + i * 3, oy = (i % 2) * -2;
+        g.beginPath(); g.moveTo(x + ox, y + 2); g.lineTo(x + ox, y - 4 + oy); g.stroke();
+        g.fillStyle = gone ? "#8d99ae" : c; g.beginPath(); g.arc(x + ox, y - 5 + oy + bobY * 0.4, 2.2, 0, 6.3); g.fill();
+      });
+    } else if (n.kind === "branch") {
+      g.strokeStyle = gone ? "#6c757d" : "#7a5a3a"; g.lineWidth = 3; g.lineCap = "round";
+      g.beginPath(); g.moveTo(x - 9, y + 1); g.lineTo(x + 7, y - 5); g.stroke();
+      g.beginPath(); g.moveTo(x - 6, y + 2); g.lineTo(x + 9, y - 2); g.stroke();
+      g.strokeStyle = gone ? "#6c757d" : "#5c3a21"; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x + 2, y - 3); g.lineTo(x + 6, y - 8); g.stroke();
+    } else if (n.kind === "stone") {
+      g.fillStyle = gone ? "#6c757d" : "#8d99ae";
+      g.beginPath(); g.ellipse(x - 4, y - 1, 7, 4, 0, 0, 6.3); g.fill();
+      g.beginPath(); g.ellipse(x + 5, y - 2, 5, 3.4, 0, 0, 6.3); g.fill();
+      g.fillStyle = "#adb5bd"; g.fillRect(x - 7, y - 4, 4, 2);
+      if (!gone) { g.fillStyle = "#ff9e2c"; g.fillRect(x + 3, y - 7 + bobY, 2, 2); }
+    } else if (n.kind === "apple") {
+      g.fillStyle = "#5c3a21"; g.fillRect(x - 1, y - 6, 3, 8);
+      g.fillStyle = gone ? "#5f7168" : "#2d6a4f";
+      g.beginPath(); g.arc(x, y - 11, 9, 0, 6.3); g.fill();
+      if (!gone) { g.fillStyle = "#e63946"; [[-4, -13], [3, -10], [0, -15], [5, -13]].forEach(([ox, oy]) => { g.beginPath(); g.arc(x + ox, y + oy + bobY * 0.3, 2, 0, 6.3); g.fill(); }); }
+    }
+    if (!gone && Math.sin(t * 3 + n.u * 2 + n.v) > 0.55) { g.fillStyle = "#fff"; g.fillRect(x + 7, y - 13 + bobY, 2, 2); }
+    g.restore();
   }
   function startFishing(u, v) {
     const R = window.LolaRPG; if (!R) return;
@@ -389,6 +462,7 @@
       const pfx = pendingFish.su ?? pendingFish.u, pfy = pendingFish.sv ?? pendingFish.v;
       if (Math.hypot(playerObj.u - pfx, playerObj.v - pfy) <= 0.3 || Math.hypot(playerObj.u - pendingFish.u, playerObj.v - pendingFish.v) <= 2.2) { const pf = pendingFish; pendingFish = null; startFishing(pf.u, pf.v); }
     }
+    if (pendingGather && playerReady && Math.hypot(playerObj.u - pendingGather.u, playerObj.v - pendingGather.v) <= 0.7) { const gn = pendingGather; pendingGather = null; harvestNode(gn); }
     if (fishing) {
       const nowF = performance.now();
       if (fishing.phase === "wait" && nowF >= fishing.biteAt) { fishing.phase = "bite"; fishing.biteStart = nowF; owHint("❗ Now. Click!", 1500); }
@@ -580,6 +654,10 @@
     g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + 4, 8, 3.4, 0, 0, 6.3); g.fill();
     if (!im) { g.fillStyle = "#f1faee"; g.fillRect(x - 5, y - 11 - bob, 11, 11); return; }
     g.save(); g.translate(x, y + 3 - bob); if (pt.f < 0) g.scale(-1, 1); const pw = 26 * petSize(pt.id); g.drawImage(im, -pw / 2, -pw, pw, pw); g.restore();
+    const wornGear = window.LolaRPG && window.LolaRPG.state.gear ? window.LolaRPG.state.gear[pt.id] : null;
+    if (wornGear === "flower_crown") { ["#ef476f", "#ffd166", "#f1faee", "#b388ff", "#ef476f"].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(x - 8 + i * 4, y - 24 - bob, 2.2, 0, 6.3); g.fill(); }); }
+    else if (wornGear === "flint_charm") { const fx = x + pt.f * 5, fy = y - 11 - bob; poly([[fx, fy - 3], [fx + 3, fy], [fx, fy + 3], [fx - 3, fy]], "#ff9e2c"); }
+    else if (wornGear === "branch_toy") { g.strokeStyle = "#7a5a3a"; g.lineWidth = 2; g.lineCap = "round"; g.beginPath(); g.moveTo(x + pt.f * 3, y - 12 - bob); g.lineTo(x + pt.f * 10, y - 9 - bob); g.stroke(); }
     if (ballThrow && ballThrow.winner === pt.id && ballThrow.phase !== "fly") { const bx = x + 8, by = y + 3; g.fillStyle = "#e63946"; g.beginPath(); g.arc(bx, by, 3, 0, 6.3); g.fill(); g.fillStyle = "#f1faee"; g.fillRect(bx - 2.7, by - 1.9, 5.4, 1.6); }
   }
 
@@ -650,10 +728,12 @@
     g.strokeStyle = "#000"; g.lineWidth = 0.9; g.beginPath(); g.arc(x, y + 2 - arc, 3.2, 0, 6.3); g.stroke();
   }
 
+  let gradSky = null, gradFloor = null, gradKey = "";
   function draw(t) {
     const hz = Math.round(H * 0.5);
-    let gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, "#0b1626"); gr.addColorStop(0.55, "#2b4c7e"); gr.addColorStop(1, "#d9a066");
-    g.fillStyle = gr; g.fillRect(0, 0, W, hz + 1);
+    const gk = hz + "x" + H;
+    if (gk !== gradKey) { gradKey = gk; gradSky = g.createLinearGradient(0, 0, 0, hz); gradSky.addColorStop(0, "#0b1626"); gradSky.addColorStop(0.55, "#2b4c7e"); gradSky.addColorStop(1, "#d9a066"); gradFloor = g.createLinearGradient(0, hz, 0, H); gradFloor.addColorStop(0, "#173b2d"); gradFloor.addColorStop(1, "#08140f"); }
+    g.fillStyle = gradSky; g.fillRect(0, 0, W, hz + 1);
     for (let i = 0; i < 36; i++) { g.fillStyle = "rgba(241,250,238," + (0.25 + 0.25 * Math.sin(t * 2 + i)) + ")"; g.fillRect((i * 73) % W, (i * 41) % Math.max(10, hz * 0.6), 1, 1); }
     // PNW skyline (unlabeled): Hood's pointy cone, Rainier's broad massif, St Helens' crater rim
     const hoodX = W * 0.2, rainX = W * 0.52, helX = W * 0.82;
@@ -673,7 +753,7 @@
       g.strokeStyle = "rgba(241,250,238,.75)"; g.lineWidth = 1;
       g.beginPath(); g.moveTo(bx - 6, by - flap); g.lineTo(bx, by); g.lineTo(bx + 6, by - flap); g.stroke();
     }
-    gr = g.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, "#173b2d"); gr.addColorStop(1, "#08140f"); g.fillStyle = gr; g.fillRect(0, hz, W, H - hz);
+    g.fillStyle = gradFloor; g.fillRect(0, hz, W, H - hz);
 
     const top = P(0, 0), right = P(N - 1, 0), bot = P(N - 1, N - 1), left = P(0, N - 1), D = 13;
     g.fillStyle = "rgba(0,0,0,.32)"; g.beginPath(); g.ellipse(W / 2, bot.y + D + 8, 330, 26, 0, 0, 6.3); g.fill();
@@ -692,7 +772,7 @@
       else if (k === "f") objs.push({ d: u + v - 0.4, fn: () => flowers(x, y, u * 7 + v * 13) });
       else if (k === "g" && (u * 13 + v * 29) % 11 === 0) objs.push({ d: u + v - 0.35, fn: () => { g.fillStyle = "#8d99ae"; g.beginPath(); g.ellipse(x, y - 1, 5, 3, 0, 0, 6.3); g.fill(); g.fillStyle = "#adb5bd"; g.fillRect(x - 2, y - 4, 3, 2); } });
       else if (k === "g" && (u * 7 + v * 19) % 7 === 0) objs.push({ d: u + v - 0.35, fn: () => { g.strokeStyle = "#40916c"; g.lineWidth = 1; [-3, 0, 3].forEach(o => { g.beginPath(); g.moveTo(x + o, y + 1); g.lineTo(x + o + (o === 0 ? 0 : o > 0 ? 1 : -1), y - 4); g.stroke(); }); } });
-      const nearWater = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const nx = u + dx, ny = v + dy; return nx >= 0 && ny >= 0 && nx < N && ny < N && T[ny][nx] === "w"; });
+      const nearWater = DIRS4.some(([dx, dy]) => { const nx = u + dx, ny = v + dy; return nx >= 0 && ny >= 0 && nx < N && ny < N && T[ny][nx] === "w"; });
       if (k !== "w" && nearWater && (u * 11 + v * 23) % 3 === 0) objs.push({ d: u + v - 0.3, fn: () => { g.strokeStyle = "#2d6a4f"; g.lineWidth = 1; [-4, 0, 4].forEach(o => { g.beginPath(); g.moveTo(x + o, y + 1); g.lineTo(x + o, y - 7); g.stroke(); }); g.fillStyle = "#6b4226"; g.fillRect(x - 1, y - 10, 2, 4); } }); // reeds
       if (k === "w" && u >= 16 && v >= 16 && (u * 17 + v * 7) % 5 === 0) objs.push({ d: u + v - 0.3, fn: () => { g.fillStyle = "#2d6a4f"; g.beginPath(); g.ellipse(x, y, 6, 3, 0, 0, 6.3); g.fill(); if ((u + v) % 2) { g.fillStyle = "#ffd6e0"; g.fillRect(x - 1, y - 3, 3, 3); } } }); // lily pads
     }
@@ -731,6 +811,7 @@
       const sp = P(su, sv);
       objs.push({ d: su + sv + 0.25, fn: () => { g.fillStyle = "#5c3a21"; g.fillRect(sp.x - 1, sp.y - 8, 2, 9); g.fillStyle = "#7a5a3a"; g.fillRect(sp.x - 7, sp.y - 11, 14, 5); g.fillStyle = "#a37f5f"; g.fillRect(sp.x - 7, sp.y - 11, 14, 2); } });
     });
+    NODES.forEach(n => objs.push({ d: n.u + n.v + 0.32, fn: () => drawNode(n, t) }));
     objs.push({ d: 16 - 0.3, fn: () => drawFalls(t) });
     objs.push({ d: 29, fn: () => drawPark() });
     if (fishing) objs.push({ d: fishing.u + fishing.v + 0.4, fn: () => drawFishing() });
@@ -750,7 +831,7 @@
   // ---- input ----
   const toL = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) }; };
   const hit = (pt) => B.find(b => { const c = P(b.u, b.v); return Math.abs(pt.x - c.x) < 21 && pt.y > c.y - b.h - 40 && pt.y < c.y + 12; });
-  cv.addEventListener("pointermove", (e) => { const pt = toL(e), b = hit(pt); hover = b ? b.id : null; cv.style.cursor = ballMode ? "crosshair" : (b || npcAt(pt)) ? "pointer" : "default"; });
+  cv.addEventListener("pointermove", (e) => { const pt = toL(e), b = hit(pt); hover = b ? b.id : null; const onNode = NODES.some(n => { const c = P(n.u, n.v); return Math.abs(pt.x - c.x) < 14 && pt.y > c.y - 14 && pt.y < c.y + 6; }); cv.style.cursor = ballMode ? "crosshair" : (b || npcAt(pt) || onNode) ? "pointer" : "default"; });
   cv.addEventListener("click", (e) => {
     if (navigating || !playerReady) return;
     const pt = toL(e);
@@ -775,8 +856,17 @@
     const a = (pt.x - W / 2) / 16, s = (pt.y - H * 0.58) / 8;
     const pondU = Math.round(camU + (a + s) / 2), pondV = Math.round(camV + (s - a) / 2);
     if (pondU >= 0 && pondV >= 0 && pondU < N && pondV < N && T[pondV][pondU] === "w") { startFishing(pondU, pondV); return; }
+    const gatherNode = NODES.find(n => n.u === pondU && n.v === pondV);
+    if (gatherNode) {
+      const RR = window.LolaRPG;
+      if (RR && RR.state.harvested && RR.state.harvested[gatherNode.id]) { owHint("🌱 Already gathered — drink at the Spring Shrine to regrow the grove.", 3000); return; }
+      if (Math.hypot(playerObj.u - gatherNode.u, playerObj.v - gatherNode.v) <= 1.2) harvestNode(gatherNode);
+      else { pendingGather = gatherNode; mission = null; pendingFish = null; playerObj.tu = gatherNode.u; playerObj.tv = gatherNode.v; playerObj.hold = 300; owHint("🧺 Heading over to gather.", 2500); }
+      return;
+    }
     if (pondU >= 25 && pondU <= 28 && pondV >= 2 && pondV <= 5) { openPark(); return; }
     pendingFish = null;
+    pendingGather = null;
     mission = null; L.tu = Math.max(1.2, Math.min(28.2, camU + (a + s) / 2)); L.tv = Math.max(1.2, Math.min(28.2, camV + (s - a) / 2)); L.hold = 300;
   });
   const homeBallBtn = document.getElementById("homeBallBtn");
