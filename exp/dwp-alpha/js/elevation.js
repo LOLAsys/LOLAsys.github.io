@@ -3,8 +3,7 @@
 // heights in game units as Int16 (cm), little-endian, row 0 = north (z = -92).
 // Zone relief is normalized per zone; coast water cells sit below the sea disc.
 // Centers: Sandy OR, Mirror Lake, Timberline Lodge, Portland (Laurelhurst),
-// Nehalem Bay, Newport OR. Regenerate with the bake script (post-launch notes
-// in dwp-alpha-concept.md).
+// Nehalem Bay, Newport OR. Regenerate by re-running the bake script.
 export const ELEVATION_N = 89;
 export const ELEVATION_HALF = 92;
 export const ELEVATION = {
