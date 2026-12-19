@@ -138,6 +138,8 @@ window.LolaRPG = (() => {
       const skinCols = ["#f7d7b5", "#eabb90", "#c98a5a", "#9a5f38", "#6f4127"];
       const hairCols = ["#2b2b2b", "#6b4423", "#c98a3d", "#d9d9d9", "#b03a2e", "#3d6db5"];
       const bodyMap = ["masc", "fem", "neutral"];
+      let prevShared = {};
+      try { prevShared = JSON.parse(localStorage.getItem("lolasys_shared") || "{}"); } catch { prevShared = {}; }
       const shared = {
         v: 2,
         savedAt: Date.now(),
@@ -159,7 +161,7 @@ window.LolaRPG = (() => {
         tonic: countItem("tonic"),
         elixir: countItem("elixir"),
         inventory: Array.isArray(state.inventory) ? state.inventory.slice() : [],
-        bag: [],
+        bag: Array.isArray(prevShared.bag) ? prevShared.bag : [],
         party: Array.isArray(state.party) ? state.party.slice() : ["LOLA"],
         lead: typeof state.lead === "string" ? state.lead : "LOLA",
         activeTrio: Array.isArray(state.activeTrio) ? state.activeTrio.slice() : ["LOLA"],
@@ -167,8 +169,8 @@ window.LolaRPG = (() => {
         petHp: state.petHp && typeof state.petHp === "object" ? { ...state.petHp } : {},
         petXp: state.petXp && typeof state.petXp === "object" ? { ...state.petXp } : {},
         gear: state.gear && typeof state.gear === "object" ? { ...state.gear } : {},
-        equip: { leash: "leashSimple", ball: "ballTennis", pouch: "pouchCloth", bed: "bedStraw", bowl: "bowlClay", pack: "packCanvas" },
-        dogEquip: { collar: "collarCloth", sweater: null, booties: null, charm: null },
+        equip: prevShared.equip && typeof prevShared.equip === "object" ? prevShared.equip : { leash: "leashSimple", ball: "ballTennis", pouch: "pouchCloth", bed: "bedStraw", bowl: "bowlClay", pack: "packCanvas" },
+        dogEquip: prevShared.dogEquip && typeof prevShared.dogEquip === "object" ? prevShared.dogEquip : { collar: "collarCloth", sweater: null, booties: null, charm: null },
         worn: { flower: false, flint: false, branch: false },
         balls: typeof state.balls === "number" ? state.balls : 0,
         ballFound: !!state.ballFound,
@@ -178,14 +180,17 @@ window.LolaRPG = (() => {
         maxFloor: typeof state.maxFloor === "number" ? state.maxFloor : 1,
         badges: Array.isArray(state.badges) ? state.badges.slice() : [],
         shopCat: typeof state.shopCat === "string" ? state.shopCat : "CASSINI",
-        zoneId: "mossy_starter",
-        questIndex: 0,
-        trust: 0,
-        trustGoal: 3,
-        zoneWins: 0,
-        bossesDown: {},
-        oonaMet: false,
-        labPairJoined: false,
+        // 3D-only progress: preserve whatever the wilds last wrote.
+        zoneId: typeof prevShared.zoneId === "string" ? prevShared.zoneId : "mossy_starter",
+        questIndex: typeof prevShared.questIndex === "number" ? prevShared.questIndex : 0,
+        trust: typeof prevShared.trust === "number" ? prevShared.trust : 0,
+        trustGoal: typeof prevShared.trustGoal === "number" ? prevShared.trustGoal : 3,
+        zoneWins: typeof prevShared.zoneWins === "number" ? prevShared.zoneWins : 0,
+        bossesDown: prevShared.bossesDown && typeof prevShared.bossesDown === "object" ? prevShared.bossesDown : {},
+        summitDone: !!prevShared.summitDone,
+        visitedZones: Array.isArray(prevShared.visitedZones) ? prevShared.visitedZones : [],
+        oonaMet: !!prevShared.oonaMet,
+        labPairJoined: !!prevShared.labPairJoined,
       };
       localStorage.setItem("lolasys_shared", JSON.stringify(shared));
     } catch { /* storage full/blocked */ }

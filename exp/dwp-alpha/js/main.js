@@ -75,6 +75,7 @@ const state = {
   bossDown: false,
   bossesDown: {},
   summitDone: false,
+  visitedZones: {},
   oonaMet: false,
   labPairJoined: false,
   shopKeeperName: "Cassini",
@@ -126,6 +127,7 @@ function saveGame() {
   shared.zoneWins = state.zoneWins;
   shared.bossesDown = state.bossesDown && typeof state.bossesDown === "object" ? { ...state.bossesDown } : {};
   shared.summitDone = !!state.summitDone;
+  shared.visitedZones = Object.keys(state.visitedZones || {});
   shared.oonaMet = !!state.oonaMet;
   shared.labPairJoined = !!state.labPairJoined;
   shared.shopCat = state.shopKeeperName;
@@ -195,6 +197,8 @@ function applySave(d) {
   state.zoneWins = typeof d.zoneWins === "number" ? d.zoneWins : 0;
   state.bossesDown = d.bossesDown && typeof d.bossesDown === "object" ? { ...d.bossesDown } : {};
   state.summitDone = !!d.summitDone;
+  state.visitedZones = {};
+  if (Array.isArray(d.visitedZones)) for (const id of d.visitedZones) state.visitedZones[id] = true;
   state.oonaMet = !!d.oonaMet;
   state.labPairJoined = !!d.labPairJoined;
   state.shopKeeperName = typeof d.shopCat === "string" ? d.shopCat : "Cassini";
@@ -253,9 +257,21 @@ function panelOpen() {
 }
 
 // ---------------- player / companion ----------------
+function addContactShadow(group, r) {
+  const sh = new THREE.Mesh(
+    new THREE.CircleGeometry(r, 14),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })
+  );
+  sh.rotation.x = -Math.PI / 2;
+  sh.position.y = 0.03;
+  group.add(sh);
+  return sh;
+}
+
 function buildPlayer() {
   if (player) scene.remove(player);
   player = makeHuman(state.look);
+  addContactShadow(player, 0.42);
   player.position.set(0, 0, 18);
   player.rotation.y = Math.PI;
   scene.add(player);
@@ -290,6 +306,7 @@ function buildCompanionModel() {
   if (!state.companion) return;
   const c = state.companion;
   compMesh = makeDog({ coat: c.coat, belly: c.belly, accent: c.accent, eye: c.eye, ear: c.ear, tail: c.tail, scale: 1.05 });
+  addContactShadow(compMesh, 0.55);
   const plate = makeNameplate(c.name, "#7ee081", false, { hp: c.hp, maxHp: c.maxHp, numbers: true, bar: false });
   plate.position.y = 1.45;
   compMesh.add(plate);
@@ -303,6 +320,7 @@ function loadZone(id) {
   if (world) world.dispose();
   const zone = ZONES.find((z) => z.id === id) || ZONES[0];
   state.zoneId = zone.id;
+  state.visitedZones[zone.id] = true;
   state.zoneWins = 0;
   state.fishing = null;
   world = createZone(scene, zone);
@@ -481,6 +499,7 @@ function startGame() {
   state.questStartBosses = 0;
   state.bossDown = false;
   state.bossesDown = {};
+  state.visitedZones = {};
   state.summitDone = false;
   state.oonaMet = false;
   state.labPairJoined = false;
@@ -604,14 +623,23 @@ function recallDog() {
 }
 
 // ---------------- panels ----------------
+function zoneGate(z) {
+  if (z.tier === "starter") return null;
+  if (!state.companion) return "NEED A DOG FIRST";
+  if (z.tier === "leveling") return null;
+  const pre = z.trail === "mossy" ? "hollow_leveling" : "tide_leveling";
+  return state.visitedZones?.[pre] ? null : "WALK THE TRAIL FIRST";
+}
+
 function openZones() {
   if (mode !== "play") return;
   const list = ZONES.map((z) => {
     const cur = z.id === state.zoneId;
-    return `<button class="zone-row ${cur ? "cur" : ""}" data-zone="${z.id}">
+    const locked = zoneGate(z);
+    return `<button class="zone-row ${cur ? "cur" : ""} ${locked ? "locked" : ""}" data-zone="${z.id}" ${locked ? "disabled" : ""}>
       <span class="z-tier">${z.tier.toUpperCase()}</span>
       <span class="z-name">${z.name}</span>
-      ${cur ? '<span class="z-cur">YOU ARE HERE</span>' : ""}
+      ${cur ? '<span class="z-cur">YOU ARE HERE</span>' : locked ? `<span class="z-cur">${locked}</span>` : ""}
     </button>`;
   }).join("");
   $("zonesList").innerHTML = list;
@@ -1341,7 +1369,7 @@ function recruitCompanion() {
   buildCompanionModel();
   if (world?.stray) world.stray.node.visible = false;
   UI.banner(`${p.name} JOINS THE PACK`, p.class);
-  UI.toast(`${p.name} trusts you — ${p.class} added to your pack.`, 3400);
+  UI.toast(`${p.name} trusts you — ${p.class} added to your pack. Paw east sells gear, spring west heals.`, 4200);
   state.trust = state.trustGoal;
   refreshHud();
 }
@@ -1689,12 +1717,20 @@ function frame() {
 
   // minimap + counters
   UI.drawMinimap(world, player.position, playerYaw, state.companion && compMesh ? { pos: compMesh.position } : null);
+  const TIPS = [
+    coarsePointer
+      ? "tap to move · drag to look · pinch zoom · tap a mob to fight"
+      : "WASD / click to move · right-drag to look · wheel zoom · click a mob to fight",
+    "the spring west of spawn heals you + your dog and regrows the grove",
+    "the Paw east of spawn buys finds and sells gear — equip it from GEAR",
+    "win rupees in battles · sell fish at the Paw (Marlowe on Nehalem Bay pays more)",
+    "Oona & Hunter nap by the Paw — wake Hunter with a treat to grow your camp",
+    "MAP opens trails as your pack grows: a dog first, then each route in order",
+  ];
   const hint = mode === "play"
     ? !state.companion
-      ? "toss the BALL or share a TREAT with the stray to earn trust"
-      : coarsePointer
-        ? "tap to move · drag to look · pinch zoom · tap a mob to fight"
-        : "WASD / click to move · right-drag to look · wheel zoom · click a mob to fight"
+      ? "toss the BALL or share a TREAT with the stray (gold !) to earn trust"
+      : TIPS[Math.floor(t / 6) % TIPS.length]
     : "Battle in progress";
   if (hint !== _lastHint) { $("hintLine").textContent = hint; _lastHint = hint; }
 
@@ -1741,7 +1777,7 @@ function updatePlayer(dt) {
   p.y = world.heightAt(p.x, p.z);
   if (moving) {
     walkPhase += dt * 11;
-    p.y += Math.abs(Math.sin(walkPhase)) * 0.05;
+    p.y += Math.abs(Math.sin(walkPhase)) * 0.028;
   }
   // Walk cycle: legs swing opposite each other, arms counter-swing.
   // Targets ease to 0 when idle so stops don't snap mid-stride.
@@ -1871,7 +1907,8 @@ function updateCompanion(dt, t) {
     compMesh.rotation.y += diff * Math.min(1, dt * 8);
   }
   resolveCollisions(cur); // dogs shouldn't ghost through trees either
-  cur.y = world.heightAt(cur.x, cur.z) + Math.abs(Math.sin(t * 6 + 1)) * 0.02;
+  // Grounded when idle — bob only while actually following.
+  cur.y = world.heightAt(cur.x, cur.z) + (dist > 0.6 ? Math.abs(Math.sin(t * 6 + 1)) * 0.012 : 0);
   // Trot: diagonal leg pairs (FL+BR, FR+BL) swing together; tail wags always.
   const cparts = compMesh.userData.parts;
   if (cparts) {

@@ -73,6 +73,8 @@ export const SHARED_DEFAULTS = {
   trustGoal: 3,
   zoneWins: 0,
   bossesDown: {},
+  summitDone: false,
+  visitedZones: [],
   oonaMet: false,
   labPairJoined: false,
   gatheredNodes: {}, // zoneId -> [node ids harvested]

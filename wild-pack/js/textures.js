@@ -48,14 +48,14 @@ export function groundTexture(p, seed = 1) {
     g.fillRect(0, 0, S, S);
     for (const [color, alpha, count, rMin, rMax] of p.blobs || []) {
       g.fillStyle = color;
-      g.globalAlpha = alpha;
+      g.globalAlpha = alpha * 0.8;
       for (let i = 0; i < count; i++) {
         blob(g, R() * S, R() * S, rMin + R() * (rMax - rMin), (rMin + R() * (rMax - rMin)) * (0.6 + R() * 0.5), R() * Math.PI);
       }
     }
     for (const [color, alpha, count, size] of p.specks || []) {
       g.fillStyle = color;
-      g.globalAlpha = alpha;
+      g.globalAlpha = alpha * 0.55;
       for (let i = 0; i < count; i++) dot(g, R() * S, R() * S, size);
     }
     g.globalAlpha = 1;

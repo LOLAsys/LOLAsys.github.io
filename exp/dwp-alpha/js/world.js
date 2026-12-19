@@ -73,7 +73,7 @@ export const ZONES = [
     },
     bark: { base: "#4a3a2c", moss: "#3d5a4a" },
     leaf: "#234237", leaf2: "#2f5747", rock: "#7d8a94",
-    trees: 34, pine: 0.85, grass: 52, flowers: ["#f2f6f8", "#e9c46a"], roots: 4,
+    trees: 34, pine: 0.85, grass: 24, flowers: ["#f2f6f8", "#e9c46a"], roots: 4,
     weather: "snow",
     mobs: [
       { name: "CAMP RAT", kind: "rat", hp: 46, atk: 10, spd: 12, xp: 40 },
@@ -224,7 +224,7 @@ export function createZone(scene, zone) {
   geo.computeVertexNormals();
 
   const tex = groundTexture(zone.ground, Math.floor(seed * 9999) + 3);
-  tex.repeat.set(26, 26);
+  tex.repeat.set(18, 18);
   const groundMat = new THREE.MeshLambertMaterial({ map: tex, flatShading: false });
   const terrain = new THREE.Mesh(geo, groundMat);
   terrain.receiveShadow = false;
@@ -238,6 +238,18 @@ export function createZone(scene, zone) {
     for (const p of placed) if (Math.hypot(x - p.x, z - p.z) < r + p.r + 0.8) return false;
     return true;
   };
+  // Terrain-aware placement on the real elevation: no trees in the sea,
+  // nothing perched on cliffs. maxGrad = max rise per world unit.
+  const groundedOk = (x, z, maxGrad) => {
+    const h = heightAt(zone, x, z);
+    if (h < -0.5) return false; // baked sea cells sit at -1.2
+    if (maxGrad > 0) {
+      const gx = Math.abs(heightAt(zone, x + 1.5, z) - heightAt(zone, x - 1.5, z)) / 3;
+      const gz = Math.abs(heightAt(zone, x, z + 1.5) - heightAt(zone, x, z - 1.5)) / 3;
+      if (Math.max(gx, gz) > maxGrad) return false;
+    }
+    return true;
+  };
 
   const barkTex = barkTexture(zone.bark, Math.floor(seed * 500) + 11);
   const barkMat = new THREE.MeshLambertMaterial({ map: barkTex, flatShading: true });
@@ -246,7 +258,7 @@ export function createZone(scene, zone) {
 
   for (let i = 0; i < zone.trees; i++) {
     let x, z, tries = 0;
-    do { x = (R() - 0.5) * 148; z = (R() - 0.5) * 148; tries++; } while (!canPlace(x, z, 2) && tries < 30);
+    do { x = (R() - 0.5) * 148; z = (R() - 0.5) * 148; tries++; } while ((!canPlace(x, z, 2) || !groundedOk(x, z, 1.4)) && tries < 30);
     const pine = R() < zone.pine;
     const tree = makeTree({
       foliage: zone.leaf, foliage2: zone.leaf2,
@@ -267,7 +279,7 @@ export function createZone(scene, zone) {
 
   for (let i = 0; i < Math.floor(zone.trees / 2.4); i++) {
     let x, z, tries = 0;
-    do { x = (R() - 0.5) * 152; z = (R() - 0.5) * 152; tries++; } while (!canPlace(x, z, 1.4) && tries < 24);
+    do { x = (R() - 0.5) * 152; z = (R() - 0.5) * 152; tries++; } while ((!canPlace(x, z, 1.4) || !groundedOk(x, z, 2.6)) && tries < 24);
     const rock = makeRock({ color: zone.rock, scale: 0.6 + R() * 1.4 });
     rock.position.set(x, heightAt(zone, x, z) + 0.1, z);
     group.add(rock);
@@ -277,7 +289,7 @@ export function createZone(scene, zone) {
 
   for (let i = 0; i < (zone.roots || 0); i++) {
     let x, z, tries = 0;
-    do { x = (R() - 0.5) * 140; z = (R() - 0.5) * 140; tries++; } while (!canPlace(x, z, 2.6) && tries < 24);
+    do { x = (R() - 0.5) * 140; z = (R() - 0.5) * 140; tries++; } while ((!canPlace(x, z, 2.6) || !groundedOk(x, z, 1.3)) && tries < 24);
     const root = makeGiantRoot({ bark: zone.bark.base, moss: zone.leaf, scale: 0.8 + R() * 0.8 });
     root.position.set(x, heightAt(zone, x, z), z);
     root.rotation.y = R() * Math.PI * 2;
@@ -299,8 +311,9 @@ export function createZone(scene, zone) {
     grassTufts * bladesPerTuft,
   );
   for (let i = 0; i < grassTufts; i++) {
-    const x = (R() - 0.5) * 160, z = (R() - 0.5) * 160;
-    const y = heightAt(zone, x, z);
+    let x = (R() - 0.5) * 160, z = (R() - 0.5) * 160, ok = false;
+    for (let t = 0; t < 6 && !ok; t++) { ok = groundedOk(x, z, 1.6); if (!ok) { x = (R() - 0.5) * 160; z = (R() - 0.5) * 160; } }
+    const y = ok ? heightAt(zone, x, z) : -10; // no valid ground: bury the tuft
     for (let b = 0; b < bladesPerTuft; b++) {
       tmp.position.set(x + (R() - 0.5) * 0.2, y, z + (R() - 0.5) * 0.2);
       tmp.rotation.set((R() - 0.5) * 0.3, R() * Math.PI, (R() - 0.5) * 0.4);
@@ -318,8 +331,9 @@ export function createZone(scene, zone) {
   const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), flowerCount);
   const flowerColor = new THREE.Color();
   for (let i = 0; i < flowerCount; i++) {
-    const x = (R() - 0.5) * 152, z = (R() - 0.5) * 152;
-    const y = heightAt(zone, x, z);
+    let x = (R() - 0.5) * 152, z = (R() - 0.5) * 152, ok = false;
+    for (let t = 0; t < 6 && !ok; t++) { ok = groundedOk(x, z, 1.2); if (!ok) { x = (R() - 0.5) * 152; z = (R() - 0.5) * 152; } }
+    const y = ok ? heightAt(zone, x, z) : -10;
     tmp.position.set(x, y, z);
     tmp.rotation.set(0, 0, 0);
     tmp.scale.setScalar(0.85 + R() * 0.5);
@@ -546,8 +560,40 @@ export function createZone(scene, zone) {
   const npcMark = makeQuestMark();
   npcMark.position.y = 2.55;
   npcNode.add(npcMark);
+  const KEEPER_LINES = {
+    mossy_starter: [
+      "Stray curled up west of the path, by the spring. Ball or a treat — that's how you earn 'em out here.",
+      "Spring's west of spawn. Cold water, patched-up pack, grove grows back.",
+      "Cassini's stall is east of spawn. Treats, cheese, a rod if you're feeling patient.",
+    ],
+    hollow_leveling: [
+      "Mirror Lake's up the trail — calm water, cold ducks, colder mornings.",
+      "Creek's running clear. Fish the ponds with a rod and cheese if you've got both.",
+      "Keep your dog close by the water. Geese out here hold grudges.",
+    ],
+    ember_raid: [
+      "Timberline Lodge, up the slope. Sign the register at the top — 6,000 feet and worth every step.",
+      "Snow doesn't care how brave your dog is. Feed the pack before the climb.",
+      "The Winterkeeper walks the high trail. Most dogs turn back. The good ones don't.",
+    ],
+    clover_starter: [
+      "Park's gentle. Stray dog's been watching the path — toss a ball, share a treat.",
+      "Picnic table north-west if you just want to sit a spell.",
+      "Cassini sells bait by the path. Pond fish bring fair prices at the Paw.",
+    ],
+    tide_leveling: [
+      "Nehalem Bay's the fishing town. Marlowe down by the dock pays best of anyone — ask him.",
+      "River meets the bay west of here. Gulls, driftwood, good fishing.",
+      "Watch the tide flats. Pretty, slick, gone before you know it.",
+    ],
+    moon_raid: [
+      "Newport bayfront. Sea stacks offshore, harbor dogs everywhere.",
+      "Heard a sign bolted up by the fence — I-90. Three thousand miles from home, still pointing east.",
+      "Harbor Hound's up the headland. Feed your dog, then go say hello.",
+    ],
+  };
   addHitProxy(npcNode, 0, 1, 0, 1.5);
-  npcNode.userData.npc = { name: zone.npc, zone: zone.id };
+  npcNode.userData.npc = { name: zone.npc, zone: zone.id, line: KEEPER_LINES[zone.id] || ["Keep your dog close and your treats closer."] };
   npcNode.traverse((o) => { o.userData.npc = npcNode.userData.npc; });
   group.add(npcNode);
   interactables.push(npcNode);
@@ -575,11 +621,14 @@ export function createZone(scene, zone) {
     strayRing.rotation.x = -Math.PI / 2;
     strayRing.position.y = 0.08;
     strayNode.add(strayRing);
+    const strayMark = makeQuestMark();
+    strayMark.position.y = 2.15;
+    strayNode.add(strayMark);
     addHitProxy(strayNode, 0, 0.8, 0, 1.6);
     strayNode.traverse((o) => { o.userData.stray = true; });
     group.add(strayNode);
     obstacles.push({ x: -2.8, z: 10.4, r: 0.6 });
-    stray = { node: strayNode, plate: strayPlate, ring: strayRing, hop: 0, home: new THREE.Vector2(-2.8, 10.4) };
+    stray = { node: strayNode, plate: strayPlate, ring: strayRing, mark: strayMark, hop: 0, home: new THREE.Vector2(-2.8, 10.4) };
   }
 
   // ----- shrine + Kari, shop stall + Cassini/Luci (starter trails) -----
@@ -1236,6 +1285,7 @@ export function createZone(scene, zone) {
         if (sparts?.tail) sparts.tail.rotation.y = Math.sin(performance.now() / 130) * (stray.hop > 0 ? 0.7 : 0.4);
         const sk = Math.max(0.4, Math.min(1, sd / 13));
         stray.plate.scale.set(2.3 * sk, 0.5 * sk, 1);
+        if (stray.mark) stray.mark.position.y = 2.15 + Math.sin(performance.now() / 420) * 0.09;
         if (stray.ring) {
           const rp = 1 + Math.sin(performance.now() / 500) * 0.14;
           stray.ring.scale.set(rp, rp, 1);

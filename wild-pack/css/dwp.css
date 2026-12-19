@@ -800,7 +800,7 @@ html, body {
   height: 92px;
   margin: 0;
 }
-#battleBar { position: absolute; right: 12px; bottom: 44px; width: min(520px, 54vw); }
+#battleBar { position: absolute; right: 12px; bottom: 44px; width: min(520px, 54vw); pointer-events: auto; }
 
 /* generic panels */
 .panel-ov { background: rgba(3,4,3,.8); backdrop-filter: blur(2px); }
@@ -855,6 +855,8 @@ html, body {
 }
 .zone-row:hover { box-shadow: inset 0 0 0 1px #8a6b34; }
 .zone-row.cur { box-shadow: inset 0 0 0 1px var(--gold); }
+.zone-row.locked { opacity: .45; cursor: not-allowed; }
+.zone-row.locked:hover { box-shadow: inset 0 0 0 1px #2f2818; }
 .z-name { flex: 1; font-size: 11px; letter-spacing: .08em; color: var(--gold-hi); }
 .z-tier { font-size: 7px; color: var(--dim); letter-spacing: .1em; }
 .z-cur { font-size: 7px; color: var(--gold); letter-spacing: .06em; }
