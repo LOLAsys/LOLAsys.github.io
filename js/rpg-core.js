@@ -10,11 +10,11 @@ window.LolaRPG = (() => {
       svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#181a1f" d="M2 2h3v4H2zm9 0h3v4h-3zM4 3h8v7H4zM3 8h10v3H3z"/><path fill="#f1faee" d="M6 8h4v3H6zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#181a1f" d="M7 9h2v1H7z"/><path fill="#8b4513" d="M5 6h2v2H5zM9 6h2v2H9z"/></svg>'
     },
     CASSINI: {
-      name: "CASSINI", move: "SKOOMA SLASH", dmg: 11, hp: 65, size: 0.85,
+      name: "CASSINI", move: "TONIC TOSS", dmg: 11, hp: 65, size: 0.85,
       svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#4b5563" d="M2 1h3l-1 3H2zM11 1h3v3h-2L11 1zM4 4h8v5H4z"/><path fill="#e5e7eb" d="M7 8h2v2H7z"/><path fill="#d1d5db" d="M5 9h6v2H5zM5 11h2v4H5zm4 0h2v4H9z"/><path fill="#4b5563" d="M12 9h2v4h-2zM10 8h3v2h-3z"/><path fill="#f4e9d8" d="M2 8h2v1H2zM12 8h2v1h-2z"/><path fill="#38bdf8" d="M5 5h2v2H5zM9 5h2v2H9z"/><path fill="#f9a8d4" d="M7 8h2v1H7z"/></svg>'
     },
     LUCI: {
-      name: "LUCI", move: "VOID POUNCE", dmg: 14, hp: 60, size: 0.85,
+      name: "LUCI", move: "VOID POUND", dmg: 14, hp: 60, size: 0.85,
       svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#181a1f" d="M2 1h3l-1 3H2zM11 1h3v3h-2L11 1zM4 4h8v5H4zM5 9h6v2H5z"/><path fill="#f1faee" d="M7 8h2v2H7zM5 11h2v4H5zm4 0h2v4H9zM12 12h2v1h-2z"/><path fill="#181a1f" d="M12 9h2v4h-2zM10 8h3v2h-3z"/><path fill="#f1faee" d="M2 8h2v1H2zM12 8h2v1h-2z"/><path fill="#ffd166" d="M5 5h2v2H5zM9 5h2v2H9z"/><path fill="#f9a8d4" d="M7 8h2v1H7z"/></svg>'
     },
     SHARK: {
@@ -26,7 +26,7 @@ window.LolaRPG = (() => {
       svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#3b2314" d="M2 2h3v4H2zm9 0h3v4h-3z"/><path fill="#a9714b" d="M4 3h8v6H4zM4 9h8v2H4zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#3b2314" d="M5 3h1v1H5zM8 2h1v2H8zM11 3h1v1H11zM4 7h1v2H4zM11 7h1v2H11zM7 10h2v1H7z"/><path fill="#181a1f" d="M7 8h2v1H7z"/><path fill="#ffd166" d="M5 5h2v2H5zM9 5h2v2H9z"/></svg>'
     },
     MIA: {
-      name: "MIA", move: "HAWKSLAYER", dmg: 28, hp: 130,
+      name: "MIA", move: "VANISH", dmg: 28, hp: 130,
       svg: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#b07d48" d="M2 2h3v4H2zm9 0h3v4h-3zM4 3h3v4H4z"/><path fill="#f1faee" d="M5 3h7v6H5zM4 9h8v2H4zM4 11h3v4H4zm5 0h3v4h-3z"/><path fill="#b07d48" d="M9 8h3v3H9z"/><path fill="#181a1f" d="M6 6h2v2H6zM9 6h2v2H9zM7 8h2v1H7z"/></svg>'
     },
     LOU: {
@@ -62,6 +62,45 @@ window.LolaRPG = (() => {
   };
 
   const state = Object.assign({}, DEFAULT_STATE, JSON.parse(localStorage.getItem("lolasys_rpg") || "null"));
+
+  // If the 2D save is empty but a shared profile exists (from the 3D wilds),
+  // bring the walker's name, look, rupees, treats, lead dog and gear over so
+  // the porch and wilds stay in sync.
+  if (!localStorage.getItem("lolasys_rpg")) {
+    try {
+      const sh = JSON.parse(localStorage.getItem("lolasys_shared") || "null");
+      if (sh && sh.v === 2 && sh.name) {
+        state.name = sh.name;
+        state.player = state.player || {};
+        state.player.name = sh.name;
+        state.player.body = sh.look?.body === "fem" ? 1 : (sh.look?.body === "masc" ? 0 : 2);
+        state.player.skin = sh.look?.skin ? LOOKS.skinCols.indexOf(sh.look.skin) : 2;
+        state.player.hair = sh.look?.hair ? LOOKS.hairCols.indexOf(sh.look.hair) : 1;
+        state.player.outfit = sh.look?.shirt ? LOOKS.outfitCols.indexOf(sh.look.shirt) : 0;
+        state.player.style = typeof sh.look?.hairStyle === "number" ? sh.look.hairStyle : 0;
+        state.player.spec = ["Trainer", "Runner", "Keeper"].indexOf(sh.spec); if (state.player.spec < 0) state.player.spec = 0;
+        state.player.hat = sh.look?.hat === true;
+        state.rupees = typeof sh.rupees === "number" ? sh.rupees : state.rupees;
+        state.treats = typeof sh.treats === "number" ? sh.treats : state.treats;
+        state.cheese = typeof sh.cheese === "number" ? sh.cheese : state.cheese;
+        if (sh.rod) if (!state.inventory.some(i => i.id === "rod")) state.inventory.push({ id: "rod", qty: 1 });
+        state.tonic = typeof sh.tonic === "number" ? sh.tonic : state.tonic;
+        state.elixir = typeof sh.elixir === "number" ? sh.elixir : state.elixir;
+        state.inventory = Array.isArray(sh.inventory) ? sh.inventory.slice() : state.inventory;
+        if (Array.isArray(sh.party)) state.party = sh.party.slice();
+        if (typeof sh.lead === "string") state.lead = sh.lead;
+        if (Array.isArray(sh.activeTrio)) state.activeTrio = sh.activeTrio.slice();
+        if (sh.petHp && typeof sh.petHp === "object") state.petHp = { ...state.petHp, ...sh.petHp };
+        if (sh.gear && typeof sh.gear === "object") state.gear = { ...state.gear, ...sh.gear };
+        state.balls = typeof sh.balls === "number" ? sh.balls : state.balls;
+        state.ballFound = sh.ballFound ?? state.ballFound;
+        state.lvl = typeof sh.lvl === "number" ? sh.lvl : state.lvl;
+        state.xp = typeof sh.xp === "number" ? sh.xp : state.xp;
+        if (Array.isArray(sh.badges)) state.badges = sh.badges.slice();
+        if (typeof sh.shopCat === "string") state.shopCat = sh.shopCat;
+      }
+    } catch { /* ignore shared read errors */ }
+  }
   state.recruiterMode = true; // every page is open to everyone; the game only adds bonuses
   state.lvl = 1 + Math.floor(state.xp / 40); // recompute on load so older saves level correctly
   state.balls = Math.max(0, state.balls || 0); // ball inventory (older saves have none)
@@ -78,7 +117,7 @@ window.LolaRPG = (() => {
   state.activeTrio = Array.isArray(state.activeTrio) ? [...new Set(state.activeTrio.filter(id => DEX[id] && state.party.includes(id)))].slice(0, 3) : [];
   if (!state.activeTrio.length) state.activeTrio = state.party.filter(id => (state.petHp[id] ?? DEX[id].hp) > 0).slice(0, 3);
   state.shopCat = state.shopCat === "LUCI" ? "LUCI" : "CASSINI";
-  { const fc = state.badges.length >= 2 && (state.party.includes("CASSINI") || state.party.includes("LUCI") || state.shopCat === "LUCI");
+  { const fc = state.badges.includes("resume") && state.party.length >= 3 && (state.party.includes("CASSINI") || state.party.includes("LUCI") || state.shopCat === "LUCI");
     if (state.shopCat === "LUCI" && !fc) state.shopCat = "CASSINI";
     if (state.party.includes(state.shopCat) && fc && state.shopCat === "CASSINI") state.shopCat = "LUCI"; }
 
@@ -87,6 +126,69 @@ window.LolaRPG = (() => {
     localStorage.setItem("lolasys_rpg", JSON.stringify(state));
     syncNavLocks();
     window.dispatchEvent(new CustomEvent("lolasys:rpg-update", { detail: state }));
+    saveShared();
+  }
+
+  // Keep the 2D porch and the 3D wilds on one shared profile (lolasys_shared).
+  // Called at the end of every 2D save so rupees, treats, inventory, the lead
+  // dog, gear, Lou's Ball and badges carry over to /wild-pack/ and back.
+  function saveShared() {
+    try {
+      const pl = state.player && typeof state.player === "object" ? state.player : {};
+      const skinCols = ["#f7d7b5", "#eabb90", "#c98a5a", "#9a5f38", "#6f4127"];
+      const hairCols = ["#2b2b2b", "#6b4423", "#c98a3d", "#d9d9d9", "#b03a2e", "#3d6db5"];
+      const bodyMap = ["masc", "fem", "neutral"];
+      const shared = {
+        v: 2,
+        savedAt: Date.now(),
+        name: pl.name || "WALKER",
+        spec: typeof pl.spec === "string" ? pl.spec : (["Trainer", "Runner", "Keeper"][pl.spec] || "Trainer"),
+        look: {
+          skin: skinCols[pl.skin ?? 2] || "#c98a5a",
+          shirt: LOOKS.outfitCols[pl.outfit ?? 0] || "#2d6a4f",
+          pants: "#3a3f4a",
+          hair: hairCols[pl.hair ?? 1] || "#6b4423",
+          hairStyle: typeof pl.style === "number" ? pl.style : 0,
+          hat: pl.hat === true,
+          body: bodyMap[pl.body ?? 2] || "masc",
+        },
+        rupees: typeof state.rupees === "number" ? state.rupees : 15,
+        treats: typeof state.treats === "number" ? state.treats : 5,
+        cheese: typeof state.cheese === "number" ? state.cheese : 0,
+        rod: state.inventory.some(i => i.id === "rod"),
+        tonic: countItem("tonic"),
+        elixir: countItem("elixir"),
+        inventory: Array.isArray(state.inventory) ? state.inventory.slice() : [],
+        bag: [],
+        party: Array.isArray(state.party) ? state.party.slice() : ["LOLA"],
+        lead: typeof state.lead === "string" ? state.lead : "LOLA",
+        activeTrio: Array.isArray(state.activeTrio) ? state.activeTrio.slice() : ["LOLA"],
+        roster: Array.isArray(state.party) ? state.party.slice() : ["LOLA"],
+        petHp: state.petHp && typeof state.petHp === "object" ? { ...state.petHp } : {},
+        petXp: state.petXp && typeof state.petXp === "object" ? { ...state.petXp } : {},
+        gear: state.gear && typeof state.gear === "object" ? { ...state.gear } : {},
+        equip: { leash: "leashSimple", ball: "ballTennis", pouch: "pouchCloth", bed: "bedStraw", bowl: "bowlClay", pack: "packCanvas" },
+        dogEquip: { collar: "collarCloth", sweater: null, booties: null, charm: null },
+        worn: { flower: false, flint: false, branch: false },
+        balls: typeof state.balls === "number" ? state.balls : 0,
+        ballFound: !!state.ballFound,
+        lvl: typeof state.lvl === "number" ? state.lvl : 1,
+        xp: typeof state.xp === "number" ? state.xp : 0,
+        floor: typeof state.floor === "number" ? state.floor : 1,
+        maxFloor: typeof state.maxFloor === "number" ? state.maxFloor : 1,
+        badges: Array.isArray(state.badges) ? state.badges.slice() : [],
+        shopCat: typeof state.shopCat === "string" ? state.shopCat : "CASSINI",
+        zoneId: "mossy_starter",
+        questIndex: 0,
+        trust: 0,
+        trustGoal: 3,
+        zoneWins: 0,
+        bossesDown: {},
+        oonaMet: false,
+        labPairJoined: false,
+      };
+      localStorage.setItem("lolasys_shared", JSON.stringify(shared));
+    } catch { /* storage full/blocked */ }
   }
 
   const SELL_VALUES = { bluegill: 8, trout: 20, golden_koi: 75, boot: 1, truffle: 25, flower: 3, branch: 2, stone: 2, apple: 5 };
@@ -161,7 +263,7 @@ window.LolaRPG = (() => {
     return true;
   }
 
-  const isFullClear = () => state.badges.length >= 2 && (state.party.includes("CASSINI") || state.party.includes("LUCI") || state.shopCat === "LUCI");
+  const isFullClear = () => state.badges.includes("resume") && state.party.length >= 3 && (state.party.includes("CASSINI") || state.party.includes("LUCI") || state.shopCat === "LUCI");
 
   function unlockBadge(key) {
     if (!key || state.badges.includes(key)) return;
@@ -184,16 +286,16 @@ window.LolaRPG = (() => {
   function syncNavLocks() {
     document.querySelectorAll(".nav__link").forEach(link => {
       const href = link.getAttribute("href") || "";
-      const key = href.includes("resume") ? "resume" : href.includes("videos") ? "videos" : null;
+      const key = href.includes("resume") ? "resume" : null;
       if (!key) return;
-      const open = key === "videos" ? state.badges.includes("videos") : (state.recruiterMode || state.badges.includes(key));
+      const open = state.recruiterMode || state.badges.includes(key);
       link.classList.toggle("is-locked", !open);
       link.onclick = open ? null : (e) => {
         e.preventDefault();
         openModal({
-          tag: "SEALED TAB", title: `${key.toUpperCase()} LOCKED`,
-          body: `🎬 Oona guards the Videos vault. Talk to her by the Videos building. Reach Floor 2 or pay her 25 Rupees to get in.`,
-          actions: new Array({ label: "💰 PAY OONA (25R)", fn: () => { if (state.rupees >= 25 && !state.badges.includes("videos")) { state.rupees -= 25; unlockBadge("videos"); } } })
+          tag: "RESUME TAB", title: "RESUME — ALMOST THERE",
+          body: `📜 Kari stamps the Resume tab once you're Walker Level 2. Talk to her by the spring.`,
+          actions: new Array()
         });
       };
     });
@@ -274,9 +376,9 @@ window.LolaRPG = (() => {
     const q = (title, isDone, body) => `<div style="border-left:3px solid ${isDone ? "#52b788" : "#e9c46a"};background:#0d0f0c;padding:5px 8px;margin:6px 0"><b>${title}</b> <span style="color:${isDone ? "#52b788" : "#e9c46a"}">${isDone ? "✓ COMPLETE" : "• ACTIVE"}</span><br>${body}</div>`;
     let html = "";
     const trio = state.activeTrio || [];
-    html += q("Walk the Pack", trio.length >= 3, trio.length >= 3 ? `Your walking three: <b>${trio.join(", ")}</b>. Reserves refill fainted slots in battle.` : `Choose three dogs in <b>PACK LINEUP</b> (Kari, or the PACK button in the Wilds). Current: ${trio.join(", ") || "none"}.`);
+    html += q("Pack Lineup", trio.length >= 3, trio.length >= 3 ? `Your walking three: <b>${trio.join(", ")}</b>. Reserves refill fainted slots in battle.` : `Choose three dogs in <b>PACK LINEUP</b> (ask Kari). Current: ${trio.join(", ") || "none"}. In the 3D wilds you take one lead dog.`);
     html += q("The Open Archive", state.badges.includes("resume"), state.badges.includes("resume") ? "Kari stamped your Resume tab. Visitors can always reach it; the stamp is yours." : state.lvl >= 2 ? "You're LV2 — ask <b>Kari</b> to stamp your Resume tab." : `Reach Walker LV2 (<b>${state.xp}/40 XP</b>) from Wilds battles, the Golden Koi, and recruiting friends.`);
-    html += q("Behind the Glass", state.badges.includes("videos"), state.badges.includes("videos") ? "Oona unsealed the Videos vault. Dame Time awaits." : `Clear <b>Floor 2</b> (best so far: F${state.maxFloor}) or pay <b>Oona 25R</b> (you have ${state.rupees}R).`);
+    html += q("Pack Board", !!state.boardRead, state.boardRead ? "You've checked Oona's board in the south-west of town." : "Read the <b>Pack Board</b> in the south-west of town, by Oona's corner.");
     if (!state.party.includes("CASSINI") && !isFullClear()) html += q("A Sister's Shift", false, `Trade <b>Cassini 3 Treats</b> at The Wandering Paw (you have ${state.treats}). One sister always minds the shop; the other walks with you.`);
     else html += q("A Sister's Shift", true, "Shift covered — exactly one of Cassini/Luci is on duty at the Paw, the other walks with you.");
     if (state.party.includes("LOU")) html += q("Lou's Ball", state.ballFound, state.ballFound ? "Found — it's yours, forever. Throw it on the home screen." : "It's out in the Wilds — follow the red ball marker on the minimap. There's only one; it never respawns.");
@@ -288,7 +390,7 @@ window.LolaRPG = (() => {
     openModal({
       tag: "QUEST JOURNAL", title: "WALKER'S JOURNAL", wide: true, cls: "shop",
       body: `📋 <em>Current walks and odd jobs, in the order they came up.</em>${questJournalHtml()}`,
-      actions: [{ label: "⚔ PACK LINEUP", fn: () => openLineup() }, { label: "🌀 ENTER WILDS", fn: () => document.querySelector('.nav__link[href*="game"]')?.click() }]
+      actions: [{ label: "⚔ PACK LINEUP", fn: () => openLineup() }, { label: "▶ DOG WALKER PRO 3D", fn: () => { window.location.href = "/wild-pack/"; } }]
     });
   }
   const walkerNotesHtml = questJournalHtml;
@@ -298,14 +400,14 @@ window.LolaRPG = (() => {
       if (state.party.includes("CASSINI") && !isFullClear()) {
         return openModal({
           tag: "THE WANDERING PAW", title: "STALL'S CLOSED",
-          body: `🐱 <em>"I'm walking with you now, remember? The stall stays closed until Luci minds it. Earn both badges — the Resume stamp and the Videos vault — and she'll take over."</em><br>Badges: <b>${state.badges.length}/2</b>`,
+          body: `🐱 <em>"I'm out walking with you. The stall stays closed until Luci can cover it. Get Kari's resume stamp and get the pack walking three strong — then she'll take over."</em><br>Resume stamped: <b>${state.badges.includes("resume") ? "yes" : "not yet"}</b> · Pack: <b>${state.party.length}/3 dogs</b>`,
           actions: new Array()
         });
       }
       if (shopSister() === "LUCI" && isFullClear()) {
         return openModal({
           tag: "THE WANDERING PAW", title: "LUCI ON DUTY", wide: true, cls: "shop",
-          body: `🐈‍⬛ <em>"Mrrp. Cassini's out with you, so I'm minding the stall. Black and white, no red."</em><br>${waresHtml()}<br>💰 Your finds sell back for <b>${sellTotal()}R</b> here.<br>Rupees: <b>${state.rupees}</b> | Treats: <b>${state.treats}</b> | Cheese: <b>${state.cheese || 0}</b>`,
+          body: `🐈‍⬛ <em>"Cassini's out with you, so I'm watching the stall."</em><br>${waresHtml()}<br>💰 Your finds sell back for <b>${sellTotal()}R</b> here.<br>Rupees: <b>${state.rupees}</b> | Treats: <b>${state.treats}</b> | Cheese: <b>${state.cheese || 0}</b>`,
           actions: new Array({ label: "🎁 FREE LUCI TREAT", fn: () => { state.treats++; save(); } }, { label: "🧀 BUY CHEESE (20R)", keepOpen: true, fn: () => { if (state.rupees >= 20) { state.rupees -= 20; state.cheese = (state.cheese || 0) + 1; save(); talkNPC("CASSINI"); } } }, { label: "🧪 BUY TONIC (15R)", keepOpen: true, fn: () => { if (state.rupees >= 15) { state.rupees -= 15; addItem("tonic", 1); talkNPC("CASSINI"); } } }, { label: "✨ BUY ELIXIR (40R)", keepOpen: true, fn: () => { if (state.rupees >= 40) { state.rupees -= 40; addItem("elixir", 1); talkNPC("CASSINI"); } } }, { label: "💊 BUY REVIVE TONIC (30R)", keepOpen: true, fn: () => { if (state.rupees >= 30) { state.rupees -= 30; addItem("revive_tonic", 1); talkNPC("CASSINI"); } } }, { label: "🎣 BUY FISHING ROD (30R)", keepOpen: true, fn: () => { if (state.rupees >= 30 && !state.inventory.some(i => i.id === "rod")) { state.rupees -= 30; addItem("rod", 1); talkNPC("CASSINI"); } } }, { label: "💰 SELL FISH & FINDS", keepOpen: true, fn: () => { sellAll(); talkNPC("CASSINI"); } }, { label: "🔄 SWAP SHIFTS (LUCI WALKS WITH YOU)", keepOpen: true, fn: () => { if (swapSisters()) talkNPC("CASSINI"); } })
         });
       }
@@ -345,8 +447,8 @@ window.LolaRPG = (() => {
         });
       }
       openModal({
-        tag: "KHAJIIT CARAVAN", title: "THE WANDERING PAW", wide: true, cls: "shop",
-        body: `🐱 <em>"Rupees from the Wilds buy treats and cheese. Or trade me 3 Treats and I'll walk beside you. Cheese also works well as pond bait."</em><br>${waresHtml()}<br>💰 Your finds sell back for <b>${sellTotal()}R</b> here.<br>Rupees: <b>${state.rupees}</b> | Treats: <b>${state.treats}</b> | Cheese: <b>${state.cheese || 0}</b>`,
+        tag: "THE WANDERING PAW", title: "CASSINI'S STALL", wide: true, cls: "shop",
+        body: `🐱 <em>"Rupees from the Wilds buy treats and cheese. Trade me 3 treats and I'll walk with you. Cheese works for bait, too."</em><br>${waresHtml()}<br>💰 Your finds sell back for <b>${sellTotal()}R</b> here.<br>Rupees: <b>${state.rupees}</b> | Treats: <b>${state.treats}</b> | Cheese: <b>${state.cheese || 0}</b>`,
         actions: acts
       });
     },
@@ -360,27 +462,20 @@ window.LolaRPG = (() => {
       acts.push({ label: "⚔ PACK LINEUP", fn: () => openLineup() });
       acts.push({ label: "📋 QUEST JOURNAL", fn: () => openQuestJournal() });
       openModal({
-        tag: "ARCHIVIST NPC", title: "KARI // SCROLL KEEPER", wide: true, cls: "shop",
-        body: `📜 <em>"${hurt ? "You look like you've been rolling in the wrong grass. Lie down and I'll patch the pack up." : "The Resume archive is always open to visitors. Jobs come first."}"</em><br>${hpLines}<br>⚔ Battle lineup: <b>${(state.activeTrio || []).join(", ") || "—"}</b> (change it with PACK LINEUP below; reserves refill fainted slots automatically)${!done && state.lvl < 2 ? `<br>Reach <b>Level 2</b> (40 XP) and I'll stamp your Codex officially. Current: <b>LV.${state.lvl} (${state.xp} XP)</b>` : ""}`,
+        tag: "THE SHRINE", title: "KARI // ARCHIVIST", wide: true, cls: "shop",
+        body: `📜 <em>"${hurt ? "You and the pack look beat up. Sit a minute. I'll patch everyone up." : "The resume is open to visitors. Jobs come first."}"</em><br>${hpLines}<br>⚔ Battle lineup: <b>${(state.activeTrio || []).join(", ") || "—"}</b> (change it with PACK LINEUP below; reserves refill fainted slots automatically)${!done && state.lvl < 2 ? `<br>Reach <b>Level 2</b> (40 XP) and I'll stamp the resume. Current: <b>LV.${state.lvl} (${state.xp} XP)</b>` : ""}`,
         actions: acts
       });
     },
-    OONA: () => {
-      const done = state.badges.includes("videos");
-      openModal({
-        tag: "TAPE MASTER NPC", title: "OONA // MINIDV KEEPER",
-        body: done ? `📼 <em>"The Footage Vault is unsealed! Check out Dame Time &amp; Lola's MiniDV archive."</em>`
-          : `📼 <em>"Finish a <b>Meadow run</b> (or pay 25 Rupees) to unseal the <b>VIDEOS</b> tab!"</em><br>Max Floor: <b>F${state.maxFloor}</b> | Rupees: <b>${state.rupees}</b>`,
-        actions: !done && (state.maxFloor >= 2 || state.rupees >= 25) ? new Array({
-          label: "🔓 UNSEAL VIDEOS TAB",
-          fn: () => { if (state.maxFloor < 2) state.rupees -= 25; unlockBadge("videos"); }
-        }) : new Array()
-      });
-    },
+    OONA: () => openModal({
+      tag: "PACK DOG", title: "OONA // TRAIL NOTES",
+      body: `📼 <em>"I keep the Pack Board by my corner — lost balls, trail conditions, the occasional free treat. Two trails out of Portland: Hood east, Coast west. Check the journal when you're turned around."</em>`,
+      actions: new Array({ label: "📋 QUEST JOURNAL", fn: () => openQuestJournal() })
+    }),
     HUNTER: () => openModal({
-      tag: "RIFT WARDEN", title: "HUNTER // BOUNTY BOARD",
-      body: `🗡️ <em>"Step onto the blue portal to enter the Wilds, grind monsters, catch wild pets (Mia spawns on F3+), and warp home!"</em>`,
-      actions: new Array({ label: "🌀 ENTER WILDS", fn: () => document.querySelector('.nav__link[href*="game"]')?.click() })
+      tag: "TRAIL DOG", title: "HUNTER // TRAIL BOARD",
+      body: `🗡️ <em>"Two trailheads out of Portland: Hood to the east, Coast to the west. Keep your lead dog fed, watch the markers, and come back in one piece."</em>`,
+      actions: new Array({ label: "▶ DOG WALKER PRO 3D", fn: () => { window.location.href = "/wild-pack/"; } })
     })
   };
 

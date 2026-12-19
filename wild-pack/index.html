@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f0c">
+<title>Dog Walker Pro 3D (Alpha)</title>
+<meta name="description" content="Dog Walker Pro 3D — walk Portland's trails with a dog pack. Hood route and Coast route, turn-based battles, trust-based recruiting." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%232d6a4f'/%3E%3Cellipse cx='8' cy='11' rx='3.4' ry='2.8' fill='%23f1faee'/%3E%3Ccircle cx='3.6' cy='6.4' r='1.5' fill='%23f1faee'/%3E%3Ccircle cx='6.2' cy='4.6' r='1.6' fill='%23f1faee'/%3E%3Ccircle cx='9.4' cy='4.6' r='1.6' fill='%23f1faee'/%3E%3Ccircle cx='12.2' cy='6.4' r='1.5' fill='%23f1faee'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/dwp.css">
+<script type="importmap">
+  { "imports": { "three": "./js/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="3D world. WASD or click to move, drag to look, click a mob to fight."></canvas>
+
+  <div id="rotateHint" class="rotate-hint" aria-live="polite">
+    <div class="rotate-card">
+      <div class="rotate-icon">↺</div>
+      <div class="rotate-title">BEST IN LANDSCAPE</div>
+      <div class="rotate-copy">Portrait works, but turning your phone sideways gives you more room for the trail.</div>
+      <button type="button" id="rotateDismiss" class="win-btn">PLAY ANYWAY</button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="hudLeft">
+      <div id="partyFrames"></div>
+      <div id="metaBar">
+        <span id="goldText">0 RUPEES</span>
+        <span id="treatText">3 TREATS</span>
+        <a id="porchLink" href="/" title="Back to the Portland porch">⌂ PORCH</a>
+      </div>
+    </div>
+
+    <div id="targetFrame" hidden></div>
+
+    <div id="hudRight">
+      <div id="minimapWrap">
+        <canvas id="minimap" width="150" height="150"></canvas>
+      </div>
+      <div id="zoneHeader">
+        <div id="zoneName">SANDY FOOTHILLS</div>
+        <div id="zoneSub">HOOD ROUTE — BARLOW ROAD</div>
+      </div>
+      <div id="questTracker" class="panel"></div>
+    </div>
+
+    <div id="hintLine">WASD / click to move · drag to look · click a dog or mob to fight</div>
+    <div id="actionBar"></div>
+
+    <div id="xpBar">
+      <span id="lvlText">LV.1</span>
+      <span class="xpTrack"><i id="xpFill"></i></span>
+      <span id="xpText">0 / 40</span>
+    </div>
+  </div>
+
+  <!-- creator -->
+  <div id="creator" class="overlay creator">
+    <div class="creator-card">
+      <div class="c-kicker">LOLASYS PRESENTS</div>
+      <h1>DOG WALKER PRO</h1>
+      <div class="c-sub">HOOD &amp; COAST ROUTES — ALPHA</div>
+
+      <div class="creator-preview">
+        <div id="creatorPreview"></div>
+        <div id="creatorPreviewLabel">YOUR NAME · TRAINER</div>
+      </div>
+
+      <label class="c-label" for="nameInput">YOUR NAME</label>
+      <input id="nameInput" maxlength="14" placeholder="YOUR NAME" autocomplete="off" spellcheck="false">
+
+      <label class="c-label">DISCIPLINE</label>
+      <div class="specs">
+        <button type="button" class="spec sel" data-spec="Trainer">
+          <span class="spec-name">TRAINER</span>
+          <span class="spec-desc">Pack starts strong</span>
+        </button>
+        <button type="button" class="spec" data-spec="Runner">
+          <span class="spec-name">RUNNER</span>
+          <span class="spec-desc">Strike first</span>
+        </button>
+        <button type="button" class="spec" data-spec="Keeper">
+          <span class="spec-name">KEEPER</span>
+          <span class="spec-desc">Outlast and mend</span>
+        </button>
+      </div>
+
+      <div class="looks">
+        <div><span class="c-label">BODY</span><div id="bodySwatches" class="sws sws-text"></div></div>
+        <div><span class="c-label">SHIRT</span><div id="shirtSwatches" class="sws"></div></div>
+        <div><span class="c-label">SKIN</span><div id="skinSwatches" class="sws"></div></div>
+        <div><span class="c-label">HAIR</span><div id="hairSwatches" class="sws"></div></div>
+        <div><span class="c-label">HAIR STYLE</span><div id="styleSwatches" class="sws sws-text"></div></div>
+        <div><span class="c-label">HAT</span><div id="hatSwatches" class="sws sws-text"></div></div>
+      </div>
+
+      <button type="button" id="continueBtn" class="start alt" hidden>CONTINUE AS <span id="continueName"></span></button>
+      <button type="button" id="startBtn" class="start">ENTER THE WILDS</button>
+      <div class="c-note">You are the hero. Your dogs are the squad.<br>Two trails, one hunt — walk both and they meet at the enemy.<br>Your walker is shared with the Portland porch: make them here or there, they carry over.</div>
+    </div>
+  </div>
+
+  <!-- battle -->
+  <div id="battle" class="overlay battle" hidden>
+    <div class="battle-panel">
+      <div class="battle-head">
+        <span id="battleTitle">FOE</span>
+        <span id="battleRound">ROUND 1</span>
+      </div>
+      <div class="battle-field">
+        <div class="side allies" id="allySide"></div>
+        <div class="vs">VS</div>
+        <div class="side enemies" id="enemySide"></div>
+      </div>
+      <div id="intentLine" class="intent"></div>
+      <div id="turnPrompt" class="turnprompt"></div>
+      <div id="turnStrip" class="turnstrip"></div>
+      <div id="battleLog" class="battle-log"></div>
+      <div id="battleBar" class="battle-bar"></div>
+    </div>
+  </div>
+
+  <!-- battle-only vignette + letterbox over the 3D scene -->
+  <div id="battleVignette" hidden></div>
+
+  <!-- 3D-projected damage numbers during battle -->
+  <div id="floatLayer"></div>
+
+  <!-- battle transition: Pokemon-style white flash into formation -->
+  <div id="flash"></div>
+
+  <!-- zones -->
+  <div id="zonesPanel" class="overlay panel-ov" hidden>
+    <div class="panel-card">
+      <div class="panel-head"><span>THE WILDS</span><button type="button" data-close>✕</button></div>
+      <div id="zonesList" class="zone-list"></div>
+      <div class="panel-note">Every trail is open for now. Hood and Coast both lead onward.</div>
+    </div>
+  </div>
+
+  <!-- shop (Cassini, then Luci after a full clear) -->
+  <div id="shopPanel" class="overlay panel-ov" hidden>
+    <div class="panel-card">
+      <div class="panel-head"><span id="shopTitle">THE WANDERING PAW</span><button type="button" data-close>✕</button></div>
+      <div id="shopBody"></div>
+      <div class="panel-note">The Paw buys finds: bluegill, trout, golden koi, boots, and grove gatherings.</div>
+    </div>
+  </div>
+
+  <!-- quest journal -->
+  <div id="journalPanel" class="overlay panel-ov" hidden>
+    <div class="panel-card">
+      <div class="panel-head"><span>QUEST JOURNAL</span><button type="button" data-close>✕</button></div>
+      <div id="journalBody"></div>
+      <div class="panel-note">Quests in the order they came up. New walks are added as the pack grows.</div>
+    </div>
+  </div>
+
+  <!-- gear / bag (paper doll + inventory) -->
+  <div id="gearPanel" class="overlay panel-ov" hidden>
+    <div class="panel-card">
+      <div class="panel-head"><span>GEAR &amp; BAG</span><button type="button" data-close>✕</button></div>
+      <div id="gearBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" hidden></div>
+  <div id="banner" hidden><span id="bannerTitle"></span><span id="bannerSub"></span></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

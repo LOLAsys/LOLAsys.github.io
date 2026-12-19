@@ -97,7 +97,7 @@
     if (cell.k === "gate") {
       if (!R) { toast("One moment…"); return; }
       cell.k = "bloom";
-      if (!R.recruitPet("CASSINI", "🐱 Something purrs inside the vine. Khajiit rogue <b>CASSINI</b> joined your party! (+25 XP)")) { R.state.xp += 10; R.save(); toast("The vine rustles. +10 XP"); }
+      if (!R.recruitPet("CASSINI", "🐱 Something purrs inside the vine. <b>CASSINI</b> joined your party! (+25 XP)")) { R.state.xp += 10; R.save(); toast("The vine rustles. +10 XP"); }
     } else if (cell.k === "bud") {
       cell.k = "bloom"; toast("+5 XP");
       if (R) { R.state.xp += 5; R.save(); }
@@ -223,7 +223,7 @@
     RPG.syncNavLocks();
     const vhs = document.querySelector("[data-secret-ld]");
     if (vhs) vhs.onclick = () => {
-      if (!RPG.recruitPet("LD", "🐕 You found Forest Ranger <b>LD</b> hiding behind the MiniDV tracking head! (+25 XP)"))
+      if (!RPG.recruitPet("LD", "🐕 You found <b>LD</b> hiding behind the MiniDV player! (+25 XP)"))
         RPG.openModal({ tag: "MINIDV DECK", title: "TAPE TRACKING OK", body: "📼 LD is already scouting in your party!" });
     };
   }
