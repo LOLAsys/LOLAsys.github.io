@@ -14,8 +14,7 @@
   <nav class="nav">
     <a href="index.html" class="nav__link is-active">Home</a>
     <a href="resume.html" class="nav__link">Resume</a>
-    <a href="game.html" class="nav__link">Dog Walker</a>
-    <a href="videos.html" class="nav__link">Videos</a>
+    <a href="/wild-pack/" class="nav__link">Dog Walker Pro 3D</a>
   </nav>
 </header>
 
@@ -31,22 +30,27 @@
   <nav class="ow-menu" aria-label="Main menu">
     <button class="ow-item ball-menu-btn" id="bagBtn" type="button">🎒 BAG (<span id="bagCount">0</span>)</button>
     <a class="ow-item" data-go="resume" href="resume.html">▶ RESUME</a>
-    <a class="ow-item" data-go="game" href="game.html">▶ DOG WALKER PRO</a>
-    <a class="ow-item" data-go="videos" href="videos.html">▶ VIDEOS</a>
+    <a class="ow-item" data-go="game" href="/wild-pack/">▶ DOG WALKER PRO 3D</a>
     <button class="ow-item ball-menu-btn is-empty" id="homeBallBtn" type="button" style="display:none">🎾 THROW BALL (x<span id="homeBallCount">0</span>)</button>
   </nav>
   <div class="ow-zoom"><button type="button" id="zoomOut" aria-label="Zoom out">−</button><button type="button" id="zoomIn" aria-label="Zoom in">+</button></div>
 </main>
 <div id="creator" class="creator" hidden>
   <div class="creator-panel">
-    <div class="creator-title">NEW GAME // MAKE YOUR DUDE</div>
-    <canvas id="creatorCv" width="96" height="96" role="img" aria-label="Player character preview"></canvas>
-    <label class="creator-name">NAME <input id="playerName" maxlength="12" value="DUDE" /></label>
+    <div class="creator-title">NEW GAME // MAKE YOUR WALKER</div>
+    <canvas id="creatorCv" width="144" height="144" role="img" aria-label="Player character preview"></canvas>
+    <label class="creator-name">NAME <input id="playerName" maxlength="12" placeholder="YOUR NAME" /></label>
+    <label class="creator-name">DISCIPLINE</label>
+    <div class="creator-row" style="justify-content:center;">
+      <button type="button" data-cycle="spec:-1">◀</button><b id="optSpec">TRAINER</b><button type="button" data-cycle="spec:1">▶</button>
+    </div>
+    <div id="optSpecDesc" class="creator-specdesc">Pack starts strong. Dogs hit harder, and every win drops a treat.</div>
     <div class="creator-row"><span>BODY</span><button type="button" data-cycle="body:-1">◀</button><b id="optBody">Neutral</b><button type="button" data-cycle="body:1">▶</button></div>
     <div class="creator-row"><span>SKIN</span><button type="button" data-cycle="skin:-1">◀</button><b id="optSkin">Tan</b><button type="button" data-cycle="skin:1">▶</button></div>
     <div class="creator-row"><span>HAIR STYLE</span><button type="button" data-cycle="style:-1">◀</button><b id="optStyle">Short</b><button type="button" data-cycle="style:1">▶</button></div>
     <div class="creator-row"><span>HAIR COLOR</span><button type="button" data-cycle="hair:-1">◀</button><b id="optHair">Brown</b><button type="button" data-cycle="hair:1">▶</button></div>
     <div class="creator-row"><span>OUTFIT</span><button type="button" data-cycle="outfit:-1">◀</button><b id="optOutfit">Forest</b><button type="button" data-cycle="outfit:1">▶</button></div>
+    <div class="creator-row"><span>HAT</span><button type="button" data-cycle="hat:-1">◀</button><b id="optHat">OFF</b><button type="button" data-cycle="hat:1">▶</button></div>
     <div class="creator-btns"><button type="button" id="creatorRandom">🎲 RANDOM</button><button type="button" id="creatorStart" class="creator-start">START ▶</button></div>
     <div class="creator-sub">Tap the ground to walk around town. Your dogs will follow you, and the people here are worth talking to.</div>
   </div>
@@ -83,10 +87,11 @@
   // ---- map ----
   const B = [
     { id: "resume", u: 5, v: 5, ent: [5, 6], label: "RESUME", h: 21 },
-    { id: "shrine", u: 12, v: 2, ent: [12, 3], label: "SHRINE", h: 20 },
-    { id: "game", u: 18, v: 5, ent: [18, 6], label: "DOG WALKER", h: 19 },
+    { id: "shrine", u: 12, v: 2, ent: [12, 3], label: "SPRING", h: 12 },
     { id: "shop", u: 14, v: 10, ent: [14, 11], label: "THE WANDERING PAW", h: 16 },
-    { id: "videos", u: 5, v: 18, ent: [5, 17], label: "VIDEOS", h: 16 }
+    { id: "board", u: 5, v: 18, ent: [5, 17], label: "PACK BOARD", h: 12 },
+    { id: "hood", u: 26, v: 22, ent: [26, 21], label: "HOOD TRAIL", h: 14 },
+    { id: "coast", u: 4, v: 24, ent: [4, 23], label: "COAST TRAIL", h: 14 }
   ];
   const T = Array.from({ length: N }, () => Array(N).fill("g"));
   const set = (u, v, c) => { T[v][u] = c; };
@@ -98,11 +103,17 @@
     if (edge ? r < 0.7 : (r < 0.1 && !nearB)) set(u, v, "t"); else if (r > 0.94) set(u, v, "f");
   }
   for (let i = 5; i <= 24; i++) set(i, 12, "p"); // main east-west path
-  for (let v = 6; v <= 18; v++) set(5, v, "p"); // west path: Resume to Videos
-  for (let v = 6; v <= 16; v++) set(20, v, "p"); // east path: Dog Walker down to the pond's north-east shore
-  for (let i = 5; i <= 18; i++) set(i, 4, "p"); // north road to the Dog Walker (plank bridge over the brook at the falls)
-  for (let i = 17; i <= 26; i++) set(i, 6, "p"); // park road, south of the Dog Walker portal
+  for (let v = 6; v <= 18; v++) set(5, v, "p"); // west path: Resume to Pack Board
+  for (let v = 6; v <= 16; v++) set(20, v, "p"); // east path down to the pond's north-east shore
+  for (let i = 5; i <= 18; i++) set(i, 4, "p"); // north road (plank bridge over the brook at the falls)
+  for (let i = 17; i <= 26; i++) set(i, 6, "p"); // park road
   set(19, 16, "p");
+// trail to Hood (east mountain route) — branches off the east path and winds up to the trailhead
+for (let i = 20; i <= 26; i++) set(i, 13, "p"); // east path spur south
+for (let v = 13; v <= 22; v++) set(26, v, "p"); // up to Hood trailhead
+// trail to Coast (west water route) — branches off the west path and winds down to the trailhead
+for (let v = 18; v <= 24; v++) set(4, v, "p"); // down to Coast trailhead
+set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "p"); set(4, 24, "p");
   [[19, 17], [20, 17], [17, 18], [18, 18], [19, 18], [20, 18], [21, 18], [17, 19], [18, 19], [19, 19], [20, 19], [21, 19], [18, 20], [19, 20], [20, 20], [19, 21], [22, 19], [23, 19], [24, 19], [22, 20], [23, 20], [24, 20], [22, 21], [23, 21], [24, 21], [23, 22], [24, 22]].forEach(([u, v]) => set(u, v, "w"));
   [[13, 3], [13, 4], [13, 5], [14, 5], [14, 6], [15, 6], [15, 7], [16, 7], [16, 8], [17, 8], [17, 9], [17, 10], [17, 11], [17, 12], [17, 13], [18, 13], [18, 14], [18, 15], [18, 16], [18, 17]].forEach(([u, v]) => set(u, v, "w"));
   B.forEach(b => set(b.u, b.v, "b"));
@@ -127,7 +138,7 @@
     { id: "KARI", name: "KARI", u: 5, v: 7, kind: "kari" },
     { id: "CASSINI", name: "CASSINI", u: 14, v: 11, kind: "cassini" },
     { id: "HUNTER", name: "HUNTER", u: 17, v: 6, kind: "hunter" },
-    { id: "OONA", name: "OONA", u: 6, v: 17, kind: "oona" }
+    { id: "OONA", name: "OONA", u: 8, v: 17, kind: "oona" }
   ];
   const npcVisible = (n) => { if (n.kind !== "cassini") return true; const R = window.LolaRPG; if (!R) return true; const keeper = R.state.shopCat === "LUCI" ? "LUCI" : "CASSINI"; if (R.state.party.includes(keeper)) return false; if (keeper === "LUCI" && !R.isFullClear()) return false; return true; };
   const npcAt = (pt) => NPCS.find(n => { if (!npcVisible(n)) return false; const c = P(n.u, n.v); return Math.abs(pt.x - c.x) < 14 && pt.y > c.y - 26 && pt.y < c.y + 6; });
@@ -234,7 +245,7 @@
     "🎾 Lou wants that ball more than anything. Mia and LD are the next most likely to fetch it. Lola will only bother if it lands near you.",
     "🧀 Cassini sells cheese, and cheese makes good fishing bait. Fish you catch can be sold back to him for Rupees.",
     "🍄 Trudie won't fetch. She would rather sniff out truffles, which you can eat for treats or sell for Rupees.",
-    "🎬 Oona guards the Videos vault. Reach Floor 2 or pay her 25 Rupees to get in. Dame Time awaits.",
+    "📌 Oona keeps the Pack Board posted by her corner — lost balls, trail conditions, and the occasional free treat.",
     "👀 LD takes the long way to everything. She is blind, unbothered, and still usually first.",
     "📜 Kari keeps the Resume tab open for visitors. Reaching Level 2 lets her stamp it officially."
   ];
@@ -251,12 +262,26 @@
     if (!R.state.parkVisited) { R.state.parkVisited = true; R.state.treats = (R.state.treats || 0) + 3; R.save(); bonus = "<br><br>🎾 You spot 3 treats left on the bench. (+3 treats)"; }
     R.openModal({ tag: "NORTH-EAST CORNER", title: "THE DOG PARK", body: PARK_LINES[parkLineIdx++ % PARK_LINES.length] + bonus });
   }
+  const BOARD_NOTES = [
+    "LOST: one (1) tennis ball, answers to a squeak. Reward: gratitude and tail wags. — LOU",
+    "Trail report: Hood side is muddy past the creek. Coast side is windy and perfect. — HUNTER",
+    "Free collars by the Paw while they last. Cassini is feeling generous. (She is not.)",
+    "Reminder to walkers: drink at the spring. Cold water, warm pack. — KARI",
+    "Found: one very proud dog who carried a stick three blocks. Owner reclaimed it. The stick stayed. — OONA",
+  ];
+  let boardIdx = 0;
+  function openPackBoard() {
+    const R = window.LolaRPG; if (!R) return;
+    let bonus = "";
+    if (!R.state.boardRead) { R.state.boardRead = true; R.state.treats = (R.state.treats || 0) + 2; R.save(); bonus = "<br><br>🍖 Someone left 2 treats under the board. (+2 treats)"; }
+    R.openModal({ tag: "SOUTH-WEST CORNER", title: "PACK BOARD", body: "📌 " + BOARD_NOTES[boardIdx++ % BOARD_NOTES.length] + bonus });
+  }
   function showShrineTip() {
     const R = window.LolaRPG; if (!R) return;
     const tip = SHRINE_TIPS[shrineTipIdx++ % SHRINE_TIPS.length];
     R.openModal({
-      tag: "SPRING SHRINE", title: "THE SHRINE AT THE SPRING",
-      body: "The brook starts here, under the little falls. Travelers leave tips for the next walker — and take a drink.<br><br>" + tip,
+      tag: "SPRING SHRINE", title: "THE SPRING",
+      body: "Cold water comes up out of the rock here and tips over the ledge. That's where the brook starts — follow it down to the pond. Travelers leave a stone on the cairn, a tip for the next walker, then take a drink.<br><br>" + tip,
       actions: [{ label: "🥤 DRINK FROM THE SPRING (+15 HP ALL)", fn: () => {
         let healed = false;
         R.state.party.forEach(id => { const cur = R.state.petHp[id] ?? R.DEX[id].hp; if (cur > 0 && cur < R.DEX[id].hp) healed = true; R.state.petHp[id] = cur > 0 ? Math.min(R.DEX[id].hp, cur + 15) : cur; });
@@ -271,7 +296,7 @@
   const NODE_USE = { flower: "Weave 3 into a flower crown in your Bag.", branch: "Craft a Branch Toy with 2 in your Bag.", stone: "Craft a Flint Charm with 2 in your Bag.", apple: "Eat one in your Bag to heal your lead, or sell it." };
   function harvestNode(n) {
     const R = window.LolaRPG; if (!R) return;
-    if (R.state.harvested && R.state.harvested[n.id]) { owHint("🌱 Already gathered — drink at the Spring Shrine to regrow the grove.", 3000); return; }
+    if (R.state.harvested && R.state.harvested[n.id]) { owHint("🌱 Already gathered — drink at the spring to regrow the grove.", 3000); return; }
     R.state.harvested = R.state.harvested || {};
     R.state.harvested[n.id] = true;
     const lead = R.state.lead;
@@ -358,7 +383,7 @@
 
   const LOOK_FALLBACK = { skinCols: ["#f7d7b5", "#eabb90", "#c98a5a", "#9a5f38", "#6f4127"], hairCols: ["#2b2b2b", "#6b4423", "#c98a3d", "#d9d9d9", "#b03a2e", "#3d6db5"], outfitCols: ["#2d6a4f", "#b03a2e", "#2f4fa3", "#e0a100", "#6d597a", "#22252a"] };
   function lookCols() { const R = window.LolaRPG; return (R && R.LOOKS) || LOOK_FALLBACK; }
-  function lookFromState(p) { const C = lookCols(); return { skin: C.skinCols[p.skin ?? 2], hair: C.hairCols[p.hair ?? 1], style: p.style ?? 0, outfit: C.outfitCols[p.outfit ?? 0], body: p.body ?? 2 }; }
+  function lookFromState(p) { const C = lookCols(); return { skin: C.skinCols[p.skin ?? 2], hair: C.hairCols[p.hair ?? 1], style: p.style ?? 0, outfit: C.outfitCols[p.outfit ?? 0], body: p.body ?? 2, hat: p.hat === true || p.hat === 1 }; }
   function drawFigure(c2, x, y, s, look) {
     const R = (rx, ry, w, h, col) => { c2.fillStyle = col; c2.fillRect(x + rx * s, y + ry * s, w * s, h * s); };
     R(-4, -6, 3, 5, "#2b2f36"); R(1, -6, 3, 5, "#2b2f36");
@@ -382,23 +407,25 @@
     else if (look.style === 1) { R(-4, -24, 8, 3, look.hair); R(2, -26, 3, 2, look.hair); }
     else if (look.style === 2) { R(-4, -25, 2, 3, look.hair); R(-1, -26, 2, 4, look.hair); R(2, -25, 2, 3, look.hair); }
     else R(-2, -22, 2, 1, "#ffffff");
+    if (look.hat) { R(-6, -24, 12, 2, "#c9b18a"); R(-4, -28, 8, 4, "#b89a6a"); R(-4, -25, 8, 1, "#5c3a21"); }
   }
   let playerReady = false, creatorChecked = false;
   const playerObj = { u: 11.5, v: 11.5, tu: 11.5, tv: 11.5, f: 1, moving: false, hold: 0 };
-  const lookTmp = { skin: 2, hair: 1, style: 0, outfit: 0, body: 2 };
-  const OPT_LABELS = { skin: ["Porcelain", "Honey", "Tan", "Umber", "Deep"], body: ["Masculine", "Feminine", "Neutral"], style: ["Short", "Bun", "Spiky", "Bald"], hair: ["Black", "Brown", "Dirty blond", "Silver", "Red", "Blue"], outfit: ["Forest", "Crimson", "Royal", "Mustard", "Grape", "Charcoal"] };
+  const lookTmp = { skin: 2, hair: 1, style: 0, outfit: 0, body: 2, spec: 0, hat: 0 };
+  const OPT_LABELS = { skin: ["Porcelain", "Honey", "Tan", "Umber", "Deep"], body: ["Masculine", "Feminine", "Neutral"], style: ["Short", "Bun", "Spiky", "Bald"], hair: ["Black", "Brown", "Dirty blond", "Silver", "Red", "Blue"], outfit: ["Forest", "Crimson", "Royal", "Mustard", "Grape", "Charcoal"], spec: ["TRAINER", "RUNNER", "KEEPER"], hat: ["OFF", "ON"] };
+  const SPEC_DESC = ["Pack starts strong. Dogs hit harder, and every win drops a treat.", "Strike first. Your whole pack moves sooner every round.", "Outlast and mend. Dogs start shielded, and you carry more treats."];
   function refreshCreator() {
     const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    set("optBody", OPT_LABELS.body[lookTmp.body]); set("optSkin", OPT_LABELS.skin[lookTmp.skin]); set("optStyle", OPT_LABELS.style[lookTmp.style]); set("optHair", OPT_LABELS.hair[lookTmp.hair]); set("optOutfit", OPT_LABELS.outfit[lookTmp.outfit]);
+    set("optBody", OPT_LABELS.body[lookTmp.body]); set("optSkin", OPT_LABELS.skin[lookTmp.skin]); set("optStyle", OPT_LABELS.style[lookTmp.style]); set("optHair", OPT_LABELS.hair[lookTmp.hair]); set("optOutfit", OPT_LABELS.outfit[lookTmp.outfit]); set("optSpec", OPT_LABELS.spec[lookTmp.spec]); set("optHat", OPT_LABELS.hat[lookTmp.hat]); set("optSpecDesc", SPEC_DESC[lookTmp.spec]);
     const cv2 = document.getElementById("creatorCv");
-    if (cv2) { const c2 = cv2.getContext("2d"); c2.clearRect(0, 0, 96, 96); drawFigure(c2, 48, 88, 3, lookFromState(lookTmp)); }
+    if (cv2) { const c2 = cv2.getContext("2d"); c2.clearRect(0, 0, 144, 144); drawFigure(c2, 72, 134, 4.5, lookFromState(lookTmp)); }
   }
   function initCreator() {
     const R = window.LolaRPG, el = document.getElementById("creator");
     if (R && R.state.player) {
       playerReady = true;
       const p = R.state.player;
-      lookTmp.skin = p.skin ?? 2; lookTmp.hair = p.hair ?? 1; lookTmp.style = p.style ?? 0; lookTmp.outfit = p.outfit ?? 0; lookTmp.body = p.body ?? 2;
+      lookTmp.skin = p.skin ?? 2; lookTmp.hair = p.hair ?? 1; lookTmp.style = p.style ?? 0; lookTmp.outfit = p.outfit ?? 0; lookTmp.body = p.body ?? 2; lookTmp.spec = Math.max(0, ["Trainer", "Runner", "Keeper"].indexOf(p.spec)); if (typeof p.spec === "number") lookTmp.spec = p.spec; lookTmp.hat = p.hat ? 1 : 0;
       if (el) el.hidden = true;
       return;
     }
@@ -407,18 +434,18 @@
   }
   document.querySelectorAll("[data-cycle]").forEach(btn => btn.addEventListener("click", () => {
     const parts = btn.dataset.cycle.split(":");
-    const maxes = { skin: 5, style: 4, hair: 6, outfit: 6, body: 3 };
+    const maxes = { skin: 5, style: 4, hair: 6, outfit: 6, body: 3, spec: 3, hat: 2 };
     lookTmp[parts[0]] = (lookTmp[parts[0]] + parseInt(parts[1]) + maxes[parts[0]]) % maxes[parts[0]];
     refreshCreator();
   }));
   const cRand = document.getElementById("creatorRandom");
-  if (cRand) cRand.addEventListener("click", () => { lookTmp.skin = Math.floor(Math.random() * 5); lookTmp.hair = Math.floor(Math.random() * 6); lookTmp.style = Math.floor(Math.random() * 4); lookTmp.outfit = Math.floor(Math.random() * 6); lookTmp.body = Math.floor(Math.random() * 3); refreshCreator(); });
+  if (cRand) cRand.addEventListener("click", () => { lookTmp.skin = Math.floor(Math.random() * 5); lookTmp.hair = Math.floor(Math.random() * 6); lookTmp.style = Math.floor(Math.random() * 4); lookTmp.outfit = Math.floor(Math.random() * 6); lookTmp.body = Math.floor(Math.random() * 3); lookTmp.spec = Math.floor(Math.random() * 3); lookTmp.hat = Math.floor(Math.random() * 2); refreshCreator(); });
   const cStart = document.getElementById("creatorStart");
   if (cStart) cStart.addEventListener("click", () => {
     const R = window.LolaRPG; if (!R) return;
     const nameInput = document.getElementById("playerName");
-    const nm = ((nameInput && nameInput.value.trim()) || "DUDE").toUpperCase().slice(0, 12);
-    R.state.player = { name: nm, skin: lookTmp.skin, hair: lookTmp.hair, style: lookTmp.style, outfit: lookTmp.outfit, body: lookTmp.body };
+    const nm = ((nameInput && nameInput.value.trim()) || "WALKER").toUpperCase().slice(0, 12);
+    R.state.player = { name: nm, spec: lookTmp.spec, skin: lookTmp.skin, hair: lookTmp.hair, style: lookTmp.style, outfit: lookTmp.outfit, body: lookTmp.body, hat: lookTmp.hat === 1 };
     R.save();
     playerReady = true;
     const el = document.getElementById("creator"); if (el) el.hidden = true;
@@ -574,37 +601,64 @@
       box(x, y - 19, 11, 5, 7, "#f4a261", "#c97d3e", "#a8642d");
       g.fillStyle = "#1b2430"; g.fillRect(x + 4, y - 5, 5, 9);
       g.fillStyle = "#6f4e37"; g.fillRect(x - 1, y - 40, 2, 15); g.fillStyle = "#ffd166"; g.fillRect(x, y - 40, 7 + Math.sin(t * 5) * 2, 4);
-    } else if (b.id === "game") {
-      const pulse = 0.5 + Math.sin(t * 3) * 0.5;
-      box(x - 12, y + 3, 4, 3, 19, "#6c7a8d", "#4a5568", "#3b4456");
-      box(x + 12, y + 3, 4, 3, 19, "#6c7a8d", "#4a5568", "#3b4456");
-      for (let i = 0; i < 4; i++) { const s = 1 - i * 0.2; poly([[x, y - 12 * s - 8], [x + 15 * s, y - 8], [x, y + 12 * s - 8], [x - 15 * s, y - 8]], ["#00b4d8", "#48cae4", "#90e0ef", "#caf0f8"][(i + Math.floor(t * 4)) % 4]); }
-      g.fillStyle = "rgba(144,224,239," + (0.25 + pulse * 0.35) + ")"; g.fillRect(x - 1, y - 32, 3, 19);
     } else if (b.id === "shop") {
       box(x, y, 16, 8, 10, "#b08968", "#7a5a3a", "#5c3a21");
       box(x, y - 10, 18, 9, 4, "#52b788", "#2d6a4f", "#1b4332");
       g.fillStyle = "#ffd166"; g.fillRect(x - 9, y - 13, 4, 3); g.fillRect(x - 2, y - 14, 4, 4); g.fillRect(x + 5, y - 13, 4, 3);
     } else if (b.id === "shrine") {
-      box(x - 10, y + 2, 4, 3, 16, "#8d99ae", "#6c7a8d", "#4a5568");
-      box(x + 10, y + 2, 4, 3, 16, "#8d99ae", "#6c7a8d", "#4a5568");
-      box(x, y - 16, 17, 8, 5, "#e63946", "#b03a2e", "#8f1d3b");
-      g.fillStyle = "#ffd166"; g.fillRect(x - 2, y - 12, 4, 4);
-      const tw = 0.5 + Math.sin(t * 3 + x) * 0.5; g.fillStyle = "rgba(255,209,102," + (0.4 + tw * 0.5) + ")"; g.fillRect(x - 12, y - 20, 3, 3); g.fillRect(x + 9, y - 18, 3, 3);
-    } else {
-      box(x, y, 16, 8, 15, "#8d5b4c", "#6f4e37", "#5c3a21");
-      box(x, y - 15, 17, 9, 4, "#2a9d8f", "#21867a", "#1b6f65");
-      g.fillStyle = "#f1faee"; g.fillRect(x + 4, y - 11, 4, 4); g.fillRect(x + 11, y - 8, 4, 4);
-      g.fillStyle = "#181a1f"; g.fillRect(x + 5, y - 9, 2, 2); g.fillRect(x + 12, y - 7, 2, 2);
+      // The spring: a rock-ringed pool at the lip of the falls. Water pushes
+      // up here and tips over the edge — that's where the brook begins.
+      g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(x, y + 4, 21, 7, 0, 0, 6.3); g.fill();
+      const rock = (rx, ry, rw, rh, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(rx, ry, rw, rh, 0, 0, 6.3); g.fill(); };
+      rock(x - 14, y - 4, 8, 5, "#6c7a8d");
+      rock(x + 15, y - 3, 7, 4.5, "#6c7a8d");
+      rock(x - 7, y - 9, 7, 4, "#8d99ae");
+      rock(x + 8, y - 8, 7, 4, "#8d99ae");
+      rock(x + 1, y - 11, 8, 4, "#adb5bd");
+      g.fillStyle = "#219ebc"; g.beginPath(); g.ellipse(x + 1, y - 1, 13, 6, 0, 0, 6.3); g.fill();
+      g.fillStyle = "#2bb1d1"; g.beginPath(); g.ellipse(x + 1, y - 2, 10.5, 4, 0, 0, 6.3); g.fill();
+      const sh = 0.5 + Math.sin(t * 2.4) * 0.5;
+      g.fillStyle = "rgba(144,224,239," + (0.3 + sh * 0.4) + ")"; g.beginPath(); g.ellipse(x - 2, y - 3, 6, 1.8, 0, 0, 6.3); g.fill();
+      for (let i = 0; i < 3; i++) { const bt = (t * 0.8 + i * 0.37) % 1; g.fillStyle = "rgba(234,244,244," + (0.85 * (1 - bt)) + ")"; g.beginPath(); g.arc(x + 1 + Math.sin(i * 5 + t) * 3, y + 1 - bt * 5, 1.1, 0, 6.3); g.fill(); } // spring bubbles
+      for (let i = 0; i < 4; i++) { const fx = x - 2 + i * 5, off = (t * 16 + i * 6) % 12; g.fillStyle = "rgba(144,224,239,.8)"; g.fillRect(fx, y + 1 + off * 0.3, 2, 4 + off * 0.5); } // spill over the lip
+      for (let i = 0; i < 2; i++) { const st = (t * 0.5 + i * 0.5) % 1; g.fillStyle = "rgba(241,250,238," + (0.25 * (1 - st)) + ")"; g.beginPath(); g.ellipse(x - 3 + Math.sin(t + i * 2) * 3, y - 13 - st * 10, 3 + st * 3, 2 + st * 2, 0, 0, 6.3); g.fill(); } // steam
+      g.fillStyle = "#6c7a8d"; g.fillRect(x - 17, y, 8, 3); // cairn — travelers leave their tip on it
+      g.fillStyle = "#8d99ae"; g.fillRect(x - 16, y - 3, 6, 3);
+      g.fillStyle = "#adb5bd"; g.fillRect(x - 15, y - 6, 4, 3);
+      g.fillStyle = "#ffd166"; g.fillRect(x - 14, y - 8, 2, 2);
+    } else if (b.id === "hood") {
+      // Hood trailhead: stone arch + pine-scented sign, mountain route east.
+      g.fillStyle = "#5c3a21"; g.fillRect(x - 8, y, 16, 3);
+      g.fillStyle = "#4a321a"; g.fillRect(x - 6, y - 14, 12, 2); g.fillRect(x + 2, y - 14, 12, 2);
+      g.fillStyle = "#6c7a8d"; g.beginPath(); g.moveTo(x - 10, y - 14); g.lineTo(x, y - 32); g.lineTo(x + 10, y - 14); g.closePath(); g.fill();
+      g.fillStyle = "#2d4a3e"; g.beginPath(); g.moveTo(x - 8, y - 14); g.lineTo(x, y - 28); g.lineTo(x + 8, y - 14); g.closePath(); g.fill();
+      g.fillStyle = "#ffd166"; g.fillRect(x - 2, y - 20, 4, 6); g.fillRect(x + 2, y - 18, 2, 4);
+    } else if (b.id === "coast") {
+      // Coast trailhead: dock pilings + buoy, water route west.
+      g.fillStyle = "#2d6a4f"; g.fillRect(x - 8, y, 16, 3);
+      g.fillStyle = "#1b4332"; g.fillRect(x - 6, y - 12, 4, 2); g.fillRect(x + 2, y - 12, 4, 2); g.fillRect(x + 10, y - 12, 4, 2);
+      g.fillStyle = "#219ebc"; g.beginPath(); g.ellipse(x, y - 10, 8, 5, 0, 0, 6.3); g.fill();
+      g.fillStyle = "#e63946"; g.beginPath(); g.ellipse(x, y - 10, 4, 2, 0, 0, 6.3); g.fill();
+      g.fillStyle = "#ffd166"; g.fillRect(x - 3, y - 14, 6, 2);
+    } else if (b.id === "board") {
+      // Pack Board: notice board with pinned notes, by Oona's corner.
+      g.fillStyle = "#5c3a21"; g.fillRect(x - 11, y - 12, 3, 13); g.fillRect(x + 8, y - 12, 3, 13);
+      g.fillStyle = "#7a5a3a"; g.fillRect(x - 13, y - 19, 26, 10);
+      g.fillStyle = "#5c3a21"; g.fillRect(x - 14, y - 21, 28, 3);
+      g.fillStyle = "#f1faee"; g.fillRect(x - 10, y - 17, 6, 7); g.fillRect(x - 2, y - 18, 6, 6); g.fillRect(x + 6, y - 16, 5, 6);
+      g.fillStyle = "#e63946"; g.fillRect(x - 8, y - 18, 2, 2); g.fillRect(x, y - 19, 2, 2);
+      g.fillStyle = "#ffd166"; g.fillRect(x + 7, y - 17, 2, 2);
+      g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(x, y + 2, 14, 4, 0, 0, 6.3); g.fill();
     }
     if (hot) { g.strokeStyle = "rgba(255,209,102,.9)"; g.lineWidth = 1; g.strokeRect(x - 20, y - b.h - 19, 40, b.h + 35); }
   }
   function label(b, t) {
     const { x, y } = P(b.u, b.v), hot = hover === b.id, ly = Math.round(y - b.h - 28 - Math.sin(t * 3 + b.u) * 2);
-    g.font = "bold 9px monospace";
-    const w = Math.ceil(g.measureText(b.label).width) + 10;
-    g.fillStyle = "rgba(10,14,13,.88)"; g.fillRect(x - w / 2, ly - 11, w, 15);
-    g.strokeStyle = hot ? "#ffd166" : "#2d6a4f"; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, ly - 10.5, w - 1, 14);
-    g.fillStyle = hot ? "#ffd166" : "#f1faee"; g.fillText(b.label, x - w / 2 + 5, ly);
+    g.font = "bold 11px 'Courier New', Courier, monospace";
+    const w = Math.ceil(g.measureText(b.label).width) + 14;
+    g.fillStyle = "rgba(8,11,10,.94)"; g.fillRect(x - w / 2, ly - 13, w, 18);
+    g.strokeStyle = hot ? "#ffd166" : "#2d6a4f"; g.lineWidth = 1.4; g.strokeRect(x - w / 2 + .7, ly - 12.3, w - 1.4, 16.6);
+    g.fillStyle = hot ? "#ffd166" : "#e8e3d9"; g.fillText(b.label, x - w / 2 + 7, ly - 1.5);
   }
   function drawNpc(n) {
     const { x, y } = P(n.u, n.v), bob = Math.round(Math.sin(performance.now() / 600 + n.u) * 1);
@@ -776,7 +830,7 @@
       if (k !== "w" && nearWater && (u * 11 + v * 23) % 3 === 0) objs.push({ d: u + v - 0.3, fn: () => { g.strokeStyle = "#2d6a4f"; g.lineWidth = 1; [-4, 0, 4].forEach(o => { g.beginPath(); g.moveTo(x + o, y + 1); g.lineTo(x + o, y - 7); g.stroke(); }); g.fillStyle = "#6b4226"; g.fillRect(x - 1, y - 10, 2, 4); } }); // reeds
       if (k === "w" && u >= 16 && v >= 16 && (u * 17 + v * 7) % 5 === 0) objs.push({ d: u + v - 0.3, fn: () => { g.fillStyle = "#2d6a4f"; g.beginPath(); g.ellipse(x, y, 6, 3, 0, 0, 6.3); g.fill(); if ((u + v) % 2) { g.fillStyle = "#ffd6e0"; g.fillRect(x - 1, y - 3, 3, 3); } } }); // lily pads
     }
-    B.forEach(b => objs.push({ d: b.u + b.v + 0.3, fn: () => building(b, t) }));
+    B.forEach(b => objs.push({ d: b.id === "shrine" ? 16.1 : b.u + b.v + 0.3, fn: () => building(b, t) })); // shrine draws after the falls so its spill pours over the lip
     Object.values(pets).forEach(pt => objs.push({ d: pt.u + pt.v + 0.2, fn: () => drawPet(pt) }));
     NPCS.forEach(n => { if (npcVisible(n)) objs.push({ d: n.u + n.v + 0.25, fn: () => drawNpc(n) }); });
     if (playerReady) objs.push({ d: playerObj.u + playerObj.v + 0.25, fn: () => drawPlayer() });
@@ -807,7 +861,7 @@
         g.fillStyle = "#181a1f"; g.fillRect(bp.x - 1, bp.y - 7, 1, 4);
       } });
     });
-    [[4, 12], [19, 11]].forEach(([su, sv]) => { // signposts
+    [[4, 12], [19, 11], [18, 5]].forEach(([su, sv]) => { // signposts (18,5 marks the old trail junction)
       const sp = P(su, sv);
       objs.push({ d: su + sv + 0.25, fn: () => { g.fillStyle = "#5c3a21"; g.fillRect(sp.x - 1, sp.y - 8, 2, 9); g.fillStyle = "#7a5a3a"; g.fillRect(sp.x - 7, sp.y - 11, 14, 5); g.fillStyle = "#a37f5f"; g.fillRect(sp.x - 7, sp.y - 11, 14, 2); } });
     });
@@ -820,11 +874,11 @@
     NPCS.forEach(n => {
       if (!npcVisible(n)) return;
       const { x, y } = P(n.u, n.v);
-      g.font = "bold 7px monospace";
-      const w = Math.ceil(g.measureText(n.name).width) + 8;
-      g.fillStyle = "rgba(10,14,13,.88)"; g.fillRect(x - w / 2, y - 34, w, 11);
-      g.strokeStyle = "#2d6a4f"; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, y - 33.5, w - 1, 10);
-      g.fillStyle = "#f1faee"; g.fillText(n.name, x - w / 2 + 4, y - 25);
+      g.font = "bold 9px 'Courier New', Courier, monospace";
+      const w = Math.ceil(g.measureText(n.name).width) + 10;
+      g.fillStyle = "rgba(8,11,10,.94)"; g.fillRect(x - w / 2, y - 36, w, 14);
+      g.strokeStyle = "#2d6a4f"; g.lineWidth = 1.4; g.strokeRect(x - w / 2 + .7, y - 35.3, w - 1.4, 12.6);
+      g.fillStyle = "#ffd166"; g.fillText(n.name, x - w / 2 + 5, y - 26);
     });
   }
 
@@ -849,6 +903,12 @@
       const R2 = window.LolaRPG;
       if (b.id === "shop") { if (R2) R2.talkNPC("CASSINI"); return; }
       if (b.id === "shrine") { showShrineTip(); return; }
+      if (b.id === "board") { openPackBoard(); return; }
+      if (b.id === "hood" || b.id === "coast") {
+        // Hood / Coast trailheads: launch the 3D wilds on that route.
+        window.location.href = "/wild-pack/?trail=" + b.id;
+        return;
+      }
       mission = b; return;
     }
     const R = window.LolaRPG, L = playerReady ? playerObj : (pets[R ? R.state.lead : "LOLA"] || Object.values(pets)[0]);
@@ -859,7 +919,7 @@
     const gatherNode = NODES.find(n => n.u === pondU && n.v === pondV);
     if (gatherNode) {
       const RR = window.LolaRPG;
-      if (RR && RR.state.harvested && RR.state.harvested[gatherNode.id]) { owHint("🌱 Already gathered — drink at the Spring Shrine to regrow the grove.", 3000); return; }
+      if (RR && RR.state.harvested && RR.state.harvested[gatherNode.id]) { owHint("🌱 Already gathered — drink at the spring to regrow the grove.", 3000); return; }
       if (Math.hypot(playerObj.u - gatherNode.u, playerObj.v - gatherNode.v) <= 1.2) harvestNode(gatherNode);
       else { pendingGather = gatherNode; mission = null; pendingFish = null; playerObj.tu = gatherNode.u; playerObj.tv = gatherNode.v; playerObj.hold = 300; owHint("🧺 Heading over to gather.", 2500); }
       return;

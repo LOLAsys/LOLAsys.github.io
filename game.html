@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>LOLAsys // Dog Walker Pro: The Wilds</title>
+<title>LOLAsys // Wilds Arcade (2D)</title>
 <meta name="description" content="LOLAsys — LotsOfLoveAlwaysys. A Portland pixel overworld and dog-walking RPG with Lola and her whole pack." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23e63946'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23f1faee'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="css/style.css" />
@@ -14,8 +14,7 @@
   <nav class="nav">
     <a href="index.html" class="nav__link">Home</a>
     <a href="resume.html" class="nav__link">Resume</a>
-    <a href="game.html" class="nav__link is-active">Dog Walker</a>
-    <a href="videos.html" class="nav__link">Videos</a>
+    <a href="/wild-pack/" class="nav__link">Dog Walker Pro 3D</a>
   </nav>
 </header>
 
@@ -25,9 +24,9 @@
       <span class="eyebrow" style="margin:0;background:var(--accent);border-color:#ff8fa3">THE WILDS // ESCALATING DUNGEON</span>
       <a href="index.html" class="win-btn" style="text-decoration:none;padding:4px 8px">🌀 TOWN PORTAL (HOME)</a>
     </div>
-    <h1 style="color:var(--gold);font-size:1.35rem;margin-bottom:6px">Dog Walker Pro // Wilds &amp; Rift</h1>
+    <h1 style="color:var(--gold);font-size:1.35rem;margin-bottom:6px">Wilds Arcade (2D)</h1>
     <p style="color:var(--muted);font-size:.86rem;margin-bottom:14px">
-      Walk through tall grass to catch dogs. Lou appears from Floor 2, and Mia and Trudie from Floor 3. After unlocking Lou, you can find her ball in the grass — there is only one. Loot the crate, beat the <strong>[BOSS]</strong>, warp home, and throw the ball there.
+      The old 2D wilds, kept as an arcade game. Walk the grass, meet dogs, loot the crate, beat the boss, and head home. The main game is <a href="/wild-pack/">Dog Walker Pro 3D</a>.
     </p>
 
     <div class="iso-frame">
@@ -61,7 +60,7 @@
   })();
   const KEY_TILES = [[3, 24], [4, 24], [36, 4], [11, 5], [11, 19]]; // town, start, boss, crate, ball
   let builtFloor = 1;
-  let camC = 4, camR = 24; // camera center in tile coords, follows your dude
+  let camC = 4, camR = 24; // camera center in tile coords, follows your walker
   let grid = BASE_GRID.map(r => r.slice());
   function seededRand(seed) {
     return function () {
