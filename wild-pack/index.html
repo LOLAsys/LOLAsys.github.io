@@ -39,7 +39,7 @@
 
     <div id="hudRight">
       <div id="minimapWrap">
-        <canvas id="minimap" width="150" height="150"></canvas>
+        <canvas id="minimap" width="320" height="72"></canvas>
       </div>
       <div id="zoneHeader">
         <div id="zoneName">SANDY FOOTHILLS</div>
@@ -96,11 +96,43 @@
         <div><span class="c-label">HAIR</span><div id="hairSwatches" class="sws"></div></div>
         <div><span class="c-label">HAIR STYLE</span><div id="styleSwatches" class="sws sws-text"></div></div>
         <div><span class="c-label">HAT</span><div id="hatSwatches" class="sws sws-text"></div></div>
+        <div><span class="c-label">PLAY STYLE</span><div id="playStyleSwatches" class="sws sws-text"></div></div>
       </div>
 
       <button type="button" id="continueBtn" class="start alt" hidden>CONTINUE AS <span id="continueName"></span></button>
       <button type="button" id="startBtn" class="start">ENTER THE WILDS</button>
       <div class="c-note">You are the hero. Your dogs are the squad.<br>Two trails, one hunt — walk both and they meet at the enemy.<br>Your walker is shared with the Portland porch: make them here or there, they carry over.</div>
+    </div>
+  </div>
+
+  <!-- battle -->
+  <div id="zoneFade" class="zone-fade">
+    <div id="zoneFadeTitle" class="zone-fade-title"></div>
+    <div id="zoneFadeSub" class="zone-fade-sub"></div>
+  </div>
+  <div id="interactPrompt" class="interact-prompt" hidden></div>
+  <div id="saveTip" class="save-tip">SAVED</div>
+  <div id="cmdBar" class="cmd-bar" hidden>
+    <span class="cmd-slash">/</span><input id="cmdInput" type="text" autocomplete="off" spellcheck="false" placeholder="help, god, oneshot, noclip, speed 3, spawn mob boss, spawn pet lola, zone ember_raid, tp 0 -40">
+  </div>
+  <div id="debugWin" class="debug-win" hidden>
+    <div class="debug-head"><span>DEBUG</span><span class="debug-hint">` toggles</span></div>
+    <pre id="debugStats" class="debug-stats"></pre>
+    <div class="debug-btns">
+      <button type="button" id="dbgHeal">HEAL PACK</button>
+      <button type="button" id="dbgGold">+100R</button>
+      <button type="button" id="dbgTreats">+5 TREATS</button>
+      <button type="button" id="dbgRecruit">RECRUIT DOG</button>
+      <button type="button" id="dbgSign">SIGN REGISTER</button>
+      <button type="button" id="dbgGod">GOD</button>
+      <button type="button" id="dbgOne">ONESHOT</button>
+      <button type="button" id="dbgClip">NOCLIP</button>
+      <button type="button" id="dbgSpeed">SPEED</button>
+      <button type="button" id="dbgWire">WIREFRAME</button>
+      <button type="button" id="dbgFreeze">FREEZE</button>
+      <button type="button" id="dbgCollide">COLLIDERS</button>
+      <button type="button" id="dbgBoss">SPAWN BOSS</button>
+      <button type="button" id="dbgClear">CLEAR SPAWNS</button>
     </div>
   </div>
 
@@ -157,6 +189,15 @@
       <div class="panel-head"><span>QUEST JOURNAL</span><button type="button" data-close>✕</button></div>
       <div id="journalBody"></div>
       <div class="panel-note">Quests in the order they came up. New walks are added as the pack grows.</div>
+    </div>
+  </div>
+
+  <!-- inspect panel: signs/registers/landmarks with real-world links -->
+  <div id="inspectPanel" class="overlay panel-ov" hidden>
+    <div class="panel-card">
+      <div class="panel-head"><span id="inspectTitle">INSPECT</span><button type="button" data-close>✕</button></div>
+      <div id="inspectBody"></div>
+      <div class="panel-note">Blue links go to Wikipedia — the real history behind the trail.</div>
     </div>
   </div>
 

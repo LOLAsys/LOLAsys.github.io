@@ -1,4 +1,4 @@
-// Procedural canvas textures — painterly, seamless, no external assets.
+// Procedural canvas textures — painterly, tileable, no external assets.
 import * as THREE from "three";
 
 const S = 256;
@@ -23,7 +23,7 @@ function canvasTexture(draw) {
   return t;
 }
 
-// Draw an ellipse 9 times (3x3 wrap) so the tile is seamless.
+// Draw an ellipse 9 times (3x3 wrap) so the tile wraps cleanly.
 function blob(g, x, y, rx, ry, rot) {
   for (const dx of [-S, 0, S]) {
     for (const dy of [-S, 0, S]) {
@@ -55,7 +55,7 @@ export function groundTexture(p, seed = 1) {
     }
     for (const [color, alpha, count, size] of p.specks || []) {
       g.fillStyle = color;
-      g.globalAlpha = alpha * 0.55;
+      g.globalAlpha = alpha * 0.4;
       for (let i = 0; i < count; i++) dot(g, R() * S, R() * S, size);
     }
     g.globalAlpha = 1;

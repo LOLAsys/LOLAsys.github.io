@@ -88,11 +88,13 @@ export function makeCombatant(base) {
 }
 
 export class Battle {
-  constructor({ party, enemy, onEnd, treats = 2, fx = null, trainerSpec = "Trainer", trainerName = "WALKER", trainerHandlingBonus = 0 }) {
+  constructor({ party, enemy, onEnd, treats = 2, fx = null, trainerSpec = "Trainer", trainerName = "WALKER", trainerHandlingBonus = 0, godMode = false, oneShot = false }) {
     this.onEnd = onEnd;
     this.trainerSpec = trainerSpec;
     this.trainerName = trainerName;
     this.trainerHandlingBonus = trainerHandlingBonus;
+    this.godMode = godMode;   // debug: allies take no damage
+    this.oneShot = oneShot;   // debug: ally hits deal x4
     this.fx = fx;
     this.allies = party.map(makeCombatant);
     this.enemy = makeCombatant({
@@ -202,6 +204,8 @@ export class Battle {
 
   hit(target, amount, opts = {}) {
     if (!target.alive) return 0;
+    if (this.godMode && target !== this.enemy) return 0; // debug god mode: pack untouched
+    if (this.oneShot && target === this.enemy) amount *= 4; // debug one-shot
     let dmg = Math.max(1, Math.round(amount));
     if (target.armor) dmg = Math.max(1, dmg - target.armor);
     if (target.guard && !opts.pierce) dmg = Math.max(1, Math.round(dmg * 0.5));

@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>LOLAsys // Overworld</title>
-<meta name="description" content="LOLAsys — LotsOfLoveAlwaysys. A Portland pixel overworld and dog-walking RPG with Lola and her whole pack." />
+<meta name="description" content="LOLAsys Ã¢â‚¬â€ LotsOfLoveAlwaysys. A Portland pixel overworld and dog-walking RPG with Lola and her whole pack." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23e63946'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23f1faee'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -13,8 +13,9 @@
   <a href="index.html" class="brand"><span class="brand__tag">LOLASYS</span><span>LotsOfLoveAlwaysys</span></a>
   <nav class="nav">
     <a href="index.html" class="nav__link is-active">Home</a>
-    <a href="resume.html" class="nav__link">Resume</a>
+
     <a href="/wild-pack/" class="nav__link">Dog Walker Pro 3D</a>
+      <a href="contact.html" class="nav__link">Contact</a>
   </nav>
 </header>
 
@@ -28,12 +29,13 @@
   </div>
   <p class="ow-hint">Tap a building, tap the ground, or pick from the menu.</p>
   <nav class="ow-menu" aria-label="Main menu">
-    <button class="ow-item ball-menu-btn" id="bagBtn" type="button">🎒 BAG (<span id="bagCount">0</span>)</button>
-    <a class="ow-item" data-go="resume" href="resume.html">▶ RESUME</a>
-    <a class="ow-item" data-go="game" href="/wild-pack/">▶ DOG WALKER PRO 3D</a>
-    <button class="ow-item ball-menu-btn is-empty" id="homeBallBtn" type="button" style="display:none">🎾 THROW BALL (x<span id="homeBallCount">0</span>)</button>
+    <button class="ow-item ball-menu-btn" id="bagBtn" type="button">BAG (<span id="bagCount">0</span>)</button>
+    <button class="ow-item ball-menu-btn" id="farmBtn" type="button">HOME FARM</button>
+
+    <a class="ow-item" data-go="game" href="/wild-pack/">DOG WALKER PRO 3D</a>
+    <button class="ow-item ball-menu-btn" id="homeBallBtn" type="button" style="display:none">THROW BALL (x<span id="homeBallCount">0</span>)</button>
   </nav>
-  <div class="ow-zoom"><button type="button" id="zoomOut" aria-label="Zoom out">−</button><button type="button" id="zoomIn" aria-label="Zoom in">+</button></div>
+  <div class="ow-zoom"><button type="button" id="zoomOut" aria-label="Zoom out">Ã¢Ë†â€™</button><button type="button" id="zoomIn" aria-label="Zoom in">+</button></div>
 </main>
 <div id="creator" class="creator" hidden>
   <div class="creator-panel">
@@ -42,16 +44,16 @@
     <label class="creator-name">NAME <input id="playerName" maxlength="12" placeholder="YOUR NAME" /></label>
     <label class="creator-name">DISCIPLINE</label>
     <div class="creator-row" style="justify-content:center;">
-      <button type="button" data-cycle="spec:-1">◀</button><b id="optSpec">TRAINER</b><button type="button" data-cycle="spec:1">▶</button>
+      <button type="button" data-cycle="spec:-1">&lt;</button><b id="optSpec">TRAINER</b><button type="button" data-cycle="spec:1">&gt;</button>
     </div>
     <div id="optSpecDesc" class="creator-specdesc">Pack starts strong. Dogs hit harder, and every win drops a treat.</div>
-    <div class="creator-row"><span>BODY</span><button type="button" data-cycle="body:-1">◀</button><b id="optBody">Neutral</b><button type="button" data-cycle="body:1">▶</button></div>
-    <div class="creator-row"><span>SKIN</span><button type="button" data-cycle="skin:-1">◀</button><b id="optSkin">Tan</b><button type="button" data-cycle="skin:1">▶</button></div>
-    <div class="creator-row"><span>HAIR STYLE</span><button type="button" data-cycle="style:-1">◀</button><b id="optStyle">Short</b><button type="button" data-cycle="style:1">▶</button></div>
-    <div class="creator-row"><span>HAIR COLOR</span><button type="button" data-cycle="hair:-1">◀</button><b id="optHair">Brown</b><button type="button" data-cycle="hair:1">▶</button></div>
-    <div class="creator-row"><span>OUTFIT</span><button type="button" data-cycle="outfit:-1">◀</button><b id="optOutfit">Forest</b><button type="button" data-cycle="outfit:1">▶</button></div>
-    <div class="creator-row"><span>HAT</span><button type="button" data-cycle="hat:-1">◀</button><b id="optHat">OFF</b><button type="button" data-cycle="hat:1">▶</button></div>
-    <div class="creator-btns"><button type="button" id="creatorRandom">🎲 RANDOM</button><button type="button" id="creatorStart" class="creator-start">START ▶</button></div>
+    <div class="creator-row"><span>BODY</span><button type="button" data-cycle="body:-1">&lt;</button><b id="optBody">Neutral</b><button type="button" data-cycle="body:1">&gt;</button></div>
+    <div class="creator-row"><span>SKIN</span><button type="button" data-cycle="skin:-1">&lt;</button><b id="optSkin">Tan</b><button type="button" data-cycle="skin:1">&gt;</button></div>
+    <div class="creator-row"><span>HAIR STYLE</span><button type="button" data-cycle="style:-1">&lt;</button><b id="optStyle">Short</b><button type="button" data-cycle="style:1">&gt;</button></div>
+    <div class="creator-row"><span>HAIR COLOR</span><button type="button" data-cycle="hair:-1">&lt;</button><b id="optHair">Brown</b><button type="button" data-cycle="hair:1">&gt;</button></div>
+    <div class="creator-row"><span>OUTFIT</span><button type="button" data-cycle="outfit:-1">&lt;</button><b id="optOutfit">Forest</b><button type="button" data-cycle="outfit:1">&gt;</button></div>
+    <div class="creator-row"><span>HAT</span><button type="button" data-cycle="hat:-1">&lt;</button><b id="optHat">OFF</b><button type="button" data-cycle="hat:1">&gt;</button></div>
+    <div class="creator-btns"><button type="button" id="creatorRandom">Ã°Å¸Å½Â² RANDOM</button><button type="button" id="creatorStart" class="creator-start">START Ã¢â€“Â¶</button></div>
     <div class="creator-sub">Tap the ground to walk around town. Your dogs will follow you, and the people here are worth talking to.</div>
   </div>
 </div>
@@ -86,7 +88,7 @@
 
   // ---- map ----
   const B = [
-    { id: "resume", u: 5, v: 5, ent: [5, 6], label: "RESUME", h: 21 },
+
     { id: "shrine", u: 12, v: 2, ent: [12, 3], label: "SPRING", h: 12 },
     { id: "shop", u: 14, v: 10, ent: [14, 11], label: "THE WANDERING PAW", h: 16 },
     { id: "board", u: 5, v: 18, ent: [5, 17], label: "PACK BOARD", h: 12 },
@@ -103,15 +105,15 @@
     if (edge ? r < 0.7 : (r < 0.1 && !nearB)) set(u, v, "t"); else if (r > 0.94) set(u, v, "f");
   }
   for (let i = 5; i <= 24; i++) set(i, 12, "p"); // main east-west path
-  for (let v = 6; v <= 18; v++) set(5, v, "p"); // west path: Resume to Pack Board
+
   for (let v = 6; v <= 16; v++) set(20, v, "p"); // east path down to the pond's north-east shore
   for (let i = 5; i <= 18; i++) set(i, 4, "p"); // north road (plank bridge over the brook at the falls)
   for (let i = 17; i <= 26; i++) set(i, 6, "p"); // park road
   set(19, 16, "p");
-// trail to Hood (east mountain route) — branches off the east path and winds up to the trailhead
+// trail to Hood (east mountain route) Ã¢â‚¬â€ branches off the east path and winds up to the trailhead
 for (let i = 20; i <= 26; i++) set(i, 13, "p"); // east path spur south
 for (let v = 13; v <= 22; v++) set(26, v, "p"); // up to Hood trailhead
-// trail to Coast (west water route) — branches off the west path and winds down to the trailhead
+// trail to Coast (west water route) Ã¢â‚¬â€ branches off the west path and winds down to the trailhead
 for (let v = 18; v <= 24; v++) set(4, v, "p"); // down to Coast trailhead
 set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "p"); set(4, 24, "p");
   [[19, 17], [20, 17], [17, 18], [18, 18], [19, 18], [20, 18], [21, 18], [17, 19], [18, 19], [19, 19], [20, 19], [21, 19], [18, 20], [19, 20], [20, 20], [19, 21], [22, 19], [23, 19], [24, 19], [22, 20], [23, 20], [24, 20], [22, 21], [23, 21], [24, 21], [23, 22], [24, 22]].forEach(([u, v]) => set(u, v, "w"));
@@ -144,8 +146,28 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
   const npcAt = (pt) => NPCS.find(n => { if (!npcVisible(n)) return false; const c = P(n.u, n.v); return Math.abs(pt.x - c.x) < 14 && pt.y > c.y - 26 && pt.y < c.y + 6; });
   const petSize = (id) => { const d = window.LolaRPG && window.LolaRPG.DEX[id]; return (d && d.size) || 1; };
   let mission = null, navigating = false, hover = null;
+  // Walk-to interact: clicking a building/NPC/board walks you there first,
+  // then the action fires once on arrival. Inspect panels are toggleable:
+  // clicking the same thing while its panel is open steps away (closes it)
+  // instead of re-displaying a freshly shuffled line every time.
+  let pendingApproach = null, openInspect = null;
+  function closeInspect() { const R = window.LolaRPG; if (R && R.closeModal) R.closeModal(); openInspect = null; }
+  function inspectIsOpen(id, title) {
+    if (openInspect !== id) return false;
+    const bar = document.querySelector(".rpg-modal .win-bar");
+    if (bar && bar.textContent.includes(title)) return true;
+    openInspect = null; // stale flag: a different modal replaced ours
+    return false;
+  }
+  function approach(u, v, fn, label) {
+    mission = null; pendingFish = null; pendingGather = null;
+    if (Math.hypot(playerObj.u - u, playerObj.v - v) <= 0.85) { fn(); return; }
+    pendingApproach = { u, v, fn };
+    playerObj.tu = u; playerObj.tv = v; playerObj.hold = 300;
+    if (label) owHint(label, 2200);
+  }
   let ballMode = false, ballThrow = null, fishing = null, pendingFish = null, pendingGather = null, truffleCooldownUntil = 0, lastBallKey = "";
-  const HINT_DEFAULT = "Tap a building, a sparkling node, or the ground — or pick from the menu.";
+  const HINT_DEFAULT = "Tap a building, a sparkling node, or the ground Ã¢â‚¬â€ or pick from the menu.";
   let hintTimer = null;
   function owHint(msg, holdMs) {
     const el = document.querySelector(".ow-hint"); if (!el) return;
@@ -172,12 +194,12 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
   }
   function toggleHomeThrow() {
     const R = window.LolaRPG; if (!R || !playerReady) return;
-    if (!R.state.ballFound) { owHint("🎾 No ball yet. Unlock Lou, then find it in the Wilds.", 3500); return; }
-    if (!R.state.party.includes("LOU")) { owHint("🎾 You have to unlock Lou first.", 3500); return; }
-    if (!ballMode && !(R.state.balls > 0)) { owHint("🎾 Someone already has it.", 2500); return; }
-    if (fishing) { owHint("🎣 Reel in first (click the water).", 2500); return; }
+    if (!R.state.ballFound) { owHint("Ã°Å¸Å½Â¾ No ball yet. Unlock Lou, then find it in the Wilds.", 3500); return; }
+    if (!R.state.party.includes("LOU")) { owHint("Ã°Å¸Å½Â¾ You have to unlock Lou first.", 3500); return; }
+    if (!ballMode && !(R.state.balls > 0)) { owHint("Ã°Å¸Å½Â¾ Someone already has it.", 2500); return; }
+    if (fishing) { owHint("Ã°Å¸Å½Â£ Reel in first (click the water).", 2500); return; }
     ballMode = !ballMode;
-    if (ballMode) owHint("🎾 Tap the ground to throw it.", 3000);
+    if (ballMode) owHint("Ã°Å¸Å½Â¾ Tap the ground to throw it.", 3000);
     else owHint(HINT_DEFAULT);
     syncHomeBallBtn();
   }
@@ -185,7 +207,7 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
     const R = window.LolaRPG, L = playerReady ? playerObj : pets[R ? R.state.lead : "LOLA"];
     const nearLead = L ? Math.hypot(toU - L.u, toV - L.v) < 1.5 : false;
     const weights = { LOU: 55, MIA: 20, LD: 15, LOLA: nearLead ? 10 : 0, SHARK: 5, CASSINI: 0, TRUDIE: 0 };
-    Object.keys(weights).forEach(id => { if ((R.state.petHp[id] ?? 999) <= 0) weights[id] = 0; });
+    Object.keys(weights).forEach(id => { if ((R.state.petHp[id] || 999) <= 0) weights[id] = 0; });
     let total = 0; const entries = [];
     Object.keys(pets).forEach(id => { const w = weights[id] || 0; if (w > 0) { entries.push([id, w]); total += w; } });
     if (!entries.length) return "LOU";
@@ -207,7 +229,7 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
     ballThrow = { phase: "fly", fromU: L ? L.u : tu, fromV: L ? L.v : tv, toU: tu, toV: tv, start: performance.now(), dur: 450, winner: null, detoured: false };
     pendingFish = null;
     ballMode = false;
-    owHint("🎾 Thrown!", 1500);
+    owHint("Ã°Å¸Å½Â¾ Thrown!", 1500);
     lastBallKey = ""; syncHomeBallBtn();
   }
 
@@ -217,37 +239,37 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
     const R = window.LolaRPG; if (!R) return;
     const inv = R.state.inventory || [];
     const sellVals = R.SELL_VALUES || SELL_FALLBACK;
-    const ITEM_ICONS = { cheese: "🧀", truffle: "🍄", bluegill: "🐟", trout: "🐠", golden_koi: "✨", boot: "🥾", tonic: "🧪", elixir: "✨", revive_tonic: "💊", rod: "🎣", flower: "🌸", branch: "🪵", stone: "🪨", apple: "🍎", flower_crown: "🌸", branch_toy: "🪵", flint_charm: "🔶" };
+    const ITEM_ICONS = { cheese: "Ã°Å¸Â§â‚¬", truffle: "Ã°Å¸Ââ€ž", bluegill: "Ã°Å¸ÂÅ¸", trout: "Ã°Å¸ÂÂ ", golden_koi: "Ã¢Å“Â¨", boot: "Ã°Å¸Â¥Â¾", tonic: "Ã°Å¸Â§Âª", elixir: "Ã¢Å“Â¨", revive_tonic: "Ã°Å¸â€™Å ", rod: "Ã°Å¸Å½Â£", flower: "Ã°Å¸Å’Â¸", branch: "Ã°Å¸ÂªÂµ", stone: "Ã°Å¸ÂªÂ¨", apple: "Ã°Å¸ÂÅ½", flower_crown: "Ã°Å¸Å’Â¸", branch_toy: "Ã°Å¸ÂªÂµ", flint_charm: "Ã°Å¸â€Â¶" };
     const rarityOf = id => id === "golden_koi" ? "rar-unique" : ["flower_crown", "branch_toy", "flint_charm", "rod", "elixir"].includes(id) ? "rar-rare" : ["tonic", "revive_tonic"].includes(id) ? "rar-magic" : "rar-common";
     const cells = [];
-    if (R.state.cheese > 0) cells.push(`<div class="inv-cell rar-common"><span class="ic">🧀</span>Cheese ×${R.state.cheese}<br>bait</div>`);
-    inv.forEach(i => { const sell = sellVals[i.id]; cells.push(`<div class="inv-cell ${rarityOf(i.id)}"><span class="ic">${ITEM_ICONS[i.id] || "•"}</span>${ITEM_NAMES[i.id] || i.id} ×${i.qty}${sell ? `<br>${sell}R` : ""}</div>`); });
+    if (R.state.cheese > 0) cells.push(`<div class="inv-cell rar-common"><span class="ic">Ã°Å¸Â§â‚¬</span>Cheese Ãƒâ€”${R.state.cheese}<br>bait</div>`);
+    inv.forEach(i => { const sell = sellVals[i.id]; cells.push(`<div class="inv-cell ${rarityOf(i.id)}"><span class="ic">${ITEM_ICONS[i.id] || "Ã¢â‚¬Â¢"}</span>${ITEM_NAMES[i.id] || i.id} Ãƒâ€”${i.qty}${sell ? `<br>${sell}R` : ""}</div>`); });
     const gridHtml = cells.length ? `<div class="inv-grid">${cells.join("")}</div>` : "";
     const acts = [];
-    const leadId = R.state.lead, leadMax = R.DEX[leadId].hp, leadHp = R.state.petHp[leadId] ?? leadMax;
-    if (R.countItem("truffle") > 0) acts.push({ label: "🍄 EAT TRUFFLE (+2 TREATS)", keepOpen: true, fn: () => { if (R.removeItem("truffle", 1)) { R.state.treats += 2; R.save(); openBag(); } } });
-    if (R.countItem("apple") > 0) acts.push({ label: "🍎 EAT APPLE (HEAL LEAD +15)", keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (leadHp >= leadMax) { owHint(`${leadId} is already at full health.`, 2500); return; } if (R.removeItem("apple", 1)) { R.state.petHp[leadId] = Math.min(leadMax, leadHp + 15); R.save(); openBag(); } } });
-    if (R.countItem("flower") >= 3) acts.push({ label: "🌸 WEAVE FLOWER CROWN (3 FLOWERS)", keepOpen: true, fn: () => { if (R.removeItem("flower", 3) === 3) { R.addItem("flower_crown", 1); openBag(); } } });
-    if (R.countItem("flower_crown") > 0) acts.push({ label: `🌸 WEAR FLOWER CROWN (${leadId})`, keepOpen: true, fn: () => { if (R.removeItem("flower_crown", 1)) { R.state.gear[leadId] = "flower_crown"; R.save(); owHint(`🌸 ${leadId} is wearing a flower crown (+1 DEF, +1 LUCK).`, 3500); openBag(); } } });
-    if (R.countItem("branch") >= 2) acts.push({ label: "🪵 CRAFT BRANCH TOY (2 BRANCHES)", keepOpen: true, fn: () => { if (R.removeItem("branch", 2) === 2) { R.addItem("branch_toy", 1); openBag(); } } });
-    if (R.countItem("branch_toy") > 0) acts.push({ label: R.state.party.includes("LOU") ? "🪵 GIVE BRANCH TOY (LOU, +3 DMG)" : "🪵 BRANCH TOY (NEEDS LOU TO WIELD)", keepOpen: true, fn: () => { if (!R.state.party.includes("LOU")) { owHint("🪵 Lou has to be in your pack to wield the Branch Toy.", 3000); return; } if (R.removeItem("branch_toy", 1)) { R.state.gear.LOU = "branch_toy"; R.save(); owHint("🪵 Lou got the Branch Toy (+3 DMG). Dangerous tail-wagging ensues.", 3500); openBag(); } } });
-    if (R.countItem("stone") >= 2) acts.push({ label: "🪨 CRAFT FLINT CHARM (2 STONES)", keepOpen: true, fn: () => { if (R.removeItem("stone", 2) === 2) { R.addItem("flint_charm", 1); openBag(); } } });
-    if (R.countItem("flint_charm") > 0) acts.push({ label: `🔶 WEAR FLINT CHARM (${leadId})`, keepOpen: true, fn: () => { if (R.removeItem("flint_charm", 1)) { R.state.gear[leadId] = "flint_charm"; R.save(); owHint(`🔶 ${leadId} wears a flint charm (+crit).`, 3500); openBag(); } } });
-    if (R.countItem("tonic") > 0) acts.push({ label: `🧪 USE TONIC (HEALS ${leadId} +40)`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (leadHp >= leadMax) { owHint(`${leadId} is already at full health.`, 2500); return; } if (R.removeItem("tonic", 1)) { R.state.petHp[leadId] = Math.min(leadMax, leadHp + 40); R.save(); openBag(); } } });
-    if (R.countItem("elixir") > 0) acts.push({ label: `✨ USE ELIXIR (FULL HEAL ${leadId})`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (leadHp >= leadMax) { owHint(`${leadId} is already at full health.`, 2500); return; } if (R.removeItem("elixir", 1)) { R.state.petHp[leadId] = leadMax; R.save(); openBag(); } } });
-    if (R.countItem("revive_tonic") > 0) acts.push({ label: "💊 USE REVIVE TONIC", keepOpen: true, fn: () => { const down = [leadId, ...R.state.party].find(id => (R.state.petHp[id] ?? R.DEX[id].hp) <= 0); if (!down) { owHint("Nobody is down right now.", 2500); return; } if (R.removeItem("revive_tonic", 1)) { R.state.petHp[down] = Math.round(R.DEX[down].hp / 2); R.save(); openBag(); owHint(`${down} is back up at half health.`, 3000); } } });
-    const gearLine = R.state.party.map(id => (R.state.gear && R.state.gear[id]) ? `${id}: ${((R.GEAR || {})[R.state.gear[id]] || {}).label || R.state.gear[id]}` : null).filter(Boolean).join(" • ");
+    const leadId = R.state.lead, leadMax = R.DEX[leadId].hp, leadHp = R.state.petHp[leadId] . leadMax;
+    if (R.countItem("truffle") > 0) acts.push({ label: "Ã°Å¸Ââ€ž EAT TRUFFLE (+2 TREATS)", keepOpen: true, fn: () => { if (R.removeItem("truffle", 1)) { R.state.treats += 2; R.save(); openBag(); } } });
+    if (R.countItem("apple") > 0) acts.push({ label: "Ã°Å¸ÂÅ½ EAT APPLE (HEAL LEAD +15)", keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (leadHp >= leadMax) { owHint(`${leadId} is already at full health.`, 2500); return; } if (R.removeItem("apple", 1)) { R.state.petHp[leadId] = Math.min(leadMax, leadHp + 15); R.save(); openBag(); } } });
+    if (R.countItem("flower") >= 3) acts.push({ label: "Ã°Å¸Å’Â¸ WEAVE FLOWER CROWN (3 FLOWERS)", keepOpen: true, fn: () => { if (R.removeItem("flower", 3) === 3) { R.addItem("flower_crown", 1); openBag(); } } });
+    if (R.countItem("flower_crown") > 0) acts.push({ label: `Ã°Å¸Å’Â¸ WEAR FLOWER CROWN (${leadId})`, keepOpen: true, fn: () => { if (R.removeItem("flower_crown", 1)) { R.state.gear[leadId] = "flower_crown"; R.save(); owHint(`Ã°Å¸Å’Â¸ ${leadId} is wearing a flower crown (+1 DEF, +1 LUCK).`, 3500); openBag(); } } });
+    if (R.countItem("branch") >= 2) acts.push({ label: "Ã°Å¸ÂªÂµ CRAFT BRANCH TOY (2 BRANCHES)", keepOpen: true, fn: () => { if (R.removeItem("branch", 2) === 2) { R.addItem("branch_toy", 1); openBag(); } } });
+    if (R.countItem("branch_toy") > 0) acts.push({ label: R.state.party.includes("LOU") ? "Ã°Å¸ÂªÂµ GIVE BRANCH TOY (LOU, +3 DMG)" : "Ã°Å¸ÂªÂµ BRANCH TOY (NEEDS LOU TO WIELD)", keepOpen: true, fn: () => { if (!R.state.party.includes("LOU")) { owHint("Ã°Å¸ÂªÂµ Lou has to be in your pack to wield the Branch Toy.", 3000); return; } if (R.removeItem("branch_toy", 1)) { R.state.gear.LOU = "branch_toy"; R.save(); owHint("Ã°Å¸ÂªÂµ Lou got the Branch Toy (+3 DMG). Dangerous tail-wagging ensues.", 3500); openBag(); } } });
+    if (R.countItem("stone") >= 2) acts.push({ label: "Ã°Å¸ÂªÂ¨ CRAFT FLINT CHARM (2 STONES)", keepOpen: true, fn: () => { if (R.removeItem("stone", 2) === 2) { R.addItem("flint_charm", 1); openBag(); } } });
+    if (R.countItem("flint_charm") > 0) acts.push({ label: `Ã°Å¸â€Â¶ WEAR FLINT CHARM (${leadId})`, keepOpen: true, fn: () => { if (R.removeItem("flint_charm", 1)) { R.state.gear[leadId] = "flint_charm"; R.save(); owHint(`Ã°Å¸â€Â¶ ${leadId} wears a flint charm (+crit).`, 3500); openBag(); } } });
+    if (R.countItem("tonic") > 0) acts.push({ label: `Ã°Å¸Â§Âª USE TONIC (HEALS ${leadId} +40)`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (leadHp >= leadMax) { owHint(`${leadId} is already at full health.`, 2500); return; } if (R.removeItem("tonic", 1)) { R.state.petHp[leadId] = Math.min(leadMax, leadHp + 40); R.save(); openBag(); } } });
+    if (R.countItem("elixir") > 0) acts.push({ label: `Ã¢Å“Â¨ USE ELIXIR (FULL HEAL ${leadId})`, keepOpen: true, fn: () => { if (leadHp <= 0) { owHint(`${leadId} is down. Use a Revive Tonic instead.`, 3000); return; } if (leadHp >= leadMax) { owHint(`${leadId} is already at full health.`, 2500); return; } if (R.removeItem("elixir", 1)) { R.state.petHp[leadId] = leadMax; R.save(); openBag(); } } });
+    if (R.countItem("revive_tonic") > 0) acts.push({ label: "Ã°Å¸â€™Å  USE REVIVE TONIC", keepOpen: true, fn: () => { const down = [leadId, ...R.state.party].find(id => (R.state.petHp[id] . R.DEX[id].hp) <= 0); if (!down) { owHint("Nobody is down right now.", 2500); return; } if (R.removeItem("revive_tonic", 1)) { R.state.petHp[down] = Math.round(R.DEX[down].hp / 2); R.save(); openBag(); owHint(`${down} is back up at half health.`, 3000); } } });
+    const gearLine = R.state.party.map(id => (R.state.gear && R.state.gear[id]) ? `${id}: ${((R.GEAR || {})[R.state.gear[id]] || {}).label || R.state.gear[id]}` : null).filter(Boolean).join(" Ã¢â‚¬Â¢ ");
     const sellTotal = inv.reduce((s, i) => s + ((sellVals[i.id] || 0) * i.qty), 0);
-    if (sellTotal > 0) acts.push({ label: `💰 SELL FINDS (+${sellTotal}R)`, keepOpen: true, fn: () => { R.sellAll(); openBag(); } });
-    R.openModal({ tag: "BAG", title: "INVENTORY", wide: true, cls: "bag", body: cells.length ? gridHtml + `<div class="bag-stats">💰 Rupees: <b>${R.state.rupees}</b> | 🍖 Treats: <b>${R.state.treats}</b> | 🎾 Balls: <b>${R.state.balls || 0}</b>${gearLine ? `<br>✨ Worn gear: ${gearLine}` : ""}<br>💰 Sell value in bag: <b>${sellTotal}R</b> (the Paw buys finds)</div>` : "🎒 Your bag is empty for now.<br>Buy cheese from Cassini, fish the pond, or tap the sparkling grove nodes around the park, shrine, and pond shore.", actions: acts });
+    if (sellTotal > 0) acts.push({ label: `Ã°Å¸â€™Â° SELL FINDS (+${sellTotal}R)`, keepOpen: true, fn: () => { R.sellAll(); openBag(); } });
+    R.openModal({ tag: "BAG", title: "INVENTORY", wide: true, cls: "bag", body: cells.length ? gridHtml + `<div class="bag-stats">Ã°Å¸â€™Â° Rupees: <b>${R.state.rupees}</b> | Ã°Å¸Ââ€“ Treats: <b>${R.state.treats}</b> | Ã°Å¸Å½Â¾ Balls: <b>${R.state.balls || 0}</b>${gearLine ? `<br>Ã¢Å“Â¨ Worn gear: ${gearLine}` : ""}<br>Ã°Å¸â€™Â° Sell value in bag: <b>${sellTotal}R</b> (the Paw buys finds)</div>` : "Ã°Å¸Å½â€™ Your bag is empty for now.<br>Buy cheese from Cassini, fish the pond, or tap the sparkling grove nodes around the park, shrine, and pond shore.", actions: acts });
   }
   const SHRINE_TIPS = [
-    "🎾 Lou wants that ball more than anything. Mia and LD are the next most likely to fetch it. Lola will only bother if it lands near you.",
-    "🧀 Cassini sells cheese, and cheese makes good fishing bait. Fish you catch can be sold back to him for Rupees.",
-    "🍄 Trudie won't fetch. She would rather sniff out truffles, which you can eat for treats or sell for Rupees.",
-    "📌 Oona keeps the Pack Board posted by her corner — lost balls, trail conditions, and the occasional free treat.",
-    "👀 LD takes the long way to everything. She is blind, unbothered, and still usually first.",
-    "📜 Kari keeps the Resume tab open for visitors. Reaching Level 2 lets her stamp it officially."
+    "Ã°Å¸Å½Â¾ Lou wants that ball more than anything. Mia and LD are the next most likely to fetch it. Lola will only bother if it lands near you.",
+    "Ã°Å¸Â§â‚¬ Cassini sells cheese, and cheese makes good fishing bait. Fish you catch can be sold back to him for Rupees.",
+    "Ã°Å¸Ââ€ž Trudie won't fetch. She would rather sniff out truffles, which you can eat for treats or sell for Rupees.",
+    "Ã°Å¸â€œÅ’ Oona keeps the Pack Board posted by her corner Ã¢â‚¬â€ lost balls, trail conditions, and the occasional free treat.",
+    "Ã°Å¸â€˜â‚¬ LD takes the long way to everything. She is blind, unbothered, and still usually first.",
+
   ];
   let shrineTipIdx = 0;
   const PARK_LINES = [
@@ -258,45 +280,67 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
   let parkLineIdx = 0;
   function openPark() {
     const R = window.LolaRPG; if (!R) return;
+    if (inspectIsOpen("park", "THE DOG PARK")) { closeInspect(); return; }
     let bonus = "";
-    if (!R.state.parkVisited) { R.state.parkVisited = true; R.state.treats = (R.state.treats || 0) + 3; R.save(); bonus = "<br><br>🎾 You spot 3 treats left on the bench. (+3 treats)"; }
-    R.openModal({ tag: "NORTH-EAST CORNER", title: "THE DOG PARK", body: PARK_LINES[parkLineIdx++ % PARK_LINES.length] + bonus });
+    if (!R.state.parkVisited) { R.state.parkVisited = true; R.state.treats = (R.state.treats || 0) + 3; R.save(); bonus = "<br><br>Ã°Å¸Å½Â¾ You spot 3 treats left on the bench. (+3 treats)"; }
+    openInspect = "park";
+    const lines = PARK_LINES.map((l) => `<div style="border-left:3px solid #52b788;background:#0d0f0c;padding:6px 8px;margin:6px 0">${l}</div>`).join("");
+    R.openModal({ tag: "NORTH-EAST CORNER", title: "THE DOG PARK", body: "Fenced grass, one bench, and a sign that says HAVE FUN. The bench plaque reads:" + lines + bonus + "<br><em>Click the park again to step away Ã¢â‚¬â€ the plaque doesn't change, no matter how many times you read it.</em>", actions: [{ label: "Ã°Å¸Å½Â¾ THROW THE BALL", fn: () => { toggleHomeThrow(); } }], onClose: () => { if (openInspect === "park") openInspect = null; } });
   }
   const BOARD_NOTES = [
-    "LOST: one (1) tennis ball, answers to a squeak. Reward: gratitude and tail wags. — LOU",
-    "Trail report: Hood side is muddy past the creek. Coast side is windy and perfect. — HUNTER",
+    "LOST: one (1) tennis ball, answers to a squeak. Reward: gratitude and tail wags. - LOU",
+    "Trail report: Hood side is muddy past the creek. Coast side is windy and perfect. Ramble on. - HUNTER",
+    "How to find the pack: earn Lola's trust on the Hood trail or Lou's on the Coast trail. Oona & Hunter hold camp. Hazel naps by Mirror Lake. Rita swims Nehalem pond (cowboy hat, will not sit still). - OONA",
     "Free collars by the Paw while they last. Cassini is feeling generous. (She is not.)",
-    "Reminder to walkers: drink at the spring. Cold water, warm pack. — KARI",
-    "Found: one very proud dog who carried a stick three blocks. Owner reclaimed it. The stick stayed. — OONA",
+    "Reminder to walkers: drink at the spring. Cold water, warm pack. - KARI",
+    "Reports of my nap were greatly exaggerated. Also I ate the evidence. - HUNTER"
   ];
-  let boardIdx = 0;
   function openPackBoard() {
     const R = window.LolaRPG; if (!R) return;
+    if (inspectIsOpen("board", "PACK BOARD")) { closeInspect(); return; }
     let bonus = "";
-    if (!R.state.boardRead) { R.state.boardRead = true; R.state.treats = (R.state.treats || 0) + 2; R.save(); bonus = "<br><br>🍖 Someone left 2 treats under the board. (+2 treats)"; }
-    R.openModal({ tag: "SOUTH-WEST CORNER", title: "PACK BOARD", body: "📌 " + BOARD_NOTES[boardIdx++ % BOARD_NOTES.length] + bonus });
+    if (!R.state.boardRead) { R.state.boardRead = true; R.state.treats = (R.state.treats || 0) + 2; R.save(); bonus = "<br><br>Ã°Å¸Ââ€“ Someone left 2 treats under the board. (+2 treats)"; }
+    openInspect = "board";
+    const notes = BOARD_NOTES.map((n, i) => `<div style="border-left:3px solid #e9c46a;background:#0d0f0c;padding:6px 8px;margin:6px 0"><b>NOTE ${i + 1}</b> Ã¢â‚¬â€ ${n}</div>`).join("");
+    R.openModal({ tag: "SOUTH-WEST CORNER", title: "PACK BOARD", wide: true, body: "Ã°Å¸â€œÅ’ <em>Oona's board, every note pinned where she left it.</em>" + notes + bonus + "<br><em>Click the board again (or CLOSE) to step away. The notes stay put.</em>", onClose: () => { if (openInspect === "board") openInspect = null; } });
   }
-  function showShrineTip() {
+  function openTrailhead(route) {
     const R = window.LolaRPG; if (!R) return;
-    const tip = SHRINE_TIPS[shrineTipIdx++ % SHRINE_TIPS.length];
+    const hood = route === "hood";
+    if (inspectIsOpen(route, hood ? "HOOD TRAIL" : "COAST TRAIL")) { closeInspect(); return; }
+    openInspect = route;
+    R.openModal({
+      tag: hood ? "EAST TRAILHEAD" : "WEST TRAILHEAD", title: hood ? "HOOD TRAIL" : "COAST TRAIL",
+      body: hood
+        ? "Ã°Å¸Â¥Â¾ Stone arch, pine smell, mountain weather. The Hood route runs <b>Sandy Foothills Ã¢â€ â€™ Mirror Lake Ã¢â€ â€™ Timberline Lodge</b>. Earn Lola's trust on the first stretch, clear each area to open the trail onward, and sign the summit register at the top."
+        : "Ã°Å¸Å’Å  Dock pilings, a buoy, and wind off the water. The Coast route runs <b>Clover Park Ã¢â€ â€™ Nehalem Bay Ã¢â€ â€™ Newport</b>. Earn Lou's trust first, fish the bay with Marlowe paying best, and clear each stretch to reach the bayfront.",
+      actions: [{ label: hood ? "Ã°Å¸Â¥Â¾ START THE HIKE" : "Ã°Å¸Å’Å  HEAD FOR THE COAST", fn: () => { window.location.href = "/wild-pack/?trail=" + route; } }],
+      onClose: () => { if (openInspect === route) openInspect = null; }
+    });
+  }
+  function showShrineTip(tipText) {
+    const R = window.LolaRPG; if (!R) return;
+    if (inspectIsOpen("shrine", "THE SPRING") && !tipText) { closeInspect(); return; }
+    openInspect = "shrine";
     R.openModal({
       tag: "SPRING SHRINE", title: "THE SPRING",
-      body: "Cold water comes up out of the rock here and tips over the ledge. That's where the brook starts — follow it down to the pond. Travelers leave a stone on the cairn, a tip for the next walker, then take a drink.<br><br>" + tip,
-      actions: [{ label: "🥤 DRINK FROM THE SPRING (+15 HP ALL)", fn: () => {
+      body: "Cold water comes up out of the rock here and tips over the ledge. That's where the brook starts Ã¢â‚¬â€ follow it down to the pond. Travelers leave a stone on the cairn, a tip for the next walker, then take a drink." + (tipText ? "<br><br>Ã°Å¸â€œÅ’ " + tipText : "<br><br><em>There's a tip carved on the cairn if you want one.</em>"),
+      onClose: () => { if (openInspect === "shrine") openInspect = null; },
+      actions: [{ label: "Ã°Å¸â€œÅ’ READ THE CAIRN TIP", keepOpen: true, fn: () => { const tip = SHRINE_TIPS[shrineTipIdx++ % SHRINE_TIPS.length]; showShrineTip(tip); } }, { label: "Ã°Å¸Â¥Â¤ DRINK FROM THE SPRING (+15 HP ALL)", fn: () => {
         let healed = false;
-        R.state.party.forEach(id => { const cur = R.state.petHp[id] ?? R.DEX[id].hp; if (cur > 0 && cur < R.DEX[id].hp) healed = true; R.state.petHp[id] = cur > 0 ? Math.min(R.DEX[id].hp, cur + 15) : cur; });
+        R.state.party.forEach(id => { const cur = R.state.petHp[id] . R.DEX[id].hp; if (cur > 0 && cur < R.DEX[id].hp) healed = true; R.state.petHp[id] = cur > 0 ? Math.min(R.DEX[id].hp, cur + 15) : cur; });
         const regrown = R.state.harvested && Object.keys(R.state.harvested).length > 0;
         R.state.harvested = {};
         R.save();
-        owHint((healed ? "🥤 Cold spring water. Your party feels a little better (+15 HP)." : "🥤 Cold spring water. Your party is already in fine shape.") + (regrown ? " The grove nodes have regrown." : ""), 3500);
-      } }, { label: "📋 QUEST JOURNAL", fn: () => R.openQuestJournal() }]
+        owHint((healed ? "Ã°Å¸Â¥Â¤ Cold spring water. Your party feels a little better (+15 HP)." : "Ã°Å¸Â¥Â¤ Cold spring water. Your party is already in fine shape.") + (regrown ? " The grove nodes have regrown." : ""), 3500);
+      } }, { label: "Ã°Å¸â€œâ€¹ QUEST JOURNAL", fn: () => R.openQuestJournal() }]
     });
   }
-  const NODE_ICON = { flower: "🌸", branch: "🪵", stone: "🪨", apple: "🍎" };
+  const NODE_ICON = { flower: "Ã°Å¸Å’Â¸", branch: "Ã°Å¸ÂªÂµ", stone: "Ã°Å¸ÂªÂ¨", apple: "Ã°Å¸ÂÅ½" };
   const NODE_USE = { flower: "Weave 3 into a flower crown in your Bag.", branch: "Craft a Branch Toy with 2 in your Bag.", stone: "Craft a Flint Charm with 2 in your Bag.", apple: "Eat one in your Bag to heal your lead, or sell it." };
   function harvestNode(n) {
     const R = window.LolaRPG; if (!R) return;
-    if (R.state.harvested && R.state.harvested[n.id]) { owHint("🌱 Already gathered — drink at the spring to regrow the grove.", 3000); return; }
+    if (R.state.harvested && R.state.harvested[n.id]) { owHint("Ã°Å¸Å’Â± Already gathered Ã¢â‚¬â€ drink at the spring to regrow the grove.", 3000); return; }
     R.state.harvested = R.state.harvested || {};
     R.state.harvested[n.id] = true;
     const lead = R.state.lead;
@@ -306,7 +350,7 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
     else if (n.kind === "stone" && lead === "SHARK") { amt = 2; bonus = " Shark cracked loose an extra stone."; }
     R.addItem(n.kind, amt);
     if (R.sfx) R.sfx("pickup");
-    owHint(`${NODE_ICON[n.kind]} Gathered ${ITEM_NAMES[n.kind]} ×${amt}.${bonus} ${NODE_USE[n.kind]}`, 4000);
+    owHint(`${NODE_ICON[n.kind]} Gathered ${ITEM_NAMES[n.kind]} Ãƒâ€”${amt}.${bonus} ${NODE_USE[n.kind]}`, 4000);
   }
   function drawNode(n, t) {
     const { x, y } = P(n.u, n.v);
@@ -346,8 +390,8 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
   }
   function startFishing(u, v) {
     const R = window.LolaRPG; if (!R) return;
-    if (!R.countItem("rod")) { owHint("🎣 You need a fishing rod. Cassini sells them at the shop.", 4000); return; }
-    if (!R.state.cheese) { owHint("🎣 You need bait. Cassini sells cheese by the shop.", 4000); return; }
+    if (!R.countItem("rod")) { owHint("Ã°Å¸Å½Â£ You need a fishing rod. Cassini sells them at the shop.", 4000); return; }
+    if (!R.state.cheese) { owHint("Ã°Å¸Å½Â£ You need bait. Cassini sells cheese by the shop.", 4000); return; }
     const dist = Math.hypot(playerObj.u - u, playerObj.v - v);
     if (dist > 2.2) {
       const spots = []; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const x = u + dx, y = v + dy; if (x >= 1 && y >= 1 && x < N - 1 && y < N - 1 && T[y][x] !== "w") spots.push([x, y]); }
@@ -356,34 +400,34 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
       pool.sort((a, b) => Math.hypot(a[0] - playerObj.u, a[1] - playerObj.v) - Math.hypot(b[0] - playerObj.u, b[1] - playerObj.v));
       pendingFish = { u, v, su: pool.length ? pool[0][0] : u, sv: pool.length ? pool[0][1] : v };
       if (pool.length) { playerObj.tu = pool[0][0]; playerObj.tv = pool[0][1]; playerObj.hold = 300; }
-      owHint("🎣 Heading to the pond. You'll cast when you get there.", 3000);
+      owHint("Ã°Å¸Å½Â£ Heading to the pond. You'll cast when you get there.", 3000);
       return;
     }
     pendingFish = null;
     R.state.cheese--; R.save();
     const now = performance.now();
     fishing = { phase: "wait", u, v, start: now, biteAt: now + 1200 + Math.random() * 1800, biteStart: 0 };
-    owHint("🎣 Cast out. Wait for it...", 2500);
+    owHint("Ã°Å¸Å½Â£ Cast out. Wait for it...", 2500);
   }
   function resolveFishingClick() {
     const R = window.LolaRPG; if (!R || !fishing) return;
     if (fishing.phase === "wait") {
       R.state.cheese = (R.state.cheese || 0) + 1; R.save();
       fishing = null;
-      owHint("🎣 Reeled in early. Your cheese is saved.", 2500);
+      owHint("Ã°Å¸Å½Â£ Reeled in early. Your cheese is saved.", 2500);
       return;
     }
     const roll = Math.random();
-    if (roll < 0.15) { R.addItem("boot", 1); owHint("🥾 You caught a boot. It's in your bag, and Cassini will pay 1R for it.", 4000); }
-    else if (roll < 0.55) { R.addItem("bluegill", 1); owHint("🐟 Bluegill caught. It sells to Cassini for 8R.", 4000); }
-    else if (roll < 0.9) { R.addItem("trout", 1); owHint("🐟 Trout caught. It sells to Cassini for 20R.", 4000); }
-    else { R.state.xp += 5; R.addItem("golden_koi", 1); owHint("✨ Golden Koi caught! It sells for 75R, and you gained +5 XP.", 4500); }
+    if (roll < 0.15) { R.addItem("boot", 1); owHint("Ã°Å¸Â¥Â¾ You caught a boot. It's in your bag, and Cassini will pay 1R for it.", 4000); }
+    else if (roll < 0.55) { R.addItem("bluegill", 1); owHint("Ã°Å¸ÂÅ¸ Bluegill caught. It sells to Cassini for 8R.", 4000); }
+    else if (roll < 0.9) { R.addItem("trout", 1); owHint("Ã°Å¸ÂÅ¸ Trout caught. It sells to Cassini for 20R.", 4000); }
+    else { R.state.xp += 5; R.addItem("golden_koi", 1); owHint("Ã¢Å“Â¨ Golden Koi caught! It sells for 75R, and you gained +5 XP.", 4500); }
     fishing = null;
   }
 
   const LOOK_FALLBACK = { skinCols: ["#f7d7b5", "#eabb90", "#c98a5a", "#9a5f38", "#6f4127"], hairCols: ["#2b2b2b", "#6b4423", "#c98a3d", "#d9d9d9", "#b03a2e", "#3d6db5"], outfitCols: ["#2d6a4f", "#b03a2e", "#2f4fa3", "#e0a100", "#6d597a", "#22252a"] };
   function lookCols() { const R = window.LolaRPG; return (R && R.LOOKS) || LOOK_FALLBACK; }
-  function lookFromState(p) { const C = lookCols(); return { skin: C.skinCols[p.skin ?? 2], hair: C.hairCols[p.hair ?? 1], style: p.style ?? 0, outfit: C.outfitCols[p.outfit ?? 0], body: p.body ?? 2, hat: p.hat === true || p.hat === 1 }; }
+  function lookFromState(p) { const C = lookCols(); return { skin: C.skinCols[p.skin || 2], hair: C.hairCols[p.hair || 1], style: p.style || 0, outfit: C.outfitCols[p.outfit || 0], body: p.body || 2, hat: p.hat === true || p.hat === 1 }; }
   function drawFigure(c2, x, y, s, look) {
     const R = (rx, ry, w, h, col) => { c2.fillStyle = col; c2.fillRect(x + rx * s, y + ry * s, w * s, h * s); };
     R(-4, -6, 3, 5, "#2b2f36"); R(1, -6, 3, 5, "#2b2f36");
@@ -425,7 +469,7 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
     if (R && R.state.player) {
       playerReady = true;
       const p = R.state.player;
-      lookTmp.skin = p.skin ?? 2; lookTmp.hair = p.hair ?? 1; lookTmp.style = p.style ?? 0; lookTmp.outfit = p.outfit ?? 0; lookTmp.body = p.body ?? 2; lookTmp.spec = Math.max(0, ["Trainer", "Runner", "Keeper"].indexOf(p.spec)); if (typeof p.spec === "number") lookTmp.spec = p.spec; lookTmp.hat = p.hat ? 1 : 0;
+      lookTmp.skin = p.skin || 2; lookTmp.hair = p.hair || 1; lookTmp.style = p.style || 0; lookTmp.outfit = p.outfit || 0; lookTmp.body = p.body || 2; lookTmp.spec = Math.max(0, ["Trainer", "Runner", "Keeper"].indexOf(p.spec)); if (typeof p.spec === "number") lookTmp.spec = p.spec; lookTmp.hat = p.hat ? 1 : 0;
       if (el) el.hidden = true;
       return;
     }
@@ -486,14 +530,15 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
       if (playerObj.hold > 0) playerObj.hold -= dt;
     }
     if (pendingFish && playerReady) {
-      const pfx = pendingFish.su ?? pendingFish.u, pfy = pendingFish.sv ?? pendingFish.v;
+      const pfx = pendingFish.su . pendingFish.u, pfy = pendingFish.sv . pendingFish.v;
       if (Math.hypot(playerObj.u - pfx, playerObj.v - pfy) <= 0.3 || Math.hypot(playerObj.u - pendingFish.u, playerObj.v - pendingFish.v) <= 2.2) { const pf = pendingFish; pendingFish = null; startFishing(pf.u, pf.v); }
     }
     if (pendingGather && playerReady && Math.hypot(playerObj.u - pendingGather.u, playerObj.v - pendingGather.v) <= 0.7) { const gn = pendingGather; pendingGather = null; harvestNode(gn); }
+    if (pendingApproach && playerReady && Math.hypot(playerObj.u - pendingApproach.u, playerObj.v - pendingApproach.v) <= 0.85) { const pa = pendingApproach; pendingApproach = null; pa.fn(); }
     if (fishing) {
       const nowF = performance.now();
-      if (fishing.phase === "wait" && nowF >= fishing.biteAt) { fishing.phase = "bite"; fishing.biteStart = nowF; owHint("❗ Now. Click!", 1500); }
-      else if (fishing.phase === "bite" && nowF - fishing.biteStart > 800) { fishing = null; owHint("🎣 It got away.", 2500); }
+      if (fishing.phase === "wait" && nowF >= fishing.biteAt) { fishing.phase = "bite"; fishing.biteStart = nowF; owHint("Ã¢Ââ€” Now. Click!", 1500); }
+      else if (fishing.phase === "bite" && nowF - fishing.biteStart > 800) { fishing = null; owHint("Ã°Å¸Å½Â£ It got away.", 2500); }
     }
     if (ballThrow) {
       const nowB = performance.now(), bw = ballThrow.winner ? pets[ballThrow.winner] : null;
@@ -505,17 +550,17 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
         if (R2 && R2.state.party.includes("TRUDIE") && nowB >= truffleCooldownUntil && Math.random() < 0.35) {
           truffleCooldownUntil = nowB + 60000;
           R2.addItem("truffle", 1);
-          owHint("🍄 Trudie found a truffle instead. It's in your bag.", 4000);
-        } else if (ballThrow.winner === "LD") owHint("🐕 LD takes the long way. Classic LD.", 3000);
+          owHint("Ã°Å¸Ââ€ž Trudie found a truffle instead. It's in your bag.", 4000);
+        } else if (ballThrow.winner === "LD") owHint("Ã°Å¸Ââ€¢ LD takes the long way. Classic LD.", 3000);
         else owHint(`${ballThrow.winner} is going for it.`, 2500);
       } else if (ballThrow.phase === "fetch" && bw && Math.hypot(bw.u - ballThrow.toU, bw.v - ballThrow.toV) < 0.18) {
-        if (ballThrow.winner === "LOLA") { ballThrow.phase = "hold"; ballThrow.holdUntil = nowB + 2500; owHint("🐕 Lola got it. She won't drop it yet.", 3000); }
+        if (ballThrow.winner === "LOLA") { ballThrow.phase = "hold"; ballThrow.holdUntil = nowB + 2500; owHint("Ã°Å¸Ââ€¢ Lola got it. She won't drop it yet.", 3000); }
         else { ballThrow.phase = "return"; ballThrow.returnStart = nowB; }
       } else if (ballThrow.phase === "hold" && nowB >= ballThrow.holdUntil) {
         ballThrow.phase = "return"; ballThrow.returnStart = nowB;
       } else if (ballThrow.phase === "return" && L && bw && ((nowB - ballThrow.returnStart > 700 && Math.hypot(bw.u - L.u, bw.v - L.v) < 0.6) || nowB - ballThrow.returnStart > 3200)) {
         completeBallReturn();
-        owHint("🎾 Back in your bag.", 2500);
+        owHint("Ã°Å¸Å½Â¾ Back in your bag.", 2500);
       }
       if (ballThrow && nowB - ballThrow.start > 14000) completeBallReturn();
     }
@@ -524,7 +569,7 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
       let spd = 0.022;
       const fetching = ballThrow && ballThrow.winner === id && (ballThrow.phase === "fetch" || ballThrow.phase === "hold");
       const carrying = ballThrow && ballThrow.winner === id && ballThrow.phase === "return";
-      const fainted = (window.LolaRPG?.state.petHp?.[id] ?? 999) <= 0;
+      const fainted = (window.LolaRPG?.state.petHp?.[id] || 999) <= 0;
       if (fainted) { pt.tu = pt.u; pt.tv = pt.v; }
       else if (fetching) {
         spd = 0.055;
@@ -596,18 +641,32 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
 
   function building(b, t) {
     const { x, y } = P(b.u, b.v), hot = hover === b.id;
-    if (b.id === "resume") {
-      box(x, y, 16, 8, 19, "#c9d1d9", "#8d99ae", "#6c7a8d");
-      box(x, y - 19, 11, 5, 7, "#f4a261", "#c97d3e", "#a8642d");
-      g.fillStyle = "#1b2430"; g.fillRect(x + 4, y - 5, 5, 9);
-      g.fillStyle = "#6f4e37"; g.fillRect(x - 1, y - 40, 2, 15); g.fillStyle = "#ffd166"; g.fillRect(x, y - 40, 7 + Math.sin(t * 5) * 2, 4);
+    if (b.id === "contact") {
+      // Big floating bone (throw me a bone / contact)
+      const bob = Math.sin(t * 1.8) * 3;
+      const by = y - 18 + bob;
+      g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(x, y + 6, 14, 4, 0, 0, 6.3); g.fill();
+      // bone shaft
+      g.fillStyle = "#f3ecd7"; g.fillRect(x - 14, by - 5, 28, 10);
+      g.fillStyle = "#e6dcc0"; g.fillRect(x - 12, by - 3, 24, 6);
+      // bone ends
+      const knob = (kx, ky) => { g.fillStyle = "#f3ecd7"; g.beginPath(); g.arc(kx, ky - 4, 5, 0, 6.3); g.fill(); g.beginPath(); g.arc(kx, ky + 4, 5, 0, 6.3); g.fill(); g.fillStyle = "#e6dcc0"; g.beginPath(); g.arc(kx, ky - 4, 3, 0, 6.3); g.fill(); g.beginPath(); g.arc(kx, ky + 4, 3, 0, 6.3); g.fill(); };
+      knob(x - 14, by);
+      knob(x + 14, by);
+      // little sparkles
+      g.fillStyle = "#ffd166";
+      const sx = Math.sin(t * 2.4) * 10;
+      g.fillRect(x - 22 + sx, by - 16, 2, 2);
+      g.fillRect(x + 20 - sx, by + 12, 2, 2);
+      // sign
+      g.fillStyle = "#6f4e37"; g.fillRect(x - 1, y - 2, 2, 10);
     } else if (b.id === "shop") {
       box(x, y, 16, 8, 10, "#b08968", "#7a5a3a", "#5c3a21");
       box(x, y - 10, 18, 9, 4, "#52b788", "#2d6a4f", "#1b4332");
       g.fillStyle = "#ffd166"; g.fillRect(x - 9, y - 13, 4, 3); g.fillRect(x - 2, y - 14, 4, 4); g.fillRect(x + 5, y - 13, 4, 3);
     } else if (b.id === "shrine") {
       // The spring: a rock-ringed pool at the lip of the falls. Water pushes
-      // up here and tips over the edge — that's where the brook begins.
+      // up here and tips over the edge Ã¢â‚¬â€ that's where the brook begins.
       g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(x, y + 4, 21, 7, 0, 0, 6.3); g.fill();
       const rock = (rx, ry, rw, rh, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(rx, ry, rw, rh, 0, 0, 6.3); g.fill(); };
       rock(x - 14, y - 4, 8, 5, "#6c7a8d");
@@ -622,7 +681,7 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
       for (let i = 0; i < 3; i++) { const bt = (t * 0.8 + i * 0.37) % 1; g.fillStyle = "rgba(234,244,244," + (0.85 * (1 - bt)) + ")"; g.beginPath(); g.arc(x + 1 + Math.sin(i * 5 + t) * 3, y + 1 - bt * 5, 1.1, 0, 6.3); g.fill(); } // spring bubbles
       for (let i = 0; i < 4; i++) { const fx = x - 2 + i * 5, off = (t * 16 + i * 6) % 12; g.fillStyle = "rgba(144,224,239,.8)"; g.fillRect(fx, y + 1 + off * 0.3, 2, 4 + off * 0.5); } // spill over the lip
       for (let i = 0; i < 2; i++) { const st = (t * 0.5 + i * 0.5) % 1; g.fillStyle = "rgba(241,250,238," + (0.25 * (1 - st)) + ")"; g.beginPath(); g.ellipse(x - 3 + Math.sin(t + i * 2) * 3, y - 13 - st * 10, 3 + st * 3, 2 + st * 2, 0, 0, 6.3); g.fill(); } // steam
-      g.fillStyle = "#6c7a8d"; g.fillRect(x - 17, y, 8, 3); // cairn — travelers leave their tip on it
+      g.fillStyle = "#6c7a8d"; g.fillRect(x - 17, y, 8, 3); // cairn Ã¢â‚¬â€ travelers leave their tip on it
       g.fillStyle = "#8d99ae"; g.fillRect(x - 16, y - 3, 6, 3);
       g.fillStyle = "#adb5bd"; g.fillRect(x - 15, y - 6, 4, 3);
       g.fillStyle = "#ffd166"; g.fillRect(x - 14, y - 8, 2, 2);
@@ -681,7 +740,7 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
         else { g.fillStyle = "#f1faee"; g.fillRect(-2, -16, 4, 2); g.fillRect(-6, -16, 3, 1); g.fillRect(3, -16, 3, 1); g.fillStyle = "#f9a8d4"; g.fillRect(-1, -16, 2, 1); }
       }
     } else {
-      // Yellow labs — Kari, Oona & Hunter are all labs; accessories tell them apart
+      // Yellow labs Ã¢â‚¬â€ Kari, Oona & Hunter are all labs; accessories tell them apart
       g.fillStyle = "#e3b356"; g.fillRect(-6, -13, 12, 11); g.fillRect(-5, -20, 10, 8);
       g.fillStyle = "#b97f2e"; g.fillRect(-7, -20, 3, 7); g.fillRect(4, -20, 3, 7);
       g.fillStyle = "#e3b356"; g.fillRect(-5, -3, 3, 3); g.fillRect(2, -3, 3, 3);
@@ -731,6 +790,32 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
     g.fillStyle = "rgba(10,14,13,.88)"; g.fillRect(lp.x - lw / 2, lp.y - 34, lw, 11);
     g.strokeStyle = "#2d6a4f"; g.lineWidth = 1; g.strokeRect(lp.x - lw / 2 + .5, lp.y - 33.5, lw - 1, 10);
     g.fillStyle = "#f1faee"; g.fillText("DOG PARK", lp.x - lw / 2 + 4, lp.y - 25);
+  }
+
+  function drawVan() {
+    // A boxy early-90s full-size van (no name/branding). Parked by the river.
+    const p = P(18, 14.5);
+    const x = p.x, y = p.y;
+    g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(x, y + 8, 28, 7, 0, 0, 6.3); g.fill();
+    // body
+    g.fillStyle = "#d7d2c8"; g.fillRect(x - 26, y - 18, 52, 22);
+    g.fillStyle = "#c8c1b4"; g.fillRect(x - 26, y - 18, 52, 4);
+    // nose/hood
+    g.fillStyle = "#d0cbc0"; g.fillRect(x + 18, y - 10, 12, 14);
+    // windows
+    g.fillStyle = "#8ecae6"; g.fillRect(x + 20, y - 16, 8, 7);
+    g.fillStyle = "#7bb8d6"; g.fillRect(x - 20, y - 15, 10, 7); g.fillRect(x - 8, y - 15, 10, 7); g.fillRect(x + 4, y - 15, 10, 7);
+    // trim/bumper
+    g.fillStyle = "#5c5c5c"; g.fillRect(x - 28, y + 1, 58, 4);
+    g.fillStyle = "#3d3d3d"; g.fillRect(x - 24, y + 4, 8, 2); g.fillRect(x + 16, y + 4, 8, 2);
+    // wheels
+    g.fillStyle = "#2b2b2b"; g.fillRect(x - 18, y + 3, 10, 7); g.fillRect(x + 10, y + 3, 10, 7);
+    g.fillStyle = "#9a9a9a"; g.fillRect(x - 15, y + 5, 4, 3); g.fillRect(x + 13, y + 5, 4, 3);
+    // headlight/taillight
+    g.fillStyle = "#ffd166"; g.fillRect(x + 28, y - 6, 2, 4);
+    g.fillStyle = "#e63946"; g.fillRect(x - 28, y - 6, 2, 4);
+    // little roof line
+    g.fillStyle = "#bdb7aa"; g.fillRect(x - 24, y - 20, 44, 2);
   }
 
   function drawFalls(t) {
@@ -896,19 +981,20 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
     }
     if (fishing) { resolveFishingClick(); return; }
     const npc = npcAt(pt);
-    if (npc) { pendingFish = null; const R = window.LolaRPG; if (R) R.talkNPC(npc.id); return; }
+    if (npc) { pendingFish = null; approach(npc.u, npc.v + 0.8, () => { const R = window.LolaRPG; if (R) R.talkNPC(npc.id); }, "Heading over to " + npc.name + "Ã¢â‚¬Â¦"); return; }
     const b = hit(pt);
     if (b) {
       pendingFish = null;
-      const R2 = window.LolaRPG;
-      if (b.id === "shop") { if (R2) R2.talkNPC("CASSINI"); return; }
-      if (b.id === "shrine") { showShrineTip(); return; }
-      if (b.id === "board") { openPackBoard(); return; }
+      if (b.id === "contact") { approach(b.ent[0], b.ent[1], () => { const R = window.LolaRPG; if (R) R.openModal({ tag: "THE BIG BONE", title: "THROW ME A BONE", body: "<em>Big floating bone. Yeah, really.</em><br><br>I made this. Dogs, Portland, code, walks, weird little game ideas. If you're here about a job or just want to say hi, throw me a bone.", actions: [{ label: "CONTACT / SAY HI", fn: () => { window.location.href = "contact.html"; } }] }); else window.location.href = "contact.html"; }, "Heading to the big bone..."); return; }
+      if (b.id === "shop") { approach(14, 11.8, () => { const R = window.LolaRPG; if (R) R.talkNPC("CASSINI"); }, "Heading to The Wandering Paw..."); return; }
+      if (b.id === "shrine") { approach(b.ent[0], b.ent[1], () => showShrineTip(), "Heading to the springÃ¢â‚¬Â¦"); return; }
+      if (b.id === "board") { approach(b.ent[0], b.ent[1], () => openPackBoard(), "Heading to the Pack BoardÃ¢â‚¬Â¦"); return; }
       if (b.id === "hood" || b.id === "coast") {
-        // Hood / Coast trailheads: launch the 3D wilds on that route.
-        window.location.href = "/wild-pack/?trail=" + b.id;
+        // Walk to the trailhead arch first, inspect the route, then depart.
+        approach(b.ent[0], b.ent[1], () => openTrailhead(b.id), "Heading to the " + b.label + "Ã¢â‚¬Â¦");
         return;
       }
+      pendingApproach = null;
       mission = b; return;
     }
     const R = window.LolaRPG, L = playerReady ? playerObj : (pets[R ? R.state.lead : "LOLA"] || Object.values(pets)[0]);
@@ -919,20 +1005,73 @@ set(5, 20, "p"); set(5, 21, "p"); set(5, 22, "p"); set(5, 23, "p"); set(4, 23, "
     const gatherNode = NODES.find(n => n.u === pondU && n.v === pondV);
     if (gatherNode) {
       const RR = window.LolaRPG;
-      if (RR && RR.state.harvested && RR.state.harvested[gatherNode.id]) { owHint("🌱 Already gathered — drink at the spring to regrow the grove.", 3000); return; }
+      if (RR && RR.state.harvested && RR.state.harvested[gatherNode.id]) { owHint("Ã°Å¸Å’Â± Already gathered Ã¢â‚¬â€ drink at the spring to regrow the grove.", 3000); return; }
       if (Math.hypot(playerObj.u - gatherNode.u, playerObj.v - gatherNode.v) <= 1.2) harvestNode(gatherNode);
-      else { pendingGather = gatherNode; mission = null; pendingFish = null; playerObj.tu = gatherNode.u; playerObj.tv = gatherNode.v; playerObj.hold = 300; owHint("🧺 Heading over to gather.", 2500); }
+      else { pendingGather = gatherNode; pendingApproach = null; mission = null; pendingFish = null; playerObj.tu = gatherNode.u; playerObj.tv = gatherNode.v; playerObj.hold = 300; owHint("Ã°Å¸Â§Âº Heading over to gather.", 2500); }
       return;
     }
-    if (pondU >= 25 && pondU <= 28 && pondV >= 2 && pondV <= 5) { openPark(); return; }
+    if (pondU >= 25 && pondU <= 28 && pondV >= 2 && pondV <= 5) { approach(26, 4, () => openPark(), "Heading to the dog park benchesÃ¢â‚¬Â¦"); return; }
     pendingFish = null;
     pendingGather = null;
+    pendingApproach = null;
     mission = null; L.tu = Math.max(1.2, Math.min(28.2, camU + (a + s) / 2)); L.tv = Math.max(1.2, Math.min(28.2, camV + (s - a) / 2)); L.hold = 300;
   });
   const homeBallBtn = document.getElementById("homeBallBtn");
   if (homeBallBtn) homeBallBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleHomeThrow(); });
   const bagBtn = document.getElementById("bagBtn");
-  if (bagBtn) bagBtn.addEventListener("click", (e) => { e.stopPropagation(); openBag(); });
+  
+  function openHomeFarm() {
+    const R = window.LolaRPG;
+    if (!R || !R.state) { owHint('Load the porch first.', 1800); return; }
+    R.state.farm = R.state.farm && typeof R.state.farm==='object' ? R.state.farm : { plots:{} };
+    R.state.farm.plots = R.state.farm.plots || {};
+    R.state.inventory = R.state.inventory || [];
+    R.state.inv = (R.state.inv && typeof R.state.inv==='object') ? R.state.inv : {};
+    // bridge 3D array plots <-> porch keyed plots
+    if(Array.isArray(R.state.farm.plots)){
+      const arr = R.state.farm.plots; const obj = {};
+      arr.forEach((p,i)=>{ if(p && p.crop) obj['porch:'+i] = {crop:p.crop, plantedAt:p.plantedAt||0, watered:!!p.watered}; });
+      R.state.farm.plots = obj;
+    }
+    const inv = R.state.inventory;
+    const getQty = (id) => inv.filter(x=>x&&x.id===id).reduce((n,x)=>n+(x.qty||1),0) + (typeof R.state.inv[id]==='number' ? R.state.inv[id] : 0);
+    const addItem = (id, qty=1) => { const ex = inv.find(x=>x&&x.id===id); if(ex) ex.qty=(ex.qty||1)+qty; else inv.push({id, qty}); if(typeof R.state.inv[id]==='number') R.state.inv[id]+=qty; else R.state.inv[id]=(R.state.inv[id]?1:0)+qty; };
+    const takeItem = (id, qty=1) => { let left=qty; for(let i=inv.length-1;i>=0 && left>0;i--){ const it=inv[i]; if(!it||it.id!==id) continue; const q=it.qty||1; const take=Math.min(q,left); it.qty=q-take; left-=take; if((it.qty||0)<=0) inv.splice(i,1);} if(left>0 && typeof R.state.inv[id]==='number'){ const take=Math.min(left,R.state.inv[id]); R.state.inv[id]-=take; left-=take; } };
+    // smooth start: first-time farmers get a small Oregon seed pouch
+    if(!R.state.farm.starterSeedsGiven && getQty('seed')===0 && Object.keys(R.state.farm.plots).length===0){ addItem('seed',2); R.state.farm.starterSeedsGiven=true; R.save&&R.save(); }
+    const crops = [
+      {id:'marionberry',name:'Marionberry',grow:45000,sell:10},
+      {id:'kale',name:'Oregon Kale',grow:35000,sell:8},
+      {id:'potato',name:'Potato',grow:55000,sell:12},
+      {id:'blueberry',name:'Blueberry',grow:40000,sell:9}
+    ];
+    const now = Date.now();
+    const body = [];
+    body.push('<div style="margin-bottom:8px;color:#d8c9a8">Oregon home plot. Plant seeds, water, harvest. Home pond is by the spring.</div>');
+    for(let i=0;i<4;i++){
+      const key='porch:'+i;
+      const p = R.state.farm.plots[key];
+      if(!p){
+        const can = getQty('seed')>0;
+        body.push('<div class="row" style="margin:6px 0"><div>Plot '+(i+1)+': empty</div><button type="button" '+(can?'':'disabled')+' data-plant="'+i+'">PLANT SEED</button></div>');
+      } else {
+        const def = crops.find(c=>c.id===p.crop) || crops[0];
+        const ready = (now - p.plantedAt) >= (p.watered ? def.grow*0.7 : def.grow);
+        const status = ready ? 'READY' : (p.watered ? 'growing (watered)' : 'growing (dry)');
+        body.push('<div class="row" style="margin:6px 0"><div>Plot '+(i+1)+': <b>'+def.name+'</b> - '+status+'</div>' + (ready ? '<button type="button" data-harvest="'+i+'">HARVEST</button>' : (!p.watered ? '<button type="button" data-water="'+i+'">WATER</button>' : '<span style="color:#a8a08a">growing</span>')) + '</div>');
+      }
+    }
+    body.push('<div style="margin-top:8px;color:#b7a986">Seeds: '+getQty('seed')+' | Marionberry: '+getQty('marionberry')+' | Kale: '+getQty('kale')+' | Potato: '+getQty('potato')+' | Blueberry: '+getQty('blueberry')+'</div>');
+    R.openModal({ tag:'HOME BASE', title:'HOME FARM', wide:true, body: body.join(''), actions:[{label:'CLOSE'}] });
+    setTimeout(()=>{
+      document.querySelectorAll('[data-plant]').forEach(btn=>btn.onclick=()=>{ const i=+btn.dataset.plant; if(getQty('seed')<=0){ owHint('No seeds. Find/buy some in the wilds.',2000); return; } takeItem('seed',1); R.state.farm.plots['porch:'+i]={crop:crops[i%crops.length].id, plantedAt:Date.now(), watered:false}; R.save && R.save(); openHomeFarm(); });
+      document.querySelectorAll('[data-water]').forEach(btn=>btn.onclick=()=>{ const i=+btn.dataset.water; const p=R.state.farm.plots['porch:'+i]; if(p){ p.watered=true; R.save && R.save(); openHomeFarm(); } });
+      document.querySelectorAll('[data-harvest]').forEach(btn=>btn.onclick=()=>{ const i=+btn.dataset.harvest; const key='porch:'+i; const p=R.state.farm.plots[key]; if(!p) return; const def=crops.find(c=>c.id===p.crop)||crops[0]; const ready=(Date.now()-p.plantedAt)>=(p.watered?def.grow*0.7:def.grow); if(!ready){ owHint('Not ready yet.',1500); return; } addItem(def.id,1); delete R.state.farm.plots[key]; if(R.addXp) R.addXp(2); R.save && R.save(); owHint('Harvested '+def.name+'.',1800); openHomeFarm(); });
+    }, 0);
+  }
+  const farmBtn = document.getElementById('farmBtn');
+  if (farmBtn) farmBtn.addEventListener('click', (e) => { e.stopPropagation(); openHomeFarm(); });
+if (bagBtn) bagBtn.addEventListener("click", (e) => { e.stopPropagation(); openBag(); });
   document.getElementById("zoomIn")?.addEventListener("click", (e) => { e.stopPropagation(); setZoom(zoomIdx + 1); });
   document.getElementById("zoomOut")?.addEventListener("click", (e) => { e.stopPropagation(); setZoom(zoomIdx - 1); });
   cv.addEventListener("wheel", (e) => { const now = performance.now(); if (now - lastZoomAt < 220) return; lastZoomAt = now; setZoom(zoomIdx + (e.deltaY < 0 ? 1 : -1)); }, { passive: true });

@@ -3,108 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LOLAsys // Resume &amp; Qualifications</title>
-  <meta name="description" content="LOLAsys — LotsOfLoveAlwaysys. A Portland pixel overworld and dog-walking RPG with Lola and her whole pack." />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23e63946'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23f1faee'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="css/style.css" />
+  <title>LOLAsys // Contact</title>
+  <meta name="description" content="Contact Avery / LOLAsys." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23e63946'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23f1faee'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    body { margin:0; background:#14110d; color:#f4e9d8; font-family: Georgia, "Times New Roman", serif; }
+    .wrap { min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:40px 16px 64px; }
+    .card { width:min(820px,100%); background:linear-gradient(#f3e6c8,#ead9ae); color:#2b2116; padding:40px 34px 48px; border:4px solid #7a5a3a; box-shadow:0 18px 60px rgba(0,0,0,.45); position:relative; }
+    .card:before,.card:after { content:""; position:absolute; left:18px; right:18px; height:18px; background:#dcc48f; border:2px solid #8a6a45; }
+    .card:before { top:-12px; border-radius:18px; }
+    .card:after { bottom:-12px; border-radius:18px; }
+    .eyebrow { font:700 12px/1 monospace; letter-spacing:.18em; color:#6b4b2a; margin:0 0 10px; text-transform:uppercase; }
+    h1 { margin:0 0 8px; font-size:42px; line-height:1; letter-spacing:.02em; }
+    .sub { margin:0 0 24px; color:#5a4634; line-height:1.7; font-size:17px; }
+    label { display:block; margin:14px 0 6px; font:700 12px/1 monospace; letter-spacing:.08em; color:#5a3d24; }
+    input, textarea { width:100%; box-sizing:border-box; padding:12px 12px; border:2px solid #8a6a45; background:#fffaf0; color:#2b2116; font:16px/1.4 Georgia, serif; }
+    textarea { min-height:160px; resize:vertical; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .btn { margin-top:18px; background:#2d6a4f; color:#f4efe6; border:2px solid #1b4332; padding:12px 18px; font:700 13px/1 monospace; letter-spacing:.08em; cursor:pointer; }
+    .btn:hover { filter:brightness(1.06); }
+    .back { display:inline-block; margin-top:28px; color:#5a3d24; font:700 12px/1 monospace; letter-spacing:.08em; }
+    .note { margin-top:18px; font-size:14px; color:#5a4634; line-height:1.6; }
+    @media (max-width:640px){ .row{grid-template-columns:1fr;} .card{padding:28px 20px 36px;} h1{font-size:34px;} }
+  </style>
 </head>
 <body>
-
-  <header class="site-header">
-    <a href="index.html" class="brand"><span class="brand__tag">LOLASYS</span><span>LotsOfLoveAlwaysys</span></a>
-    <nav class="nav">
-      <a href="index.html" class="nav__link">Home</a>
-      <a href="resume.html" class="nav__link is-active">Resume</a>
-      <a href="/wild-pack/" class="nav__link">Dog Walker Pro 3D</a>
-    </nav>
-  </header>
-
-  <main class="page-wrap">
-    <div class="contact-pop contact">
-      <button type="button" class="contact-pill" id="contactToggle" aria-expanded="false" aria-controls="contactFormPanel">Contact Me</button>
-      <section class="panel contact-form-panel" id="contact" aria-labelledby="contact-heading" hidden>
-        <h2 id="contact-heading">Contact</h2>
-        <p class="contact-note">Questions, collaborations, or just to say hi to the pack — drop a line.</p>
-        <form id="contactForm" class="contact-form" method="post" action="#">
-          <div class="contact-row">
-            <label class="contact-field">NAME
-              <input type="text" name="name" autocomplete="name" required />
-            </label>
-            <label class="contact-field">EMAIL
-              <input type="email" name="email" autocomplete="email" required />
-            </label>
+  <main class="wrap">
+    <article class="card" aria-label="Contact">
+      <p class="eyebrow">LOLAsys // say hi</p>
+      <h1>Contact</h1>
+      <p class="sub">Part dog game, part Portland, part me. If you're here about work, the dogs, or just to say what's up, leave a note.</p>
+      <form id="contactForm" action="https://formsubmit.co/averyerinvera@gmail.com" method="POST">
+        <input type="hidden" name="_subject" value="LOLAsys contact" />
+        <input type="hidden" name="_captcha" value="false" />
+        <div class="row">
+          <div>
+            <label for="name">NAME</label>
+            <input id="name" name="name" type="text" autocomplete="name" required />
           </div>
-          <label class="contact-field">SUBJECT
-            <input type="text" name="subject" />
-          </label>
-          <label class="contact-field">MESSAGE
-            <textarea name="message" rows="6" required></textarea>
-          </label>
-          <div><button class="btn" type="submit">SEND MESSAGE</button></div>
-          <p id="contactStatus" class="contact-status" role="status" aria-live="polite"></p>
-        </form>
-      </section>
-    </div>
-
-    <section class="panel resume">
-      <span class="eyebrow">CURRICULUM VITAE // PORTLAND, OR</span>
-
-      <h2>LOLAsys</h2>
-      <p style="color:var(--muted); font-size:0.92rem; margin-top:4px;">Portland, OR • Dog walker &amp; builder of Dog Walker Pro</p>
-      <p style="color:var(--gold); font-family:var(--font-mono); font-size:0.74rem; margin-top:6px;">[ Public beta — full resume details are still being transcribed. The games, however, are fully playable. ]</p>
-
-      <div class="role">
-        <div class="role__top">
-          <h3>01 // Executive Summary</h3>
-          <span>CORE PROFILE</span>
+          <div>
+            <label for="email">EMAIL</label>
+            <input id="email" name="email" type="email" autocomplete="email" required />
+          </div>
         </div>
-        <p>LOLAsys is a Portland dog-walking life turned into an interactive world: a pixel-art front porch, a 3D trail game — Dog Walker Pro — hand-built for the browser. This page is a short summary of who I am, what I do, and how to reach the pack.</p>
-      </div>
-
-      <div class="role">
-        <div class="role__top">
-          <h3>02 // Dog Walking &amp; The Pack</h3>
-          <span>PORTLAND, OR</span>
-        </div>
-        <p>Daily pack walks around Portland: structured neighborhood walks, trail days on the Hood and Coast routes, and a serious commitment to fetching. The dogs on this site — Lola, Lou, and the rest of the pack — are the real crew. The games are built around them.</p>
-        <div class="tags">
-          <span class="tag-chip">Pack Walks</span>
-          <span class="tag-chip">Trail Days</span>
-          <span class="tag-chip">Portland Routes</span>
-        </div>
-      </div>
-
-      <div class="role">
-        <div class="role__top">
-          <h3>03 // Training &amp; Qualifications</h3>
-          <span>SKILLS</span>
-        </div>
-        <p>Front-end development in HTML, CSS, and vanilla JavaScript; canvas rendering and WebGL scene work; interactive game systems including shared save profiles across a 2D porch and a 3D world. Portland-based, dog-first, and hands-on with my own builds from planning to tuning.</p>
-        <div class="tags">
-          <span class="tag-chip">HTML5 / CSS3</span>
-          <span class="tag-chip">Vanilla JavaScript</span>
-          <span class="tag-chip">Systems Architecture</span>
-        </div>
-      </div>
-    </section>
-
+        <label for="subject">SUBJECT</label>
+        <input id="subject" name="subject" type="text" />
+        <label for="message">MESSAGE</label>
+        <textarea id="message" name="message" required></textarea>
+        <button class="btn" type="submit">SEND</button>
+      </form>
+      <p class="note">No resume dump. Just a way to reach me.</p>
+      <a class="back" href="index.html">&larr; BACK TO HOME</a>
+    </article>
   </main>
-
-  <script>
-    const contactToggle = document.getElementById("contactToggle");
-    const contactPanel = document.getElementById("contact");
-    contactToggle?.addEventListener("click", () => {
-      const open = contactPanel.hidden;
-      contactPanel.hidden = !open;
-      contactToggle.setAttribute("aria-expanded", String(open));
-      contactToggle.textContent = open ? "Close Contact" : "Contact Me";
-      if (open) contactPanel.querySelector("input")?.focus();
-    });
-    document.getElementById("contactForm")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      document.getElementById("contactStatus").textContent = "This form isn't wired up yet — check back soon.";
-    });
-  </script>
-  <script src="js/overlay.js"></script>
 </body>
 </html>

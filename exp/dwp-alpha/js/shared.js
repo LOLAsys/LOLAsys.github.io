@@ -68,13 +68,18 @@ export const SHARED_DEFAULTS = {
 
   // ---- 3D-only mode state ----
   zoneId: "mossy_starter",
-  questIndex: 0,
+  questIndex: 0, // legacy linear index (migration source only)
+  questsDone: {}, // per-quest completion by id
+  questProgress: {}, // per-quest objective counters by id
   trust: 0,
   trustGoal: 3,
   zoneWins: 0,
   bossesDown: {},
   summitDone: false,
   visitedZones: [],
+  winsByZone: {}, // persistent battle wins per zone — drives teleport clear-gates
+  startZoneId: "", // starter trail chosen at run start ("" = unset)
+  recruitedZoneId: "", // starter zone where the first dog was recruited
   oonaMet: false,
   labPairJoined: false,
   gatheredNodes: {}, // zoneId -> [node ids harvested]

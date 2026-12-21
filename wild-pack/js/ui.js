@@ -82,27 +82,29 @@ export function hideTarget() {
 }
 
 export function questProgressText(q, state) {
-  const delta = (v, start) => Math.max(0, Math.min((v || 0) - (start || 0), q.goal));
-  const bosses = Object.keys(state.bossesDown || {}).length;
+  const prog = (state.questProgress && state.questProgress[q.id]) || 0;
+  const capped = Math.min(prog, q.goal);
   if (q.objective === "trust") return `Earn the stray's trust: ball &amp; treats <b>(${Math.min(state.trust, state.trustGoal)}/${state.trustGoal})</b>`;
-  if (q.objective === "wins") return `Win battles with your dog <b>(${delta(state.questWins, state.questStartWins)}/${q.goal})</b>`;
-  if (q.objective === "gather") return `Gather from grove nodes <b>(${delta(state.gatherCount, state.questStartGather)}/${q.goal})</b>`;
-  if (q.objective === "fish") return `Catch a fish (rod + cheese, creek/tide ponds) <b>(${delta(state.caughtCount, state.questStartCaught)}/${q.goal})</b>`;
-  if (q.objective === "talk") return `Talk to someone <b>(${delta(state.talkCount, state.questStartTalk)}/${q.goal})</b>`;
-  if (q.objective === "boss") return `Defeat a trail boss <b>(${delta(bosses, state.questStartBosses)}/1)</b>`;
+  if (q.objective === "wins") return `Win battles here with your dog <b>(${capped}/${q.goal})</b>`;
+  if (q.objective === "gather") return `Gather from grove nodes here <b>(${capped}/${q.goal})</b>`;
+  if (q.objective === "fish") return `Catch a fish here (rod + cheese) <b>(${capped}/${q.goal})</b>`;
+  if (q.objective === "talk") return `Talk to someone here <b>(${capped}/${q.goal})</b>`;
+  if (q.objective === "boss") return state.bossesDown?.[q.zone] ? `Defeated <b>(1/1)</b>` : `Defeat this zone's boss <b>(0/1)</b>`;
   return "";
 }
 
 export function renderQuestTracker(zone, state) {
   const lines = [];
-  const q = QUESTS[state.questIndex];
-  if (q) {
-    lines.push(`<b>${q.title}</b>`);
-    lines.push(q.objective === "trust" && zone.tier !== "starter"
+  const zoneQuests = QUESTS.filter((q) => q.zone === zone.id);
+  const doneCount = zoneQuests.filter((q) => state.questsDone?.[q.id]).length;
+  const current = zoneQuests.find((q) => !state.questsDone?.[q.id]);
+  if (current) {
+    lines.push(`<b>${current.title}</b> <span class="dim">(${doneCount}/${zoneQuests.length} here)</span>`);
+    lines.push(current.objective === "trust" && zone.tier !== "starter"
       ? `Earn a stray's trust on a starter trail first`
-      : questProgressText(q, state));
+      : questProgressText(current, state));
   } else {
-    lines.push(`All quests complete — more to come.`);
+    lines.push(`<b>Area cleared</b> — all ${zoneQuests.length} done here.`);
   }
   lines.push(`<span class="dim">Zone: ${zone.name}</span>`);
   $("questTracker").innerHTML = `
@@ -253,59 +255,117 @@ export function drawMinimap(world, player, yaw, companion) {
   if (!cv || !world) return;
   const g = cv.getContext("2d");
   const W = cv.width, H = cv.height;
-  const R = 92; // world radius mapped (zones are 4x area vs. the originals)
-  const px = (x) => W / 2 + (x / R) * (W / 2 - 8);
-  const pz = (z) => H / 2 + (z / R) * (H / 2 - 8);
   g.clearRect(0, 0, W, H);
 
-  g.save();
-  g.beginPath();
-  g.rect(0, 0, W, H);
-  g.clip();
-  g.drawImage(miniBackground(world, W, H), 0, 0);
+  // WoW-style compass strip: heading rotates, markers show nearby points.
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "rgba(20,18,14,.92)");
+  bg.addColorStop(1, "rgba(10,9,7,.96)");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
 
-  g.strokeStyle = "rgba(20,16,8,.22)";
-  g.lineWidth = 1;
-  for (let i = -R; i <= R; i += 10) {
-    g.beginPath(); g.moveTo(px(i), 0); g.lineTo(px(i), H); g.stroke();
-    g.beginPath(); g.moveTo(0, pz(i)); g.lineTo(W, pz(i)); g.stroke();
+  // subtle ground tint from zone
+  g.fillStyle = world.zone?.ground?.base || "#44523f";
+  g.globalAlpha = 0.18;
+  g.fillRect(0, H - 10, W, 10);
+  g.globalAlpha = 1;
+
+  const heading = ((yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); // 0 = north-ish in our coords
+  const fov = Math.PI * 0.9; // visible compass arc
+  const cx = W / 2;
+  const midY = 18;
+
+  const angDiff = (a, b) => {
+    let d = ((a - b + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+    return d;
+  };
+  const xForAng = (ang) => cx + (angDiff(ang, heading) / (fov / 2)) * (W * 0.46);
+
+  // ticks / cardinals
+  const dirs = [
+    { a: 0, label: "N", major: true },
+    { a: Math.PI / 2, label: "E", major: true },
+    { a: Math.PI, label: "S", major: true },
+    { a: -Math.PI / 2, label: "W", major: true },
+    { a: Math.PI / 4, label: "NE", major: false },
+    { a: 3 * Math.PI / 4, label: "SE", major: false },
+    { a: -3 * Math.PI / 4, label: "SW", major: false },
+    { a: -Math.PI / 4, label: "NW", major: false },
+  ];
+  for (const d of dirs) {
+    const x = xForAng(d.a);
+    if (x < 8 || x > W - 8) continue;
+    g.fillStyle = d.major ? "#f2ead6" : "#b7a986";
+    g.font = d.major ? "bold 11px monospace" : "9px monospace";
+    g.textAlign = "center";
+    g.fillText(d.label, x, midY);
+    g.strokeStyle = d.major ? "rgba(242,234,214,.5)" : "rgba(183,169,134,.25)";
+    g.beginPath(); g.moveTo(x, midY + 4); g.lineTo(x, midY + (d.major ? 10 : 7)); g.stroke();
+  }
+  // minor ticks
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const x = xForAng(a);
+    if (x < 6 || x > W - 6) continue;
+    g.strokeStyle = "rgba(183,169,134,.18)";
+    g.beginPath(); g.moveTo(x, midY + 6); g.lineTo(x, midY + 9); g.stroke();
   }
 
+  // marker helper
+  const drawMarker = (wx, wz, color, label, shape = "dot") => {
+    const dx = wx - player.x;
+    const dz = wz - player.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 1.5 || dist > 140) return;
+    const ang = Math.atan2(dx, dz); // same basis as player facing
+    const x = xForAng(ang);
+    if (x < 10 || x > W - 10) return;
+    const y = 44;
+    g.fillStyle = color;
+    g.strokeStyle = "rgba(0,0,0,.6)";
+    g.lineWidth = 1;
+    if (shape === "diamond") {
+      g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 4, y); g.lineTo(x, y + 5); g.lineTo(x - 4, y); g.closePath(); g.fill(); g.stroke();
+    } else if (shape === "triangle") {
+      g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 4, y + 4); g.lineTo(x - 4, y + 4); g.closePath(); g.fill(); g.stroke();
+    } else {
+      g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    if (label && dist < 45) {
+      g.fillStyle = "rgba(242,234,214,.85)";
+      g.font = "8px monospace";
+      g.textAlign = "center";
+      g.fillText(label, x, y + 14);
+    }
+  };
+
+  // NPC / points
+  if (world.npc) drawMarker(world.npc.position.x, world.npc.position.z, "#e8c76a", "NPC", "diamond");
+  if (world.stray?.node?.visible) drawMarker(world.stray.node.position.x, world.stray.node.position.z, "#7ee081", "DOG", "diamond");
   world.mobs.forEach((m) => {
     if (m.dead) return;
-    const x = px(m.node.position.x), y = pz(m.node.position.z);
-    g.fillStyle = m.boss ? "#ff4a36" : "#c9553f";
-    g.beginPath();
-    g.arc(x, y, m.boss ? 4.5 : 2.4, 0, Math.PI * 2);
-    g.fill();
+    const d = Math.hypot(m.node.position.x - player.x, m.node.position.z - player.z);
+    if (d > 80) return;
+    drawMarker(m.node.position.x, m.node.position.z, m.boss ? "#ff4a36" : "#d06a58", m.boss ? "BOSS" : "", m.boss ? "triangle" : "dot");
   });
-  if (world.npc) {
-    const x = px(world.npc.position.x), y = pz(world.npc.position.z);
-    g.fillStyle = "#e8c76a";
-    g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill();
-  }
-  if (companion) {
-    const x = px(companion.pos.x), y = pz(companion.pos.z);
-    g.fillStyle = "#8fb8d8";
-    g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill();
-  }
+  if (companion) drawMarker(companion.pos.x, companion.pos.z, "#8fb8d8", "", "dot");
 
-  // player arrow
-  const x = px(player.x), y = pz(player.z);
-  g.save();
-  g.translate(x, y);
-  g.rotate(Math.PI - yaw);
+  // center pointer (you)
   g.fillStyle = "#f2ead6";
-  g.beginPath();
-  g.moveTo(0, -6);
-  g.lineTo(4.5, 5);
-  g.lineTo(0, 2.6);
-  g.lineTo(-4.5, 5);
-  g.closePath();
-  g.fill();
-  g.restore();
-  g.restore();
+  g.beginPath(); g.moveTo(cx, H - 6); g.lineTo(cx - 5, H - 16); g.lineTo(cx + 5, H - 16); g.closePath(); g.fill();
+  g.strokeStyle = "rgba(232,210,138,.7)";
+  g.beginPath(); g.moveTo(cx, 2); g.lineTo(cx, H - 18); g.stroke();
 
+  // zone label
+  g.fillStyle = "rgba(232,210,138,.9)";
+  g.font = "9px monospace";
+  g.textAlign = "left";
+  g.fillText((world.zone?.name || "WILDS").slice(0, 22), 8, H - 8);
+  g.textAlign = "right";
+  g.fillStyle = "rgba(183,169,134,.9)";
+  g.fillText(`${Math.round(player.x)}, ${Math.round(player.z)}`, W - 8, H - 8);
+
+  // frame
   g.strokeStyle = "#6b5426";
   g.lineWidth = 2;
   g.strokeRect(1, 1, W - 2, H - 2);

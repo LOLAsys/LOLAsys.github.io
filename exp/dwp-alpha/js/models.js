@@ -1,7 +1,8 @@
-// Low-poly characters & props, all built from primitives. Painterly flat shading.
+﻿// Low-poly characters & props, all built from primitives. Painterly flat shading.
 import * as THREE from "three";
 
-const mat = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+// Smooth shaded (less blocky than flatShading). Keep Lambert for perf.
+const mat = (color) => new THREE.MeshLambertMaterial({ color, flatShading: false });
 
 function mesh(geo, color, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, mat(color));
@@ -12,7 +13,9 @@ function mesh(geo, color, x = 0, y = 0, z = 0) {
 }
 
 // ---------- DOG ----------
-// opts: { coat, belly, accent, nose, eye, ear: "perky"|"flop", tail: "up"|"curl", scale, muzzle?: "#hex" }
+// opts: { coat, belly, accent, nose, eye, ear: "perky"|"flop", tail: "up"|"curl", scale, muzzle?: "#hex",
+//         collar?: "#hex", sweater?: "#hex", booties?: "#hex", charm?: "#hex",
+//         headScale?: number (big-head breeds), earScale?: number (radar ears), cowboyHat?: "#hex" }
 export function makeDog(opts = {}) {
   const o = {
     coat: "#b98a4e",
@@ -28,44 +31,99 @@ export function makeDog(opts = {}) {
   const g = new THREE.Group();
 
   // body
-  const body = mesh(new THREE.CapsuleGeometry(0.26, 0.5, 4, 10), o.coat, 0, 0.42, -0.02);
+  const body = mesh(new THREE.CapsuleGeometry(0.26, 0.5, 6, 14), o.coat, 0, 0.42, -0.02);
   body.rotation.x = Math.PI / 2;
   g.add(body);
 
   // chest patch
-  const chest = mesh(new THREE.SphereGeometry(0.17, 8, 6), o.belly, 0, 0.38, 0.3);
+  const chest = mesh(new THREE.SphereGeometry(0.17, 14, 10), o.belly, 0, 0.38, 0.3);
   chest.scale.set(1, 0.9, 0.7);
   g.add(chest);
 
-  // head
-  const head = mesh(new THREE.SphereGeometry(0.22, 10, 8), o.coat, 0, 0.64, 0.48);
+  // sweater: obvious dog sweater shell + neck/hem trim so it reads as clothing.
+  if (o.sweater) {
+    const sw = mesh(new THREE.CapsuleGeometry(0.33, 0.46, 6, 14), o.sweater, 0, 0.42, -0.02);
+    sw.rotation.x = Math.PI / 2;
+    g.add(sw);
+    const swChest = mesh(new THREE.SphereGeometry(0.21, 8, 6), o.sweater, 0, 0.38, 0.3);
+    swChest.scale.set(1, 0.95, 0.75);
+    g.add(swChest);
+    // neck rib + hem trim
+    g.add(mesh(new THREE.TorusGeometry(0.2, 0.045, 6, 14), "#f4efe6", 0, 0.53, 0.28).rotateX(Math.PI / 2 - 0.45));
+    g.add(mesh(new THREE.TorusGeometry(0.26, 0.04, 6, 14), "#f4efe6", 0, 0.4, -0.26).rotateX(Math.PI / 2));
+    // chest stripe so color reads as a jersey/sweater
+    g.add(mesh(new THREE.BoxGeometry(0.34, 0.1, 0.08), "#f4efe6", 0, 0.4, 0.33));
+  }
+
+  // head (headScale lets tiny-body/big-head breeds read at scene distance)
+  const hs = o.headScale || 1;
+  const head = mesh(new THREE.SphereGeometry(0.22 * hs, 16, 12), o.coat, 0, 0.64, 0.48);
   head.scale.set(1, 0.95, 1);
   g.add(head);
 
   // muzzle
-  const snout = mesh(new THREE.CapsuleGeometry(0.1, 0.16, 3, 8), o.belly, 0, 0.58, 0.68);
+  const snout = mesh(new THREE.CapsuleGeometry(0.1 * hs, 0.16 * hs, 5, 12), o.belly, 0, 0.58 - 0.02 * (hs - 1), 0.68 + 0.14 * (hs - 1));
   snout.rotation.x = Math.PI / 2;
   g.add(snout);
 
   // nose
-  g.add(mesh(new THREE.SphereGeometry(0.045, 6, 5), o.nose, 0, 0.6, 0.8));
+  g.add(mesh(new THREE.SphereGeometry(0.045 * hs, 6, 5), o.nose, 0, 0.6 - 0.02 * (hs - 1), 0.8 + 0.18 * (hs - 1)));
 
   // eyes
-  const eyeGeo = new THREE.SphereGeometry(0.032, 6, 5);
-  g.add(mesh(eyeGeo, o.eye, -0.095, 0.68, 0.64));
-  g.add(mesh(eyeGeo, o.eye, 0.095, 0.68, 0.64));
+  const eyeGeo = new THREE.SphereGeometry(0.032 * hs, 6, 5);
+  g.add(mesh(eyeGeo, o.eye, -0.095 * hs, 0.68 + 0.03 * (hs - 1), 0.64 + 0.16 * (hs - 1)));
+  g.add(mesh(eyeGeo, o.eye, 0.095 * hs, 0.68 + 0.03 * (hs - 1), 0.64 + 0.16 * (hs - 1)));
 
-  // ears
+  // cowboy hat (jaunty tilt; brim + crown sized to the head)
+  if (o.cowboyHat) {
+    const hat = new THREE.Group();
+    const brim = mesh(new THREE.CylinderGeometry(0.3 * hs, 0.32 * hs, 0.035, 12), o.cowboyHat, 0, 0, 0);
+    hat.add(brim);
+    hat.add(mesh(new THREE.CylinderGeometry(0.16 * hs, 0.19 * hs, 0.2 * hs, 10), o.cowboyHat, 0, 0.1 * hs, 0));
+    hat.position.set(0, 0.64 + 0.21 * hs, 0.46);
+    hat.rotation.set(0.14, 0, -0.1);
+    g.add(hat);
+  }
+
+  // ball cap (city colors, charm-slot wearable). o.cap = { cap, brim } or hex string.
+  if (o.cap) {
+    const capCol = typeof o.cap === "object" ? (o.cap.cap || "#333") : o.cap;
+    const brimCol = typeof o.cap === "object" ? (o.cap.brim || capCol) : capCol;
+    const capG = new THREE.Group();
+    capG.add(mesh(new THREE.CylinderGeometry(0.19 * hs, 0.21 * hs, 0.14 * hs, 10), capCol, 0, 0, 0));
+    capG.add(mesh(new THREE.BoxGeometry(0.32 * hs, 0.04 * hs, 0.24 * hs), brimCol, 0, -0.03 * hs, 0.2 * hs));
+    // button on top + seam line so it reads as a real cap
+    capG.add(mesh(new THREE.SphereGeometry(0.035 * hs, 6, 5), brimCol, 0, 0.075 * hs, 0));
+    capG.position.set(0, 0.64 + 0.22 * hs, 0.48);
+    capG.rotation.x = 0.18;
+    g.add(capG);
+  }
+
+  // collar + tag + charm (equipped dog gear, formerly stats-only)
+  let charm = null;
+  if (o.collar) {
+    const band = mesh(new THREE.TorusGeometry(0.185, 0.035, 6, 14), o.collar, 0, 0.54, 0.36);
+    band.rotation.x = Math.PI / 2 - 0.5;
+    g.add(band);
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 8), "#ffd166", 0, 0.4, 0.46));
+    if (o.charm) {
+      charm = mesh(new THREE.SphereGeometry(0.055, 7, 6), o.charm, 0.16, 0.42, 0.42);
+      g.add(charm);
+    }
+  }
+
+  // ears (earScale = radar ears on big-head breeds)
+  const es = o.earScale || 1;
   if (o.ear === "flop") {
     for (const s of [-1, 1]) {
-      const e = mesh(new THREE.SphereGeometry(0.1, 6, 5), o.accent, s * 0.2, 0.63, 0.44);
-      e.scale.set(0.35, 0.9, 0.55);
+      const e = mesh(new THREE.SphereGeometry(0.1 * es, 6, 5), o.accent, s * 0.2 * hs, 0.63 + 0.16 * (hs - 1), 0.44);
+      e.scale.set(0.35, 0.9 * es, 0.55);
       e.rotation.z = s * 0.35;
       g.add(e);
     }
   } else {
     for (const s of [-1, 1]) {
-      const e = mesh(new THREE.ConeGeometry(0.08, 0.2, 4), o.accent, s * 0.13, 0.84, 0.44);
+      const e = mesh(new THREE.ConeGeometry(0.08 * es, 0.2 * es, 4), o.accent, s * 0.13 * hs, 0.84 + 0.12 * (hs - 1) + 0.08 * (es - 1), 0.44);
       e.rotation.z = -s * 0.18;
       g.add(e);
     }
@@ -79,6 +137,7 @@ export function makeDog(opts = {}) {
     const pivot = new THREE.Group();
     pivot.position.set(x, 0.34, z);
     pivot.add(mesh(legGeo, o.coat, 0, -0.17, 0));
+    if (o.booties) pivot.add(mesh(new THREE.CylinderGeometry(0.072, 0.078, 0.11, 6), o.booties, 0, -0.305, 0));
     g.add(pivot);
     legs.push(pivot);
   }
@@ -90,7 +149,7 @@ export function makeDog(opts = {}) {
   g.add(tl);
 
   g.scale.setScalar(o.scale);
-  g.userData.parts = { legs, tail: tl };
+  g.userData.parts = { legs, tail: tl, head, body, charm };
   return g;
 }
 
@@ -98,7 +157,7 @@ export function makeDog(opts = {}) {
 export function makeCat(opts = {}) {
   const o = { coat: "#4b5563", belly: "#e5e7eb", eye: "#38bdf8", scale: 1, ...opts };
   const g = new THREE.Group();
-  const body = mesh(new THREE.CapsuleGeometry(0.2, 0.38, 3, 8), o.coat, 0, 0.34, -0.02);
+  const body = mesh(new THREE.CapsuleGeometry(0.2, 0.38, 5, 12), o.coat, 0, 0.34, -0.02);
   body.rotation.x = Math.PI / 2;
   g.add(body);
   const chest = mesh(new THREE.SphereGeometry(0.13, 8, 6), o.belly, 0, 0.32, 0.24);
@@ -166,7 +225,7 @@ export function makeHuman(opts = {}) {
   // hair: 0 short, 1 bun, 2 spiky, 3 bald (same styles as the porch creator)
   const style = Number(o.hairStyle) || 0;
   if (style !== 3) {
-    const hair = mesh(new THREE.SphereGeometry(0.17, 8, 6), o.hair, 0, 1.34, -0.03);
+    const hair = mesh(new THREE.SphereGeometry(0.17, 14, 10), o.hair, 0, 1.34, -0.03);
     hair.scale.set(1, fem && style === 0 ? 0.78 : 0.65, 1);
     g.add(hair);
   }
@@ -196,6 +255,31 @@ export function makeHuman(opts = {}) {
 export function makeMobVisual(kind, opts = {}) {
   const g = new THREE.Group();
   const add = (m) => { g.add(m); return m; };
+  // Rare fan mobs (opts.fan): city-color rivalry flair (colors/likeness only,
+  // no team names/logos/marks). New York = pinstripe white kit + navy cap;
+  // Boston = red jersey + navy cap with red brim.
+  const fanCfg = (opts.fan === "newyork" || opts.fan === "yankees")
+    ? { cap: "#132448", brim: "#132448", jersey: "#f4f4f0", pin: "#1a2d52" }
+    : (opts.fan === "boston" || opts.fan === "redsox")
+      ? { cap: "#0c2340", brim: "#bd3039", jersey: "#bd3039", pin: null }
+      : null;
+  const addCap = (x, y, z, r) => {
+    if (!fanCfg) return;
+    const c = new THREE.Group();
+    c.add(mesh(new THREE.CylinderGeometry(r, r * 1.08, r * 0.8, 10), fanCfg.cap, 0, 0, 0));
+    c.add(mesh(new THREE.BoxGeometry(r * 1.7, r * 0.22, r * 1.2), fanCfg.brim, 0, -r * 0.08, r * 1.0));
+    c.add(mesh(new THREE.SphereGeometry(r * 0.2, 6, 5), fanCfg.brim, 0, r * 0.42, 0));
+    c.position.set(x, y, z);
+    c.rotation.x = 0.16;
+    g.add(c);
+  };
+  const addPinstripes = (cx, cy, cz, w, h, d) => {
+    if (!fanCfg?.pin) return;
+    for (const ox of [-w * 0.28, -w * 0.1, w * 0.1, w * 0.28]) {
+      g.add(mesh(new THREE.BoxGeometry(0.015, h, d), fanCfg.pin, cx + ox, cy, cz));
+    }
+  };
+
   // Pivoted leg (hip/shoulder at pivot, foot hangs below) so gait can swing it.
   const mkLeg = (x, y, z, geo, color, footGeo = null, footColor = null) => {
     const pivot = new THREE.Group();
@@ -210,9 +294,11 @@ export function makeMobVisual(kind, opts = {}) {
   };
 
   if (kind === "goose") {
-    add(mesh(new THREE.SphereGeometry(0.34, 10, 8), "#e8e6df", 0, 0.45, 0)).scale.set(1, 0.85, 1.2);
+    if (fanCfg) add(mesh(new THREE.SphereGeometry(0.355, 10, 8), fanCfg.jersey, 0, 0.45, 0)).scale.set(1, 0.85, 1.2);
+    addCap(0, 1.3, 0.26, 0.14);
+    add(mesh(new THREE.SphereGeometry(0.34, 16, 12), "#e8e6df", 0, 0.45, 0)).scale.set(1, 0.85, 1.2);
     add(mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.55, 6), "#e8e6df", 0, 0.85, 0.22));
-    add(mesh(new THREE.SphereGeometry(0.15, 8, 6), "#e8e6df", 0, 1.14, 0.26));
+    add(mesh(new THREE.SphereGeometry(0.15, 12, 10), "#e8e6df", 0, 1.14, 0.26));
     add(mesh(new THREE.ConeGeometry(0.08, 0.24, 5), "#e0912f", 0, 1.13, 0.46)).rotation.x = Math.PI / 2;
     add(mesh(new THREE.SphereGeometry(0.026, 5, 4), "#111", -0.07, 1.19, 0.38));
     add(mesh(new THREE.SphereGeometry(0.026, 5, 4), "#111", 0.07, 1.19, 0.38));
@@ -227,8 +313,15 @@ export function makeMobVisual(kind, opts = {}) {
   }
 
   if (kind === "rat") {
-    add(mesh(new THREE.CapsuleGeometry(0.2, 0.3, 3, 8), "#6f6a63", 0, 0.3, 0)).rotation.x = Math.PI / 2;
-    add(mesh(new THREE.SphereGeometry(0.17, 8, 6), "#7a746c", 0, 0.38, 0.3));
+    add(mesh(new THREE.CapsuleGeometry(0.2, 0.3, 5, 12), "#6f6a63", 0, 0.3, 0)).rotation.x = Math.PI / 2;
+    if (fanCfg) {
+      const jersey = mesh(new THREE.CapsuleGeometry(0.218, 0.3, 5, 12), fanCfg.jersey, 0, 0.3, -0.02);
+      jersey.rotation.x = Math.PI / 2;
+      add(jersey);
+      addPinstripes(0, 0.32, 0.22, 0.28, 0.22, 0.02);
+    }
+    addCap(0, 0.56, 0.28, 0.14);
+    add(mesh(new THREE.SphereGeometry(0.17, 14, 10), "#7a746c", 0, 0.38, 0.3));
     add(mesh(new THREE.SphereGeometry(0.06, 5, 4), "#e9b7b7", 0, 0.36, 0.46));
     for (const s of [-1, 1]) add(mesh(new THREE.SphereGeometry(0.09, 6, 5), "#8a847c", s * 0.15, 0.52, 0.28)).scale.set(0.5, 1, 1);
     for (const s of [-1, 1]) add(mesh(new THREE.SphereGeometry(0.025, 4, 3), "#111", s * 0.07, 0.42, 0.44));
@@ -244,8 +337,10 @@ export function makeMobVisual(kind, opts = {}) {
   }
 
   if (kind === "squirrel") {
-    add(mesh(new THREE.CapsuleGeometry(0.19, 0.26, 3, 8), "#8a5a35", 0, 0.34, 0)).rotation.x = Math.PI / 2;
-    add(mesh(new THREE.SphereGeometry(0.16, 8, 6), "#9a6a40", 0, 0.44, 0.26));
+    add(mesh(new THREE.CapsuleGeometry(0.19, 0.26, 5, 12), "#8a5a35", 0, 0.34, 0)).rotation.x = Math.PI / 2;
+    if (fanCfg) add(mesh(new THREE.CapsuleGeometry(0.208, 0.26, 5, 12), fanCfg.jersey, 0, 0.34, -0.02)).rotation.x = Math.PI / 2;
+    addCap(0, 0.58, 0.24, 0.12);
+    add(mesh(new THREE.SphereGeometry(0.16, 12, 10), "#9a6a40", 0, 0.44, 0.26));
     add(mesh(new THREE.SphereGeometry(0.05, 5, 4), "#d9b48a", 0, 0.4, 0.4));
     for (const s of [-1, 1]) add(mesh(new THREE.ConeGeometry(0.055, 0.14, 4), "#7a4a2a", s * 0.09, 0.58, 0.24));
     for (const s of [-1, 1]) add(mesh(new THREE.SphereGeometry(0.022, 4, 3), "#111", s * 0.06, 0.47, 0.4));
@@ -260,7 +355,9 @@ export function makeMobVisual(kind, opts = {}) {
   }
 
   if (kind === "turtle") {
-    add(mesh(new THREE.SphereGeometry(0.36, 10, 8), "#4f7a3f", 0, 0.32, 0)).scale.set(1, 0.55, 1.1);
+    addCap(0, 0.42, 0.4, 0.1);
+    if (fanCfg) add(mesh(new THREE.BoxGeometry(0.52, 0.07, 0.55), fanCfg.jersey, 0, 0.53, 0.02)); // jersey vest over the shell
+    add(mesh(new THREE.SphereGeometry(0.36, 16, 12), "#4f7a3f", 0, 0.32, 0)).scale.set(1, 0.55, 1.1);
     add(mesh(new THREE.SphereGeometry(0.2, 8, 6), "#6b5a33", 0, 0.42, 0.05)).scale.set(1.05, 0.4, 1.15);
     for (const z of [-0.16, 0.05, 0.26]) add(mesh(new THREE.BoxGeometry(0.2, 0.05, 0.14), "#55462a", 0, 0.5, z));
     add(mesh(new THREE.SphereGeometry(0.13, 7, 6), "#7a8a4a", 0, 0.3, 0.4));
@@ -271,8 +368,20 @@ export function makeMobVisual(kind, opts = {}) {
     return g;
   }
 
-  // default: a scruffy wild dog
-  return makeDog({ coat: opts.coat || "#6b5442", belly: "#cfc0a0", accent: "#463526", ear: "perky", scale: opts.scale || 1 });
+  // default: a scruffy wild dog (fan jersey = sweater shell; cap on top)
+  const dog = makeDog({
+    coat: opts.coat || "#6b5442", belly: "#cfc0a0", accent: "#463526", ear: "perky", scale: opts.scale || 1,
+    sweater: fanCfg ? fanCfg.jersey : null,
+  });
+  if (fanCfg) {
+    const capG = new THREE.Group();
+    capG.add(mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.13, 10), fanCfg.cap, 0, 0, 0));
+    capG.add(mesh(new THREE.BoxGeometry(0.26, 0.035, 0.18), fanCfg.brim, 0, -0.02, 0.16));
+    capG.position.set(0, 0.86, 0.48);
+    capG.rotation.x = 0.14;
+    dog.add(capG);
+  }
+  return dog;
 }
 
 // ---------- PROPS ----------
@@ -343,7 +452,7 @@ export function makeQuestMark() {
 
 // Hard-corner nameplate: name, paw flavor, corner rivets. The segmented
 // HP bar + numbers appear only when showBar is set (in battle, staged over
-// the fighters — overworld plates stay name-only, since HP lives in the
+// the fighters â€” overworld plates stay name-only, since HP lives in the
 // battle frames where it matters). Redrawn in place via userData.refreshPlate.
 export function makeNameplate(text, color = "#ff5555", boss = false, opts = {}) {
   const c = document.createElement("canvas");
@@ -460,3 +569,4 @@ export function makeNameplate(text, color = "#ff5555", boss = false, opts = {}) 
   };
   return sp;
 }
+

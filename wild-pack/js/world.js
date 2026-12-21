@@ -23,7 +23,7 @@ export const ZONES = [
     },
     bark: { base: "#5c4630", moss: "#3e6b34" },
     leaf: "#2f5d2a", leaf2: "#3e7a36", rock: "#5f6b5a",
-    trees: 42, pine: 0.12, grass: 120, flowers: ["#c9e08a", "#e9c46a", "#b6d97a"], roots: 5,
+    trees: 56, pine: 0.12, grass: 150, flowers: ["#c9e08a", "#e9c46a", "#b6d97a"], roots: 5, clearWins: 3,
     weather: "rain",
     mobs: [
       { name: "GUTTER RAT", kind: "rat", hp: 26, atk: 5, spd: 10, xp: 14 },
@@ -48,7 +48,7 @@ export const ZONES = [
     },
     bark: { base: "#4a3826", moss: "#6b5a33" },
     leaf: "#b5651d", leaf2: "#d98e2b", rock: "#7a6a5a",
-    trees: 38, pine: 0.35, grass: 108, flowers: ["#e9c46a", "#d98e2b"], roots: 3,
+    trees: 50, pine: 0.35, grass: 135, flowers: ["#e9c46a", "#d98e2b"], roots: 3, clearWins: 4,
     weather: "leaves",
     mobs: [
       { name: "CREEK HOUND", kind: "dog", coat: "#5a4632", hp: 44, atk: 9, spd: 10, xp: 26 },
@@ -56,7 +56,7 @@ export const ZONES = [
       { name: "MUD TURTLE", kind: "turtle", hp: 52, atk: 9, spd: 4, xp: 32 },
     ],
     boss: null,
-    npc: "WARDEN HAZEL",
+    npc: "WARDEN JUNIPER", // renamed 2026-12-20: HAZEL is now the grey-tan dog at Mirror Lake
   },
   {
     id: "ember_raid",
@@ -73,7 +73,7 @@ export const ZONES = [
     },
     bark: { base: "#4a3a2c", moss: "#3d5a4a" },
     leaf: "#234237", leaf2: "#2f5747", rock: "#7d8a94",
-    trees: 34, pine: 0.85, grass: 24, flowers: ["#f2f6f8", "#e9c46a"], roots: 4,
+    trees: 44, pine: 0.85, grass: 30, flowers: ["#f2f6f8", "#e9c46a"], roots: 4, clearWins: 0, // raid clear = boss down
     weather: "snow",
     mobs: [
       { name: "CAMP RAT", kind: "rat", hp: 46, atk: 10, spd: 12, xp: 40 },
@@ -97,7 +97,7 @@ export const ZONES = [
     },
     bark: { base: "#7d6444", moss: "#4f8a44" },
     leaf: "#3e7a36", leaf2: "#74b95e", rock: "#8a8f7a",
-    trees: 38, pine: 0.05, grass: 130, flowers: ["#e9c46a", "#f4a6c0", "#cdeaa0"], roots: 2,
+    trees: 52, pine: 0.05, grass: 160, flowers: ["#e9c46a", "#f4a6c0", "#cdeaa0"], roots: 2, clearWins: 3,
     weather: "petals",
     mobs: [
       { name: "PARK RAT", kind: "rat", hp: 26, atk: 5, spd: 10, xp: 14 },
@@ -122,7 +122,7 @@ export const ZONES = [
     },
     bark: { base: "#6f4e2e", moss: "#8d99ae" },
     leaf: "#4f8a44", leaf2: "#74b95e", rock: "#8d99ae",
-    trees: 32, pine: 0.1, grass: 100, flowers: ["#f4a6c0", "#e9c46a"], roots: 2,
+    trees: 44, pine: 0.1, grass: 125, flowers: ["#f4a6c0", "#e9c46a"], roots: 2, clearWins: 3,
     weather: "petals",
     mobs: [
       { name: "DOCK RAT", kind: "rat", hp: 46, atk: 9, spd: 12, xp: 27 },
@@ -147,7 +147,7 @@ export const ZONES = [
     },
     bark: { base: "#5d4a36", moss: "#4f6b4a" },
     leaf: "#3e6b4a", leaf2: "#55805e", rock: "#7d8478",
-    trees: 30, pine: 0.45, grass: 72, flowers: ["#f4a6c0", "#e9c46a"], roots: 3,
+    trees: 40, pine: 0.45, grass: 90, flowers: ["#f4a6c0", "#e9c46a"], roots: 3, clearWins: 0, // raid clear = boss down
     weather: "leaves",
     mobs: [
       { name: "SHORE RAT", kind: "rat", hp: 48, atk: 10, spd: 12, xp: 42 },
@@ -179,6 +179,23 @@ export function createZone(scene, zone) {
   const idleHumans = []; // {parts} of standing humans
   const idleCatTails = []; // tail meshes
   const idleDogTails = []; // tail meshes
+  const swayTrees = []; // {node, phase} gentle wind sway
+  const smokeSources = []; // {x,y,z} chimney tops
+  const townsfolk = []; // ambient walker+dog pairs on town path loops
+  const swimmers = []; // dogs paddling in place (Rita)
+  const clouds = []; // drifting sky sprites
+  const critters = []; // ambient butterflies/fireflies (non-interactive fauna)
+  // Trail centreline x at a given z (matches the dirt discs laid below).
+  const trailX = (z) => zone.tier === "starter" ? Math.sin(z * 0.16) * 2.6 : Math.sin(z * 0.15 + seed) * 4.4;
+  // Soft radial glow sprite texture (lamp halos, sun-side haze).
+  const glowTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const g2 = c.getContext("2d");
+    const gr = g2.createRadialGradient(32, 32, 2, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,.9)"); gr.addColorStop(0.4, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
   const seed = hash(zone.id);
   const R = rng(seed);
 
@@ -214,7 +231,7 @@ export function createZone(scene, zone) {
   }
 
   // ----- terrain -----
-  const geo = new THREE.PlaneGeometry(184, 184, 88, 88);
+  const geo = new THREE.PlaneGeometry(420, 420, 160, 160);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -227,7 +244,8 @@ export function createZone(scene, zone) {
   tex.repeat.set(18, 18);
   const groundMat = new THREE.MeshLambertMaterial({ map: tex, flatShading: false });
   const terrain = new THREE.Mesh(geo, groundMat);
-  terrain.receiveShadow = false;
+  terrain.receiveShadow = true;
+  terrain.castShadow = false;
   group.add(terrain);
 
   // ----- props -----
@@ -252,13 +270,13 @@ export function createZone(scene, zone) {
   };
 
   const barkTex = barkTexture(zone.bark, Math.floor(seed * 500) + 11);
-  const barkMat = new THREE.MeshLambertMaterial({ map: barkTex, flatShading: true });
+  const barkMat = new THREE.MeshLambertMaterial({ map: barkTex, flatShading: false });
   const treeShadowGeo = new THREE.CircleGeometry(1.5, 14);
   const treeShadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false });
 
   for (let i = 0; i < zone.trees; i++) {
     let x, z, tries = 0;
-    do { x = (R() - 0.5) * 148; z = (R() - 0.5) * 148; tries++; } while ((!canPlace(x, z, 2) || !groundedOk(x, z, 1.4)) && tries < 30);
+    do { x = (R() - 0.5) * 360; z = (R() - 0.5) * 360; tries++; } while ((!canPlace(x, z, 2) || !groundedOk(x, z, 1.4)) && tries < 30);
     const pine = R() < zone.pine;
     const tree = makeTree({
       foliage: zone.leaf, foliage2: zone.leaf2,
@@ -273,13 +291,14 @@ export function createZone(scene, zone) {
     // tint trunks with texture material
     tree.children.forEach((c) => { if (c.geometry && c.geometry.type === "CylinderGeometry") c.material = barkMat; });
     group.add(tree);
+    swayTrees.push({ node: tree, phase: R() * 6.28 });
     placed.push({ x, z, r: 1.1 });
     obstacles.push({ x, z, r: 0.9 });
   }
 
   for (let i = 0; i < Math.floor(zone.trees / 2.4); i++) {
     let x, z, tries = 0;
-    do { x = (R() - 0.5) * 152; z = (R() - 0.5) * 152; tries++; } while ((!canPlace(x, z, 1.4) || !groundedOk(x, z, 2.6)) && tries < 24);
+    do { x = (R() - 0.5) * 380; z = (R() - 0.5) * 380; tries++; } while ((!canPlace(x, z, 1.4) || !groundedOk(x, z, 2.6)) && tries < 24);
     const rock = makeRock({ color: zone.rock, scale: 0.6 + R() * 1.4 });
     rock.position.set(x, heightAt(zone, x, z) + 0.1, z);
     group.add(rock);
@@ -289,7 +308,7 @@ export function createZone(scene, zone) {
 
   for (let i = 0; i < (zone.roots || 0); i++) {
     let x, z, tries = 0;
-    do { x = (R() - 0.5) * 140; z = (R() - 0.5) * 140; tries++; } while ((!canPlace(x, z, 2.6) || !groundedOk(x, z, 1.3)) && tries < 24);
+    do { x = (R() - 0.5) * 340; z = (R() - 0.5) * 340; tries++; } while ((!canPlace(x, z, 2.6) || !groundedOk(x, z, 1.3)) && tries < 24);
     const root = makeGiantRoot({ bark: zone.bark.base, moss: zone.leaf, scale: 0.8 + R() * 0.8 });
     root.position.set(x, heightAt(zone, x, z), z);
     root.rotation.y = R() * Math.PI * 2;
@@ -307,12 +326,12 @@ export function createZone(scene, zone) {
   const grassTufts = Math.round(zone.grass * 1.6);
   const grass = new THREE.InstancedMesh(
     bladeGeo,
-    new THREE.MeshLambertMaterial({ color: zone.leaf, flatShading: true }),
+    new THREE.MeshLambertMaterial({ color: zone.leaf, flatShading: false }),
     grassTufts * bladesPerTuft,
   );
   for (let i = 0; i < grassTufts; i++) {
-    let x = (R() - 0.5) * 160, z = (R() - 0.5) * 160, ok = false;
-    for (let t = 0; t < 6 && !ok; t++) { ok = groundedOk(x, z, 1.6); if (!ok) { x = (R() - 0.5) * 160; z = (R() - 0.5) * 160; } }
+    let x = (R() - 0.5) * 390, z = (R() - 0.5) * 390, ok = false;
+    for (let t = 0; t < 6 && !ok; t++) { ok = groundedOk(x, z, 1.6); if (!ok) { x = (R() - 0.5) * 390; z = (R() - 0.5) * 390; } }
     const y = ok ? heightAt(zone, x, z) : -10; // no valid ground: bury the tuft
     for (let b = 0; b < bladesPerTuft; b++) {
       tmp.position.set(x + (R() - 0.5) * 0.2, y, z + (R() - 0.5) * 0.2);
@@ -327,12 +346,12 @@ export function createZone(scene, zone) {
   const flowerCount = 28;
   const stemGeo = new THREE.CylinderGeometry(0.012, 0.016, 0.22, 4);
   stemGeo.translate(0, 0.11, 0);
-  const stems = new THREE.InstancedMesh(stemGeo, new THREE.MeshLambertMaterial({ color: "#3e7a36", flatShading: true }), flowerCount);
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), flowerCount);
+  const stems = new THREE.InstancedMesh(stemGeo, new THREE.MeshLambertMaterial({ color: "#3e7a36", flatShading: false }), flowerCount);
+  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: false }), flowerCount);
   const flowerColor = new THREE.Color();
   for (let i = 0; i < flowerCount; i++) {
-    let x = (R() - 0.5) * 152, z = (R() - 0.5) * 152, ok = false;
-    for (let t = 0; t < 6 && !ok; t++) { ok = groundedOk(x, z, 1.2); if (!ok) { x = (R() - 0.5) * 152; z = (R() - 0.5) * 152; } }
+    let x = (R() - 0.5) * 380, z = (R() - 0.5) * 380, ok = false;
+    for (let t = 0; t < 6 && !ok; t++) { ok = groundedOk(x, z, 1.2); if (!ok) { x = (R() - 0.5) * 380; z = (R() - 0.5) * 380; } }
     const y = ok ? heightAt(zone, x, z) : -10;
     tmp.position.set(x, y, z);
     tmp.rotation.set(0, 0, 0);
@@ -366,7 +385,7 @@ export function createZone(scene, zone) {
 
   // ----- trail + themed landmarks (non-starter zones) -----
   {
-    const lamL = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+    const lamL = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: false });
     const put = (mesh, x, z, ry = 0, r = 1) => {
       mesh.position.set(x, heightAt(zone, x, z), z);
       mesh.rotation.y = ry;
@@ -387,9 +406,9 @@ export function createZone(scene, zone) {
 
     if (zone.tier !== "starter") {
       // Dirt trail: spawn (0,9) winding north to the zone's far end / boss.
-      const trailMat = new THREE.MeshLambertMaterial({ color: zone.tier === "raid" ? "#7a6a58" : "#8a6f4d", flatShading: true });
-      const endZ = zone.tier === "raid" ? -54 : -36;
-      for (let z = 16; z >= endZ; z -= 3.4) {
+      const trailMat = new THREE.MeshLambertMaterial({ color: zone.tier === "raid" ? "#7a6a58" : "#8a6f4d", flatShading: false });
+      const endZ = zone.tier === "raid" ? -170 : -155;
+      for (let z = 34; z >= endZ; z -= 3.4) {
         const x = Math.sin(z * 0.15 + seed) * 4.4;
         const d = new THREE.Mesh(new THREE.CircleGeometry(2.6, 16), trailMat);
         d.rotation.x = -Math.PI / 2;
@@ -400,7 +419,7 @@ export function createZone(scene, zone) {
 
     if (zone.id === "hollow_leveling") {
       // Creek ribbon + stepping-stone ford across it.
-      const waterMat = new THREE.MeshLambertMaterial({ color: "#2f6f8f", transparent: true, opacity: 0.92, flatShading: true });
+      const waterMat = new THREE.MeshLambertMaterial({ color: "#2f6f8f", transparent: true, opacity: 0.92, flatShading: false });
       for (let x = -40; x <= 40; x += 4.2) {
         const z = -12 + Math.sin(x * 0.11) * 4.4;
         const d = new THREE.Mesh(new THREE.CircleGeometry(3.2, 16), waterMat);
@@ -424,8 +443,21 @@ export function createZone(scene, zone) {
       lodge.add(box(0.9, 1.3, 0.1, "#ffd166", -1.6, 1.4, 2.03));
       lodge.add(box(0.9, 1.3, 0.1, "#ffd166", 1.6, 1.4, 2.03));
       lodge.add(box(0.8, 1.6, 0.1, "#4a3220", 0, 0.8, 2.03));
+      // east wing + covered porch + hanging sign (the lodge is a place, not a box)
+      lodge.add(box(3.4, 2.1, 3.2, "#6f5138", 4.4, 1.05, -0.2));
+      const wingRoof = new THREE.Mesh(new THREE.ConeGeometry(3.1, 1.5, 4), lamL("#5d4a3a"));
+      wingRoof.position.set(4.4, 2.85, -0.2); wingRoof.rotation.y = Math.PI / 4; wingRoof.scale.set(1, 1, 0.9);
+      lodge.add(wingRoof);
+      lodge.add(box(0.9, 1.1, 0.1, "#ffd166", 4.6, 1.15, 1.43));
+      lodge.add(box(7.6, 0.14, 1.5, "#4a3826", 0.6, 0.18, 2.75)); // porch deck
+      for (const px of [-2.6, 0.6, 3.8]) lodge.add(box(0.16, 1.9, 0.16, "#5c4630", px, 1.05, 3.35));
+      lodge.add(box(7.8, 0.1, 1.7, "#5d4a3a", 0.6, 2.05, 2.8)); // porch roof
+      const lodgeSign = makeNameplate("TIMBERLINE LODGE", "#ffd166", false);
+      lodgeSign.position.set(0.6, 2.75, 3.1); lodgeSign.scale.set(2.6, 0.55, 1);
+      lodge.add(lodgeSign);
+      smokeSources.push({ x: -15 + 1.8 * 3.2, z: -26 - 0.8 * 3.2, dy: 11.5 });
       put(lodge, -15, -26, 0.5, 3.2);
-      const snowMat = new THREE.MeshLambertMaterial({ color: "#eef3f6", flatShading: true });
+      const snowMat = new THREE.MeshLambertMaterial({ color: "#eef3f6", flatShading: false });
       for (const [x, z, r] of [[8, -18, 3.4], [-6, -34, 4.2], [14, -44, 3], [-20, -12, 2.6], [4, -52, 3.6]]) {
         const patch = new THREE.Mesh(new THREE.CircleGeometry(r, 14), snowMat);
         patch.rotation.x = -Math.PI / 2;
@@ -502,10 +534,19 @@ export function createZone(scene, zone) {
     }
   }
 
+
   // ----- mobs -----
   const mobs = [];
-  const spawnMob = (def, x, z, boss = false) => {
-    const visual = makeMobVisual(def.kind, { coat: def.coat, scale: boss ? 1.9 : 1 });
+  const spawnMob = (def, x, z, boss = false, fanOverride = null) => {
+    // Rare rivalry mobs: ~4% New York colors, ~4% Boston colors (never bosses).
+    // Colors/likeness only — no team names/logos/marks.
+    let fan = fanOverride;
+    if (!fan && !boss) {
+      const roll = R();
+      fan = roll < 0.04 ? "newyork" : roll < 0.08 ? "boston" : null;
+    }
+    const displayName = fan ? `${def.name} (${fan === "newyork" ? "NEW YORK FAN" : "BOSTON FAN"})` : def.name;
+    const visual = makeMobVisual(def.kind, { coat: def.coat, scale: boss ? 1.9 : 1, fan });
     const node = new THREE.Group();
     node.add(visual);
     // Soft contact shadow so grounded mobs don't read as hovering.
@@ -519,11 +560,11 @@ export function createZone(scene, zone) {
     node.add(shadow);
     node.position.set(x, heightAt(zone, x, z), z);
     node.rotation.y = R() * Math.PI * 2;
-    const plate = makeNameplate(def.name, boss ? "#ff3355" : "#ff6b6b", boss, { hp: def.hp, maxHp: def.hp, bar: false });
+    const plate = makeNameplate(displayName, boss ? "#ff3355" : "#ff6b6b", boss, { hp: def.hp, maxHp: def.hp, bar: false });
     node.add(plate);
     group.add(node);
     const data = {
-      name: def.name, kind: def.kind, hp: def.hp, maxHp: def.hp,
+      name: displayName, kind: def.kind, fan: fan || undefined, hp: def.hp, maxHp: def.hp,
       atk: def.atk, spd: def.spd, xp: def.xp, gold: def.gold || 8,
       boss, node, plate, dead: false, cooldown: 0,
       home: new THREE.Vector2(x, z),
@@ -537,14 +578,19 @@ export function createZone(scene, zone) {
     placed.push({ x, z, r: 1 });
   };
 
-  const count = zone.boss ? 5 : 7;
+  const count = zone.boss ? 7 : 9;
   for (let i = 0; i < count; i++) {
     let x, z, tries = 0;
-    do { x = (R() - 0.5) * 120; z = (R() - 0.5) * 120; tries++; } while ((!canPlace(x, z, 2) || Math.hypot(x, z - 18) < 24) && tries < 40);
+    do {
+      const a = R() * Math.PI * 2, rad = Math.sqrt(R()) * 72; // disc r<=72 keeps spawns inside the player radius clamp (76)
+      x = Math.cos(a) * rad; z = 18 + Math.sin(a) * rad - 18; // centred on the field, biased readable
+      z = Math.max(-72, Math.min(64, z));
+      tries++;
+    } while ((!canPlace(x, z, 2) || !groundedOk(x, z, 2.2) || Math.hypot(x, z - 18) < 24) && tries < 40);
     const def = zone.mobs[(R() * zone.mobs.length) | 0];
     spawnMob(def, x, z);
   }
-  if (zone.boss) spawnMob(zone.boss, 0, -60, true);
+  if (zone.boss) spawnMob(zone.boss, 0, -72, true);
 
   // ----- npc -----
   const npc = makeHuman({ skin: "#d9a878", shirt: zone.trail === "clover" ? "#2f6f8f" : "#7a3a22", pants: "#3a3f4a", hair: "#4a3524", hat: true });
@@ -569,17 +615,17 @@ export function createZone(scene, zone) {
     hollow_leveling: [
       "Mirror Lake's up the trail — calm water, cold ducks, colder mornings.",
       "Creek's running clear. Fish the ponds with a rod and cheese if you've got both.",
-      "Keep your dog close by the water. Geese out here hold grudges.",
+      "Keep your dog close by the water. Geese around here hold grudges.",
     ],
     ember_raid: [
-      "Timberline Lodge, up the slope. Sign the register at the top — 6,000 feet and worth every step.",
-      "Snow doesn't care how brave your dog is. Feed the pack before the climb.",
-      "The Winterkeeper walks the high trail. Most dogs turn back. The good ones don't.",
+      "Timberline Lodge is up the slope. Sign the register at the top - 6,000 feet and worth the legs.",
+      "Snow doesn't care how brave your dog is. Feed the pack before you climb.",
+      "The Winterkeeper walks the high trail. Most dogs turn back. Some don't.",
     ],
     clover_starter: [
       "Park's gentle. Stray dog's been watching the path — toss a ball, share a treat.",
       "Picnic table north-west if you just want to sit a spell.",
-      "Cassini sells bait by the path. Pond fish bring fair prices at the Paw.",
+      "Cassini sells bait by the path. Pond fish get a fair price at the Paw.",
     ],
     tide_leveling: [
       "Nehalem Bay's the fishing town. Marlowe down by the dock pays best of anyone — ask him.",
@@ -588,55 +634,105 @@ export function createZone(scene, zone) {
     ],
     moon_raid: [
       "Newport bayfront. Sea stacks offshore, harbor dogs everywhere.",
-      "Heard a sign bolted up by the fence — I-90. Three thousand miles from home, still pointing east.",
+      "Heard there's a Route 20 shield bolted up by the fence in Newport. Boston to here, one long road.",
       "Harbor Hound's up the headland. Feed your dog, then go say hello.",
     ],
   };
   addHitProxy(npcNode, 0, 1, 0, 1.5);
-  npcNode.userData.npc = { name: zone.npc, zone: zone.id, line: KEEPER_LINES[zone.id] || ["Keep your dog close and your treats closer."] };
+  npcNode.userData.npc = { name: zone.npc, zone: zone.id, line: KEEPER_LINES[zone.id] || ["Keep your leash short and your pockets full."] };
   npcNode.traverse((o) => { o.userData.npc = npcNode.userData.npc; });
   group.add(npcNode);
   interactables.push(npcNode);
   obstacles.push({ x: 4.8, z: 3, r: 0.45 }); // don't walk through the keeper
 
-  // ----- stray dog (starter trails): earned by fetch/feed trust rolls -----
+  // ----- trail milestones + north trailhead sign (connected-route feel) -----
+  {
+    const lamM = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: false });
+    const tierOrder = ["starter", "leveling", "raid"];
+    const chain = ZONES.filter((zz) => zz.trail === zone.trail);
+    const nextZone = chain[tierOrder.indexOf(zone.tier) + 1] || null;
+    for (const mz of [-18, -36, -54]) {
+      const mx = trailX(mz) + 2.7;
+      const ms = new THREE.Group();
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.3, 6), lamM(zone.bark.base));
+      post.position.y = 0.65; ms.add(post);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, 0.06), lamM("#ffd166"));
+      band.position.set(0, 1.15, 0.06); ms.add(band);
+      ms.position.set(mx, heightAt(zone, mx, mz), mz);
+      ms.rotation.y = Math.PI;
+      group.add(ms);
+      obstacles.push({ x: mx, z: mz, r: 0.3 });
+    }
+    const tz = -68, tx = trailX(tz) + 2.6;
+    const sign = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.2, 6), lamM(zone.bark.base));
+    post.position.y = 1.1; sign.add(post);
+    const dirBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 0.09), lamM("#6d4a35"));
+    dirBoard.position.y = 1.85; sign.add(dirBoard);
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 4), lamM("#ffd166"));
+    arrow.rotation.x = -Math.PI / 2; arrow.rotation.z = Math.PI / 4;
+    arrow.position.set(0, 1.85, 0.12); sign.add(arrow);
+    const plate = makeNameplate(nextZone ? nextZone.name : "TRAILHEAD", "#ffd166", false);
+    plate.position.y = 2.65; plate.scale.set(2.4, 0.52, 1);
+    sign.add(plate);
+    sign.position.set(tx, heightAt(zone, tx, tz), tz);
+    sign.rotation.y = Math.PI; // faces back up the incoming trail (southbound walkers)
+    addHitProxy(sign, 0, 1.2, 0, 1.7);
+    sign.traverse((o) => { o.userData.npc = { name: "TRAILHEAD SIGN", kind: "trailhead", to: nextZone ? nextZone.id : null, zone: zone.id }; });
+    group.add(sign);
+    interactables.push(sign);
+    obstacles.push({ x: tx, z: tz, r: 0.45 });
+  }
+
+  // ----- stray dog (starter trails): friendly recruit (NOT a mob) -----
+  // Clear cue: green plate/ring, wagging tail, dropped toy/ball, no aggression.
   let stray = null;
   if (zone.tier === "starter") {
-    const pal = zone.trail === "clover"
-      ? { coat: "#cd8500", belly: "#deb887", accent: "#b5651d", eye: "#181a1f", ear: "perky", tail: "curl" }
-      : { coat: "#1b1d23", belly: "#fbf6ea", accent: "#111318", eye: "#8b4513", ear: "flop", tail: "up" };
+    const pal = zone.id.startsWith("clover")
+      ? { id: "lou", name: "LOU", class: "Guard", coat: "#cd8500", belly: "#deb887", accent: "#b5651d", eye: "#181a1f", ear: "perky", tail: "curl" }
+      : { id: "lola", name: "LOLA", class: "Spirit", coat: "#1b1d23", belly: "#fbf6ea", accent: "#111318", eye: "#8b4513", ear: "flop", tail: "up" };
     const strayNode = new THREE.Group();
     strayNode.add(makeDog({ ...pal, scale: 1.25 }));
-    // West of the path, south of the shrine — in the first frame from spawn,
-    // ringed in gold so the pup you must earn is unmissable.
-    strayNode.position.set(-2.8, heightAt(zone, -2.8, 10.4), 10.4);
+    if (strayNode.children[0]?.userData?.parts?.tail) idleDogTails.push(strayNode.children[0].userData.parts.tail);
+    const h = heightAt(zone, -2.8, 10.4);
+    strayNode.position.set(-2.8, h, 10.4);
     strayNode.rotation.y = 2.6;
-    const strayPlate = makeNameplate("STRAY DOG", "#ffd166", false);
+    const strayPlate = makeNameplate("FRIENDLY STRAY", "#7ee081", false);
     strayPlate.position.y = 1.5;
     strayNode.add(strayPlate);
+    const hintPlate = makeNameplate("TOSS BALL / GIVE TREAT", "#ffe08a", false);
+    hintPlate.position.y = 1.85;
+    hintPlate.scale.set(0.78, 0.78, 1);
+    strayNode.add(hintPlate);
     const strayRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.15, 0.06, 6, 24),
-      new THREE.MeshLambertMaterial({ color: "#ffd166", flatShading: true })
+      new THREE.RingGeometry(0.75, 0.92, 32),
+      new THREE.MeshBasicMaterial({ color: 0x7ee081, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })
     );
     strayRing.rotation.x = -Math.PI / 2;
     strayRing.position.y = 0.08;
     strayNode.add(strayRing);
     const strayMark = makeQuestMark();
-    strayMark.position.y = 2.15;
+    strayMark.position.y = 2.25;
     strayNode.add(strayMark);
+    // Environmental cue: a dropped toy/ball so it's obvious this is a friend.
+    const toy = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), new THREE.MeshLambertMaterial({ color: zone.id.startsWith("clover") ? "#cde64a" : "#ff7a59", flatShading: false }));
+    toy.position.set(0.55, 0.16, 0.45);
+    strayNode.add(toy);
     addHitProxy(strayNode, 0, 0.8, 0, 1.6);
-    strayNode.traverse((o) => { o.userData.stray = true; });
+    strayNode.traverse((o) => { o.userData.stray = true; o.userData.friendlyStray = true; });
     group.add(strayNode);
-    obstacles.push({ x: -2.8, z: 10.4, r: 0.6 });
-    stray = { node: strayNode, plate: strayPlate, ring: strayRing, mark: strayMark, hop: 0, home: new THREE.Vector2(-2.8, 10.4) };
+    // zone-local "home" so the stray can wander a little but stay findable.
+    stray = { node: strayNode, plate: strayPlate, ring: strayRing, mark: strayMark, hop: 0, home: new THREE.Vector2(-2.8, 10.4), hintPlate };
   }
 
   // ----- shrine + Kari, shop stall + Cassini/Luci (starter trails) -----
   const shopkeepers = { cassini: null, luci: null };
   const labNpcs = { oona: null, hunter: null };
   if (zone.tier === "starter") {
-    const lam = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+    const lam = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: false });
     const yAt = (x, z) => heightAt(zone, x, z);
+    const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); return m; };
+    const cyl = (r1, r2, h, c, x, y, z, seg = 7) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), lam(c)); m.position.set(x, y, z); return m; };
 
     // The spring (west of spawn): a rock-ringed pool, same as the porch.
     // Drinking heals the pack and regrows gather nodes.
@@ -736,14 +832,14 @@ export function createZone(scene, zone) {
       obstacles.push({ x, z, r: 0.5 });
       return node;
     };
-    const oonaNode = mkLabNpc("Oona", 6.2, 11, "#e3b356", "Check the journal if you lose track of what you're doing. Press J.", "#e88ca0");
+    const oonaNode = mkLabNpc("Oona", 6.2, 11, "#e3b356", "If you lose the thread, check the journal. Press J.", "#e63946");
     labNpcs.oona = oonaNode;
     // Hunter: big, sweet, mostly motivated by food and naps.
-    const hunterNode = mkLabNpc("Hunter", 11, 10, "#dfa94e", [
+    const hunterNode = mkLabNpc("Hunter", 11, 10, "#e3b356", [
       "Ate a sandwich, a sock, and most of my lunch. Still could eat.",
       "Fish the creek and tide ponds with a rod and cheese. Cassini sells both at the stall.",
       "I was going to help. Then I sat down.",
-      "If it looks like food, I'm interested.",
+      "If it smells like food, I'm in.",
     ], "#7ec8e3", 1.28);
     labNpcs.hunter = hunterNode;
     // Hunter starts asleep on his side by the spawn path (Oona watching).
@@ -751,7 +847,7 @@ export function createZone(scene, zone) {
     hunterNode.children[0].position.y = 0.28;
 
     // Starter hub: path, houses, fences, lamps, beds, treeline backdrop.
-    const dirtMat = new THREE.MeshLambertMaterial({ color: "#8a6f4d", flatShading: true });
+    const dirtMat = new THREE.MeshLambertMaterial({ color: "#8a6f4d", flatShading: false });
     const discAt = (x, z, r, mat, yOff = 0.035) => {
       const d = new THREE.Mesh(new THREE.CircleGeometry(r, 18), mat);
       d.rotation.x = -Math.PI / 2;
@@ -760,7 +856,7 @@ export function createZone(scene, zone) {
       return d;
     };
     discAt(0, 13, 4.4, dirtMat); // spawn clearing
-    for (let z = 16; z >= -32; z -= 2.9) {
+    for (let z = 16; z >= -52; z -= 2.9) {
       const x = Math.sin(z * 0.16) * 2.6;
       discAt(x, z, 2.6, dirtMat);
     }
@@ -789,6 +885,7 @@ export function createZone(scene, zone) {
       h.rotation.y = rotY;
       h.scale.setScalar(1.35);
       group.add(h);
+      smokeSources.push({ x: x + 1.2, z: z - 0.5, dy: 5.0 });
       obstacles.push({ x, z, r: 2.3 });
     };
     mkHouse(-16, -6, 0.55, "#d9c9a6", "#7a4a35");
@@ -829,6 +926,10 @@ export function createZone(scene, zone) {
       const orb = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), lam("#ffd166"));
       orb.position.y = 2.42;
       g2.add(orb);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: "#ffd166", transparent: true, opacity: 0.5, depthWrite: false }));
+      halo.scale.set(1.9, 1.9, 1);
+      halo.position.y = 2.42;
+      g2.add(halo);
       const cap = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.22, 6), lam("#22252a"));
       cap.position.y = 2.62;
       g2.add(cap);
@@ -838,6 +939,90 @@ export function createZone(scene, zone) {
     };
     mkLamp(-5.4, 1);
     mkLamp(5.8, -17);
+    mkLamp(-6.2, -24);
+    mkLamp(7.4, 3);
+
+    // --- town growth: two-storey houses, a shopfront, street furniture ---
+    const mkHouse2 = (x, z, rotY, wallCol, roofCol) => {
+      const h = new THREE.Group();
+      h.add(box(3.2, 4.1, 2.8, wallCol, 0, 2.05, 0));
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.0, 1.7, 4), lam(roofCol));
+      roof.position.y = 4.9; roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.85);
+      h.add(roof);
+      h.add(box(0.66, 1.25, 0.08, "#5c3a21", 0, 0.62, 1.42));
+      for (const fy of [1.5, 3.1]) for (const s of [-1, 1]) h.add(box(0.55, 0.7, 0.08, fy > 2 ? "#ffd166" : "#bfe3f2", s * 0.95, fy, 1.42));
+      h.add(box(0.42, 1.0, 0.42, "#8d99ae", 1.0, 5.2, -0.4)); // chimney
+      // porch: deck, corner posts, lean-to roof
+      h.add(box(3.4, 0.16, 1.3, "#7a5a3a", 0, 0.12, 2.05));
+      for (const s of [-1.45, 1.45]) h.add(box(0.14, 2.1, 0.14, "#5c4630", s, 1.15, 2.6));
+      h.add(box(3.6, 0.1, 1.6, roofCol, 0, 2.3, 2.1));
+      h.position.set(x, heightAt(zone, x, z), z);
+      h.rotation.y = rotY;
+      group.add(h);
+      smokeSources.push({ x: x + 1.0, z: z - 0.4, dy: 5.9 });
+      obstacles.push({ x, z, r: 2.6 });
+    };
+    mkHouse2(-23, -14, 0.65, "#e3d3ae", "#6d4a35");
+    mkHouse2(24, -19, -0.6, "#cfe0e8", "#46586b");
+    mkHouse2(-21, 6, 1.15, "#d9c9a6", "#7a4a35");
+
+    // shopfront with glass front, striped awning and hanging sign
+    {
+      const shop = new THREE.Group();
+      shop.add(box(4.6, 3.0, 3.0, "#8a5f43", 0, 1.5, 0));
+      shop.add(box(4.9, 0.9, 3.3, "#5d4a3a", 0, 3.35, 0));
+      shop.add(box(3.4, 1.7, 0.1, "#9fd8e8", -0.3, 1.15, 1.52)); // glass front
+      shop.add(box(3.6, 0.28, 0.12, "#5c3a21", -0.3, 2.1, 1.54));
+      shop.add(box(0.85, 1.9, 0.1, "#4a3220", 1.75, 0.95, 1.52));
+      const awn1 = box(3.8, 0.08, 1.5, "#b03a2e", -0.3, 2.35, 2.15); awn1.rotation.x = 0.35; shop.add(awn1);
+      const awn2 = box(3.8, 0.09, 0.5, "#f1faee", -0.3, 2.12, 2.75); awn2.rotation.x = 0.35; shop.add(awn2);
+      shop.add(box(0.12, 1.1, 0.12, "#22252a", 3.0, 2.6, 1.9));
+      shop.add(box(1.1, 0.55, 0.08, "#ffd166", 3.0, 1.95, 1.55));
+      const sPlate = makeNameplate("THE WANDERING PAW", "#ffd166", false);
+      sPlate.position.set(-0.3, 2.85, 1.62); sPlate.scale.set(2.2, 0.5, 1);
+      shop.add(sPlate);
+      shop.position.set(21, heightAt(zone, 21, 6), 6);
+      shop.rotation.y = -0.5;
+      group.add(shop);
+      obstacles.push({ x: 21, z: 6, r: 3.0 });
+    }
+
+    // street furniture: bench, hydrant, mailbox, crates by the stall, town sign
+    {
+      const bench = new THREE.Group();
+      bench.add(box(2.0, 0.12, 0.55, "#7a5a3a", 0, 0.45, 0));
+      bench.add(box(2.0, 0.5, 0.1, "#7a5a3a", 0, 0.85, -0.28));
+      for (const s of [-0.8, 0.8]) bench.add(box(0.14, 0.45, 0.4, "#333a44", s, 0.22, 0));
+      bench.position.set(4.6, heightAt(zone, 4.6, 9), 9); bench.rotation.y = -0.5;
+      group.add(bench); obstacles.push({ x: 4.6, z: 9, r: 0.8 });
+      const hyd = new THREE.Group();
+      hyd.add(cyl(0.16, 0.2, 0.62, "#d64533", 0, 0.31, 0, 8));
+      hyd.add(cyl(0.1, 0.14, 0.22, "#d64533", 0, 0.72, 0, 8));
+      hyd.add(box(0.5, 0.12, 0.12, "#d64533", 0, 0.5, 0));
+      hyd.position.set(-4.4, heightAt(zone, -4.4, -3), -3);
+      group.add(hyd); obstacles.push({ x: -4.4, z: -3, r: 0.4 });
+      const mail = new THREE.Group();
+      mail.add(box(0.14, 1.0, 0.14, "#5c4630", 0, 0.5, 0));
+      mail.add(box(0.85, 0.55, 0.5, "#2d4a7a", 0, 1.2, 0));
+      mail.add(cyl(0.28, 0.28, 0.85, "#2d4a7a", 0, 1.45, 0, 8));
+      mail.children[2].rotation.z = Math.PI / 2;
+      mail.position.set(6.4, heightAt(zone, 6.4, -13), -13); mail.rotation.y = 0.8;
+      group.add(mail); obstacles.push({ x: 6.4, z: -13, r: 0.5 });
+      for (const [cx, cz, cs] of [[10.6, 9.4, 0.75], [11.5, 10.2, 0.6], [11.1, 9.2, 0.55]]) {
+        const crate = box(cs, cs, cs, "#9a6a45", cx, heightAt(zone, cx, cz) + cs / 2 + (cs < 0.6 ? 0.72 : 0), cz);
+        crate.rotation.y = R() * 1.2; group.add(crate); obstacles.push({ x: cx, z: cz, r: 0.65 });
+      }
+      const barrel = cyl(0.34, 0.38, 0.85, "#7a5a3a", 12.3, heightAt(zone, 12.3, 8.4) + 0.42, 8.4, 9);
+      barrel.rotation.y = R(); group.add(barrel); obstacles.push({ x: 12.3, z: 8.4, r: 0.5 });
+      const townSign = new THREE.Group();
+      townSign.add(box(0.18, 2.6, 0.18, "#5c4630", 0, 1.3, 0));
+      townSign.add(box(3.0, 0.85, 0.1, "#6d4a35", 0, 2.3, 0));
+      const tPlate = makeNameplate(zone.name, "#ffd166", false);
+      tPlate.position.set(0, 2.3, 0.12); tPlate.scale.set(2.6, 0.55, 1);
+      townSign.add(tPlate);
+      townSign.position.set(3.8, heightAt(zone, 3.8, 14), 14); townSign.rotation.y = 0.35;
+      group.add(townSign); obstacles.push({ x: 3.8, z: 14, r: 0.4 });
+    }
 
     for (const [bx, bz] of [[-6.8, -9], [7.2, -5], [-7.6, 5]]) {
       const bed = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.12, 12), lam("#4a3826"));
@@ -849,6 +1034,17 @@ export function createZone(scene, zone) {
         fl.position.set(fx, heightAt(zone, fx, fz) + 0.2, fz);
         group.add(fl);
       }
+    }
+
+    // ambient townsfolk: walker+dog pairs strolling the town path
+    for (let i = 0; i < 2; i++) {
+      const pair = new THREE.Group();
+      const human = makeHuman({ skin: "#d9a878", shirt: i ? "#7a4a8a" : "#2f6f8f", pants: "#3a3f4a", hair: i ? "#2b2b2b" : "#8a6a45", hat: i === 0 });
+      const dog = makeDog({ coat: i ? "#8a6a4a" : "#c9a86a", belly: "#e8d9b8", accent: "#6b4a2a", eye: "#181a1f", ear: i ? "perky" : "flop", tail: "up", scale: 0.95 });
+      dog.position.set(0.9, 0, 1.1);
+      pair.add(human, dog);
+      group.add(pair);
+      townsfolk.push({ node: pair, human: human.userData.parts, dog: dog.userData.parts, dogNode: dog, s: i * 19 + 4, dir: i ? -1 : 1, pause: 0, side: i ? 1.7 : -1.7, gait: R() * 6 });
     }
 
     // distant treeline + hills ring (depth backdrop beyond the play edge)
@@ -869,6 +1065,18 @@ export function createZone(scene, zone) {
     }
   }
 
+  // ----- chimney smoke (houses + lodge): sparse rising points -----
+  let smoke = null, smokeData = [];
+  if (smokeSources.length) {
+    const per = 7, total = smokeSources.length * per;
+    const sGeo = new THREE.BufferGeometry();
+    const sPos = new Float32Array(total * 3);
+    sGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
+    smoke = new THREE.Points(sGeo, new THREE.PointsMaterial({ color: "#dfe9f2", size: 0.55, transparent: true, opacity: 0.32, depthWrite: false }));
+    group.add(smoke);
+    smokeSources.forEach((src, si) => { for (let i = 0; i < per; i++) smokeData.push({ src, off: (i / per) + R() * 0.1, drift: (R() - 0.5) * 1.6 }); });
+  }
+
   // ----- Kari the sage (raid trails, endgame): yellow lab, perspective dealer -----
   if (zone.tier === "raid") {
     const kari = new THREE.Group();
@@ -881,9 +1089,9 @@ export function createZone(scene, zone) {
     kari.add(kariPlate);
     const sageLines = zone.id === "ember_raid"
       ? [
-          "The Winterkeeper is not angry. He is patient, and enormous, and the snow keeps his secrets.",
+          "The Winterkeeper isn't mad. He's old, huge, and the snow does what he says.",
           "You cannot out-bark a mountain. Feed the pack first, then climb.",
-          "Small dogs. Big shadows. Same heart.",
+          "Small dog, big weather. Same good heart.",
         ]
       : [
           "The Harbor Hound made his home where the river meets the sea. He remembers every ball ever thrown.",
@@ -899,7 +1107,7 @@ export function createZone(scene, zone) {
     if (zone.id === "ember_raid") {
       // Summit register: a weathered sign + book box on the way up.
       // Signing it (after the Winterkeeper) earns the summit reward, once.
-      const lamR = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+      const lamR = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: false });
       const reg = new THREE.Group();
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.5, 6), lamR(zone.bark.base));
       post.position.y = 0.75;
@@ -924,7 +1132,7 @@ export function createZone(scene, zone) {
   }
 
   // ----- Nehalem fish trader (prime fishing spot) + Newport I-90 sign -----
-  const lamT = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const lamT = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: false });
   if (zone.id === "tide_leveling") {
     const fisher = new THREE.Group();
     fisher.add(makeHuman({ skin: "#d9a878", shirt: "#d9b23a", pants: "#3a3f4a", hair: "#8a8f7a", hat: true }));
@@ -945,7 +1153,8 @@ export function createZone(scene, zone) {
     obstacles.push({ x: 13.5, z: 17.5, r: 0.5 });
   }
   if (zone.id === "moon_raid") {
-    // A lost I-90 shield on a Newport fence post. Somebody's homesick.
+    // A weathered U.S. Route 20 shield at its western terminus in Newport, OR.
+    // Boston is 3,254 miles east — Kenmore Square, by the Citgo sign.
     const sign = new THREE.Group();
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.7, 6), lamT("#5d4a36"));
     post.position.y = 0.85;
@@ -956,23 +1165,160 @@ export function createZone(scene, zone) {
     const trim = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.64, 0.02), lamT("#f1faee"));
     trim.position.set(0, 1.45, 0.05);
     sign.add(trim);
-    const sPlate = makeNameplate("I-90", "#e63946", false);
-    sPlate.position.set(0, 1.5, 0.12);
+    const sPlate = makeNameplate("US 20", "#e63946", false);
+    sPlate.position.set(0, 1.52, 0.12);
     sPlate.scale.set(1.1, 0.55, 1);
     sign.add(sPlate);
+    const bPlate = makeNameplate("BOSTON 3,254 MI", "#ffd166", false);
+    bPlate.position.set(0, 1.05, 0.12);
+    bPlate.scale.set(1.7, 0.42, 1);
+    sign.add(bPlate);
     sign.position.set(6, heightAt(zone, 6, -14), -14);
     sign.rotation.y = 0.5;
     addHitProxy(sign, 0, 1.1, 0, 1.3);
-    sign.traverse((o) => { o.userData.npc = { name: "OLD HIGHWAY SIGN", kind: "i90", zone: zone.id }; });
+    sign.traverse((o) => { o.userData.npc = { name: "U.S. ROUTE 20 SIGN", kind: "route20", zone: zone.id }; });
     group.add(sign);
     interactables.push(sign);
     obstacles.push({ x: 6, z: -14, r: 0.45 });
   }
 
+  // ----- new characters (2026-12-20): Paul, Rich, Daniel, Tess, Larry, Susan + dogs Hazel & Rita -----
+  {
+    const mkPerson = (name, x, z, opts, lines) => {
+      const node = new THREE.Group();
+      const human = makeHuman(opts);
+      node.add(human);
+      if (human.userData.parts) idleHumans.push({ parts: human.userData.parts, phase: R() * 6.28 });
+      const plate = makeNameplate(name.toUpperCase(), "#ffd166", false);
+      plate.position.y = 1.95;
+      node.add(plate);
+      node.position.set(x, heightAt(zone, x, z), z);
+      node.rotation.y = Math.atan2(-x, 14 - z);
+      addHitProxy(node, 0, 1, 0, 1.5);
+      node.traverse((o) => { o.userData.npc = { name: name.toUpperCase(), kind: "person", line: lines, zone: zone.id }; });
+      group.add(node);
+      interactables.push(node);
+      obstacles.push({ x, z, r: 0.45 });
+    };
+    const mkCharDog = (name, x, z, dogOpts, lines, swim = false) => {
+      const node = new THREE.Group();
+      const dog = makeDog(dogOpts);
+      node.add(dog);
+      if (dog.userData.parts?.tail) idleDogTails.push(dog.userData.parts.tail);
+      const plate = makeNameplate(name.toUpperCase(), "#7ee081", false);
+      plate.position.y = 1.5;
+      node.add(plate);
+      node.position.set(x, heightAt(zone, x, z) - (swim ? 0.16 : 0), z);
+      node.rotation.y = R() * 6.28;
+      addHitProxy(node, 0, 0.8, 0, 1.5);
+      node.traverse((o) => { o.userData.npc = { name: name.toUpperCase(), kind: "dogfriend", line: lines, zone: zone.id }; });
+      group.add(node);
+      interactables.push(node);
+      obstacles.push({ x, z, r: 0.42 });
+      if (swim) swimmers.push({ node, baseY: node.position.y, phase: R() * 6.28 });
+    };
+    if (zone.id === "mossy_starter") {
+      mkPerson("Paul", 10.6, 9.6, { skin: "#e8b98a", shirt: "#8a4a3a", pants: "#3a3f4a", hair: "#4a3524", hat: false, body: "masc" }, [
+        "Cassini? Allergic to nonsense, that cat. Runs a tight stall.",
+        "I brought her a crate of cheese from the old neighborhood. She acts like it's classified.",
+        "Tell Cassini her dad says hi. She'll act like it slipped her mind in five minutes.",
+      ]);
+      mkPerson("Rich", -6.2, 10.5, { skin: "#c98a5a", shirt: "#33526b", pants: "#4a3a2a", hair: "#6b6f66", hairStyle: 3, body: "masc" }, [
+        "Lola! There's my girl. She acts too dignified for me now.",
+        "That black dog has been stealing my sandwiches since she was little.",
+        "Luci gets her stubborn streak from me. Cassini came that way.",
+      ]);
+    } else if (zone.id === "clover_starter") {
+      mkPerson("Daniel", 6.2, 14.5, { skin: "#d9a878", shirt: "#7a2e2e", pants: "#2f3a4a", hair: "#2b2b2b", body: "masc" }, [
+        "Daniel, from New York. Lou's dad. That golden menace is mine, no matter what she tells you.",
+        "Drove all the way out here for a dog walk. Worth it.",
+        "Lou once carried a bagel nine blocks like it was her shift. Solid dog.",
+      ]);
+    } else if (zone.id === "hollow_leveling") {
+      mkPerson("Tess", -19.5, 12.5, { skin: "#e8c39a", shirt: "#4a6b8a", pants: "#5a4a3a", hair: "#8a4a2a", hairStyle: 1, body: "fem" }, [
+        "Mirror Lake at this hour is my kind of quiet.",
+        "Hazel watches the creek like it's serious business. She's not wrong.",
+        "Oona, Hunter, Lola, Kari, Mia — that whole crew ends up at my table eventually.",
+      ]);
+      mkCharDog("Hazel", -21, 14.3, { coat: "#8d99ae", belly: "#d9c9a6", accent: "#6b6f66", eye: "#181a1f", ear: "flop", tail: "curl", scale: 1.08 }, [
+        "*Hazel sits proper, then spins once for her tail and pretends that was planned.*",
+        "*She nudges a twig into place on the shore, then sits beside it like a job well done.*",
+        "*Grey, tan, sweet, and somehow asleep with her eyes open.*",
+      ]);
+    } else if (zone.id === "tide_leveling") {
+      mkPerson("Larry", 11.5, 19, { skin: "#b87a52", shirt: "#c9862e", pants: "#3a3f4a", hair: "#3a3a3a", hat: true, body: "masc" }, [
+        "Nehalem tide waits for nobody. Rita definitely doesn't.",
+        "Mia sends her regards through the grapevine. That dog hears everything.",
+        "Susan says I talk to fish. Marlowe talks to fishermen. I end up talking to both.",
+      ]);
+      mkCharDog("Rita", 22.6, 20.6, { coat: "#1b1d23", belly: "#fbf6ea", accent: "#111318", eye: "#8b4513", ear: "perky", earScale: 1.9, headScale: 1.55, tail: "up", scale: 0.72, cowboyHat: "#b08d57" }, [
+        "*Rita pops up upside-down, proud as hell.*",
+        "*Radar ears up. She heard a treat bag from three zones away.*",
+        "*Tail going like a metronome. Texas dog, Oregon pond.*",
+      ], true);
+    } else if (zone.id === "moon_raid") {
+      mkPerson("Susan", 6.5, -5, { skin: "#e8b98a", shirt: "#6b4a8a", pants: "#3a3f4a", hair: "#7a7a7a", hairStyle: 1, body: "fem" }, [
+        "Newport wind is great for the soul and terrible for a hat.",
+        "Kari and I trade notes on old dogs who've seen some things.",
+        "If Oona's crew rolls through, tell them I've got the kettle on.",
+      ]);
+    }
+  }
+
   // ----- fishing spots (creek / tide zones) -----
   const fishSpots = [];
+  // ----- home farm (starter base): Oregon crops + mini pond -----
+  const farmPlots = [];
+  if (zone.tier === "starter") {
+    const lamF = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: false });
+    // mini pond (fishable at base)
+    const pond = new THREE.Group();
+    const water = new THREE.Mesh(new THREE.CircleGeometry(5.2, 24), new THREE.MeshLambertMaterial({ color: "#2f6f8f", transparent: true, opacity: 0.9, flatShading: false }));
+    water.rotation.x = -Math.PI / 2; water.position.y = 0.04; pond.add(water);
+    const rim = new THREE.Mesh(new THREE.RingGeometry(5.1, 5.6, 28), lamF("#8a7a63"));
+    rim.rotation.x = -Math.PI / 2; rim.position.y = 0.05; pond.add(rim);
+    const px = -14, pz = 18;
+    pond.position.set(px, heightAt(zone, px, pz), pz);
+    addHitProxy(pond, 0, 0.5, 0, 3.2);
+    pond.traverse((o) => { o.userData.fish = { id: 99, base: true }; });
+    group.add(pond);
+    fishSpots.push({ node: pond, ring: rim, id: 99, x: px, z: pz, base: true });
+
+    // crop plots (4)
+    const plotBaseX = 10, plotBaseZ = 16;
+    for (let i = 0; i < 4; i++) {
+      const row = Math.floor(i / 2), col = i % 2;
+      const x = plotBaseX + col * 2.4;
+      const z = plotBaseZ + row * 2.4;
+      const g = new THREE.Group();
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 1.8), lamF("#6b4a2f"));
+      soil.position.y = 0.09; g.add(soil);
+      const wet = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.04, 1.5), lamF("#4a3322"));
+      wet.position.y = 0.2; wet.visible = false; g.add(wet);
+      const sprout = new THREE.Group();
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.5, 5), lamF("#4f8a44")); stem.position.y = 0.35; sprout.add(stem);
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.22, 7, 6), lamF("#6aa85c")); leaf.position.y = 0.62; sprout.add(leaf);
+      sprout.visible = false; g.add(sprout);
+      g.position.set(x, heightAt(zone, x, z), z);
+      addHitProxy(g, 0, 0.5, 0, 1.2);
+      const plot = { id: i, node: g, wet, sprout, x, z };
+      g.traverse((o) => { o.userData.plot = { id: i }; });
+      group.add(g);
+      farmPlots.push(plot);
+      obstacles.push({ x, z, r: 0.7 });
+    }
+    // little home sign
+    const sign = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.08,1.5,6), lamF("#6d4a35"));
+    post.position.y = 0.75; sign.add(post);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.8,0.7,0.1), lamF("#8a5a3a")); board.position.y=1.35; sign.add(board);
+    const sp = makeNameplate("HOME PLOT", "#ffd166", false); sp.position.y=1.35; sp.scale.set(1.8,0.4,1); sign.add(sp);
+    sign.position.set(8.5, heightAt(zone,8.5,14.5), 14.5);
+    group.add(sign);
+  }
+
   if (zone.id === "hollow_leveling" || zone.id === "tide_leveling") {
-    const lam = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, transparent: c === "#2f6f8f", opacity: c === "#2f6f8f" ? 0.92 : 1 });
+    const lam = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: false, transparent: c === "#2f6f8f", opacity: c === "#2f6f8f" ? 0.92 : 1 });
     const spots = zone.id === "hollow_leveling" ? [[20, -12], [-24, 16]] : [[0, -30], [24, 20], [18, 26]];
     spots.forEach(([x, z], i) => {
       const node = new THREE.Group();
@@ -980,7 +1326,8 @@ export function createZone(scene, zone) {
       disc.rotation.x = -Math.PI / 2;
       disc.position.y = 0.04;
       node.add(disc);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.07, 6, 18), lam("#ffd166"));
+      const ringMat = new THREE.MeshLambertMaterial({ color: "#ffd166", flatShading: false, transparent: true, opacity: 0.6 });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.07, 6, 18), ringMat);
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 0.1;
       node.add(ring);
@@ -989,13 +1336,33 @@ export function createZone(scene, zone) {
       node.traverse((o) => { o.userData.fish = { id: i }; });
       group.add(node);
       fishSpots.push({ node, ring, id: i, x, z });
+
+      // small reeds at the water's edge (flora, restrained)
+      for (let r = 0; r < 5; r++) {
+        const a = (r / 5) * Math.PI * 2 + i * 0.4;
+        const rx = x + Math.cos(a) * (4.2 + (r % 2) * 0.4);
+        const rz = z + Math.sin(a) * (4.2 + (r % 2) * 0.4);
+        const reed = new THREE.Group();
+        for (let s = 0; s < 3; s++) {
+          const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.9 + s * 0.18, 4), new THREE.MeshLambertMaterial({ color: "#6a8a4a", flatShading: false }));
+          stalk.position.set((s - 1) * 0.08, 0.45 + s * 0.09, (s - 1) * 0.04);
+          stalk.rotation.z = (s - 1) * 0.12;
+          reed.add(stalk);
+          const tip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 5, 4), new THREE.MeshLambertMaterial({ color: "#8a6a45", flatShading: false }));
+          tip.position.set((s - 1) * 0.08, 0.95 + s * 0.18, (s - 1) * 0.04);
+          tip.scale.y = 1.8;
+          reed.add(tip);
+        }
+        reed.position.set(rx, heightAt(zone, rx, rz), rz);
+        group.add(reed);
+      }
     });
   }
 
   // ----- gather nodes (click to pick up; shrine regrows them) -----
   const nodes = [];
   {
-    const lam = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+    const lam = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: false });
     const KINDS = ["flower", "branch", "stone", "apple", "flower"];
     const SPOTS = [[12, -6], [-14, -16], [24, 12], [-26, -4], [6, -28]];
     SPOTS.forEach(([x, z], i) => {
@@ -1042,6 +1409,28 @@ export function createZone(scene, zone) {
     });
   }
 
+  // ----- small wildflower clumps (extra flora, restrained) -----
+  {
+    const lam = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: false });
+    for (let i = 0; i < 10; i++) {
+      const cx = (R() - 0.5) * 120;
+      const cz = (R() - 0.5) * 120;
+      if (!groundedOk(cx, cz, 1.4) || Math.hypot(cx, cz - 18) < 10) continue;
+      const col = zone.flowers[i % zone.flowers.length] || "#e9c46a";
+      for (let j = 0; j < 3; j++) {
+        const x = cx + (R() - 0.5) * 1.4;
+        const z = cz + (R() - 0.5) * 1.4;
+        const y = heightAt(zone, x, z);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.2, 4), lam("#3e7a36"));
+        stem.position.set(x, y + 0.1, z);
+        group.add(stem);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), lam(col));
+        head.position.set(x, y + 0.22, z);
+        group.add(head);
+      }
+    }
+  }
+
   // ----- distant treeline + hills (non-starter zones get the same depth ring) -----
   if (zone.tier !== "starter") {
     for (let i = 0; i < 14; i++) {
@@ -1054,7 +1443,7 @@ export function createZone(scene, zone) {
       group.add(t);
     }
     for (const a of [0.4, 1.5, 2.8, 4.2, 5.5]) {
-      const hill = new THREE.Mesh(new THREE.SphereGeometry(15 + R() * 7, 10, 7), new THREE.MeshLambertMaterial({ color: zone.rock, flatShading: true }));
+      const hill = new THREE.Mesh(new THREE.SphereGeometry(15 + R() * 7, 10, 7), new THREE.MeshLambertMaterial({ color: zone.rock, flatShading: false }));
       hill.scale.y = 0.42;
       hill.position.set(Math.cos(a) * 108, -1.5, Math.sin(a) * 108);
       group.add(hill);
@@ -1065,11 +1454,11 @@ export function createZone(scene, zone) {
   {
     const peak = (x, z, r, h, snow) => {
       const g6 = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), new THREE.MeshLambertMaterial({ color: "#5d6d7d", flatShading: true }));
+      const body = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), new THREE.MeshLambertMaterial({ color: "#5d6d7d", flatShading: false }));
       body.position.y = h / 2 - 2;
       g6.add(body);
       if (snow) {
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.38, h * 0.34, 8), new THREE.MeshLambertMaterial({ color: "#f2f6f8", flatShading: true }));
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.38, h * 0.34, 8), new THREE.MeshLambertMaterial({ color: "#f2f6f8", flatShading: false }));
         cap.position.y = h - 2 - h * 0.17;
         g6.add(cap);
       }
@@ -1078,13 +1467,13 @@ export function createZone(scene, zone) {
     };
     if (zone.trail === "mossy") {
       // Hood on the horizon, closer and bigger the higher the route goes.
-      const d = zone.tier === "starter" ? 118 : zone.tier === "leveling" ? 104 : 92;
+      const d = zone.tier === "starter" ? 260 : zone.tier === "leveling" ? 240 : 220;
       const s = zone.tier === "starter" ? 0.75 : zone.tier === "leveling" ? 0.95 : 1.25;
       peak(38, -d, 24 * s, 30 * s, true);
       peak(-52, -d - 8, 17 * s, 20 * s, true);
     } else {
       // Ocean to the west + a low headland silhouette.
-      const sea = new THREE.Mesh(new THREE.CircleGeometry(58, 24), new THREE.MeshLambertMaterial({ color: "#2f6f8f", flatShading: true, transparent: true, opacity: 0.95 }));
+      const sea = new THREE.Mesh(new THREE.CircleGeometry(58, 24), new THREE.MeshLambertMaterial({ color: "#2f6f8f", flatShading: false, transparent: true, opacity: 0.95 }));
       sea.rotation.x = -Math.PI / 2;
       sea.position.set(-98, -0.5, -6);
       group.add(sea);
@@ -1092,11 +1481,12 @@ export function createZone(scene, zone) {
     }
   }
 
-  // Seagulls over the coast zones: slow circles, wings flapping.
+  // Seagulls over the coast zones; smaller dark birds inland. Slow circles, wings flapping.
   const gulls = [];
-  if (zone.trail === "clover" && zone.tier !== "starter") {
-    const gullMat = new THREE.MeshLambertMaterial({ color: "#f1faee", flatShading: true });
-    const wingMat = new THREE.MeshLambertMaterial({ color: "#cfd8dc", flatShading: true });
+  {
+    const isGull = zone.trail === "clover" && zone.tier !== "starter";
+    const gullMat = new THREE.MeshLambertMaterial({ color: isGull ? "#f1faee" : "#33404d", flatShading: false });
+    const wingMat = new THREE.MeshLambertMaterial({ color: isGull ? "#cfd8dc" : "#232d36", flatShading: false });
     for (let i = 0; i < 3; i++) {
       const gu = new THREE.Group();
       const bd = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 6), gullMat);
@@ -1105,7 +1495,7 @@ export function createZone(scene, zone) {
       const hd = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), gullMat);
       hd.position.set(0, 0.08, 0.24);
       gu.add(hd);
-      const bk = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 5), new THREE.MeshLambertMaterial({ color: "#e0912f", flatShading: true }));
+      const bk = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 5), new THREE.MeshLambertMaterial({ color: "#e0912f", flatShading: false }));
       bk.rotation.x = Math.PI / 2;
       bk.position.set(0, 0.07, 0.38);
       gu.add(bk);
@@ -1120,7 +1510,58 @@ export function createZone(scene, zone) {
         wings.push(wp);
       }
       group.add(gu);
-      gulls.push({ node: gu, wings, ang: R() * 6.28, rad: 11 + i * 4, h: 8 + i * 2.2, spd: 0.12 + i * 0.03, cx: zone.id === "tide_leveling" ? 16 : 6, cz: zone.id === "tide_leveling" ? 14 : -20 });
+      if (!isGull) gu.scale.setScalar(0.72);
+      const centers = [[-6, -12], [8, -24], [0, 6]];
+      gulls.push({ node: gu, wings, ang: R() * 6.28, rad: (isGull ? 11 : 8) + i * 4, h: (isGull ? 8 : 10) + i * 2.2, spd: 0.12 + i * 0.03, cx: isGull ? (zone.id === "tide_leveling" ? 16 : 6) : centers[i][0], cz: isGull ? (zone.id === "tide_leveling" ? 14 : -20) : centers[i][1] });
+    }
+  }
+
+  // drifting clouds (soft sprite blobs crossing the sky dome)
+  {
+    const cc = document.createElement("canvas"); cc.width = 128; cc.height = 48;
+    const g2 = cc.getContext("2d");
+    g2.fillStyle = "rgba(255,255,255,.85)";
+    for (const [cx, cy, r] of [[38, 28, 20], [64, 20, 24], [90, 28, 18], [52, 32, 16], [78, 33, 14]]) {
+      g2.beginPath(); g2.ellipse(cx, cy, r, r * 0.55, 0, 0, 6.3); g2.fill();
+    }
+    const cloudTex = new THREE.CanvasTexture(cc);
+    for (let i = 0; i < 6; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.5 + R() * 0.25, depthWrite: false, fog: false }));
+      sp.position.set((R() - 0.5) * 220, 36 + R() * 18, (R() - 0.5) * 220);
+      sp.scale.set(42 + R() * 30, 13 + R() * 7, 1);
+      group.add(sp);
+      clouds.push(sp);
+    }
+  }
+
+  // ----- ambient fauna (butterflies / fireflies) -----
+  {
+    const isSnow = zone.weather === "snow";
+    const isRain = zone.weather === "rain";
+    const count = isSnow ? 10 : 14;
+    const colA = isSnow ? "#d7f3ff" : (zone.flowers?.[0] || "#f4a6c0");
+    const colB = isSnow ? "#fff6b0" : (zone.flowers?.[1] || "#ffd166");
+    for (let i = 0; i < count; i++) {
+      const c = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: i % 2 ? colA : colB, transparent: true, opacity: isSnow ? 0.85 : 0.75, side: THREE.DoubleSide, depthWrite: false });
+      if (isSnow) {
+        // tiny firefly mote
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 5), mat);
+        c.add(dot);
+      } else {
+        // simple butterfly: two wings
+        const wGeo = new THREE.CircleGeometry(0.11, 6);
+        const lw = new THREE.Mesh(wGeo, mat); lw.position.x = -0.07; lw.rotation.y = Math.PI / 2;
+        const rw = new THREE.Mesh(wGeo, mat); rw.position.x = 0.07; rw.rotation.y = -Math.PI / 2;
+        c.add(lw, rw);
+        c.userData.wings = [lw, rw];
+      }
+      const x = (R() - 0.5) * 90;
+      const z = (R() - 0.5) * 90;
+      const y = 1.2 + R() * 2.8;
+      c.position.set(x, Math.max(y, heightAt(zone, x, z) + 1.0), z);
+      group.add(c);
+      critters.push({ node: c, baseY: c.position.y, phase: R() * Math.PI * 2, spd: 0.4 + R() * 0.5, rad: 1.5 + R() * 2.5, cx: x, cz: z, snow: isSnow, rain: isRain });
     }
   }
 
@@ -1129,9 +1570,9 @@ export function createZone(scene, zone) {
   const wGeo = new THREE.BufferGeometry();
   const wPos = new Float32Array(wCount * 3);
   for (let i = 0; i < wCount; i++) {
-    wPos[i * 3] = (R() - 0.5) * 92;
+    wPos[i * 3] = (R() - 0.5) * 220;
     wPos[i * 3 + 1] = R() * 22;
-    wPos[i * 3 + 2] = (R() - 0.5) * 92;
+    wPos[i * 3 + 2] = (R() - 0.5) * 220;
   }
   wGeo.setAttribute("position", new THREE.BufferAttribute(wPos, 3));
   const wColor = zone.weather === "ember" ? "#ff9a4a" : zone.weather === "petals" ? "#f4a6c0" : "#dfe9f2";
@@ -1145,6 +1586,9 @@ export function createZone(scene, zone) {
 
   const spawn = new THREE.Vector3(0, heightAt(zone, 0, 18), 18);
 
+  const debugPets = []; // debug-spawned friendly dogs that follow the player
+  const debugSpawned = []; // debug-spawned prop groups (for /clearspawn)
+  let faceTargetsCache = null; // NPC groups that turn to face the player (built lazily)
   const api = {
     zone,
     group,
@@ -1155,12 +1599,14 @@ export function createZone(scene, zone) {
     spawn,
     stray,
     fishSpots,
+    farmPlots,
     nodes,
     shopkeepers,
     labNpcs,
     interactables,
     frozen: false, // battle staging freezes mob wandering in place
     heightAt: (x, z) => heightAt(zone, x, z),
+    isOnTrail: (x, z) => Math.abs(x - Math.sin(z * (zone.tier === "starter" ? 0.16 : 0.15) + (zone.tier === "starter" ? 0 : seed)) * (zone.tier === "starter" ? 2.6 : 4.4)) < 2.4 && z < 40 && z > -180,
     setHunterAsleep(asleep) {
       const c = labNpcs.hunter?.children[0];
       if (!c) return;
@@ -1175,6 +1621,126 @@ export function createZone(scene, zone) {
     },
     resetNodes() {
       nodes.forEach((n) => (n.node.visible = true));
+    },
+    // ----- debug spawner (alpha testing): real entities, dropped at coords -----
+    spawnMobAt(name, x, z) {
+      let q = String(name || "").toLowerCase();
+      let fanOverride = null;
+      if (/\b(yankees?|new ?york|ny)\b/.test(q)) { fanOverride = "newyork"; q = q.replace(/\b(yankees?|new ?york|ny)\b/g, "").trim(); }
+      else if (/\b(red ?sox|boston)\b/.test(q)) { fanOverride = "boston"; q = q.replace(/\b(red ?sox|boston)\b/g, "").trim(); }
+      const all = ZONES.flatMap((zz) => [...zz.mobs, ...(zz.boss ? [zz.boss] : [])]);
+      let def = null, isBoss = false;
+      if (q === "boss" || q === "") { def = zone.boss; isBoss = true; }
+      if (!def) def = all.find((d) => d.name.toLowerCase().includes(q)) || all.find((d) => d.kind === q) || all.find((d) => d.kind === "rat") || null;
+      if (!def) return null;
+      if (zone.boss && def.name === zone.boss.name) isBoss = true;
+      spawnMob(def, x, z, isBoss, fanOverride);
+      return fanOverride ? `${def.name} (${fanOverride === "newyork" ? "NEW YORK FAN" : "BOSTON FAN"})` : def.name;
+    },
+    spawnPropAt(kind, x, z) {
+      const lamS = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: false });
+      const box = (w, h, d, c, bx, by, bz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lamS(c)); m.position.set(bx, by, bz); return m; };
+      const cyl = (r1, r2, h, c, bx, by, bz, seg = 7) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), lamS(c)); m.position.set(bx, by, bz); return m; };
+      const g6 = new THREE.Group();
+      let r = 0.8;
+      if (kind === "tree" || kind === "pine") { g6.add(makeTree({ foliage: zone.leaf, foliage2: zone.leaf2, bark: zone.bark.base, pine: kind === "pine", scale: 1.1 })); r = 1.0; }
+      else if (kind === "rock") { g6.add(makeRock({ color: zone.rock, scale: 1 })); r = 0.9; }
+      else if (kind === "root") { g6.add(makeGiantRoot({ bark: zone.bark.base, moss: zone.leaf, scale: 1 })); r = 1.6; }
+      else if (kind === "mushroom") { g6.add(cyl(0.22, 0.34, 0.9, "#f1e6d2", 0, 0.45, 0, 8)); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.85, 0.6, 10), lamS("#b03a2e")); cap.position.y = 1.05; g6.add(cap); }
+      else if (kind === "log") { const lg = cyl(0.42, 0.5, 5.2, "#5c4630", 0, 0.45, 0, 8); lg.rotation.z = Math.PI / 2; g6.add(lg); r = 1.6; }
+      else if (kind === "table") { g6.add(box(2.4, 0.12, 1.2, "#9a6a45", 0, 0.85, 0)); for (const s of [-1, 1]) { g6.add(box(2.4, 0.1, 0.4, "#9a6a45", 0, 0.5, s * 0.95)); g6.add(box(0.15, 0.85, 1.4, "#7a5433", s * 0.9, 0.42, 0)); } r = 1.4; }
+      else if (kind === "snow") { const p = new THREE.Mesh(new THREE.CircleGeometry(2.4, 14), lamS("#eef3f6")); p.rotation.x = -Math.PI / 2; p.position.y = 0.04; g6.add(p); r = 2.2; }
+      else if (kind === "driftwood") { const dr = cyl(0.22, 0.3, 3.4, "#9a8d7a", 0, 0.25, 0, 7); dr.rotation.z = Math.PI / 2; g6.add(dr); r = 1.2; }
+      else return null;
+      g6.position.set(x, heightAt(zone, x, z), z);
+      g6.rotation.y = R() * Math.PI * 2;
+      group.add(g6);
+      debugSpawned.push(g6);
+      obstacles.push({ x, z, r });
+      return kind;
+    },
+    spawnNpcAt(who, x, z) {
+      const q = String(who || "").toLowerCase();
+      const node = new THREE.Group();
+      node.position.set(x, heightAt(zone, x, z), z);
+      node.rotation.y = Math.PI;
+      let data = null;
+      const plate = (t, c) => { const p = makeNameplate(t, c, false); p.position.y = 1.9; node.add(p); };
+      if (q === "cassini" || q === "luci") {
+        const isLuci = q === "luci";
+        node.add(makeCat(isLuci ? { coat: "#181a1f", belly: "#f1faee", eye: "#ffd166" } : { coat: "#4b5563", belly: "#e5e7eb", eye: "#38bdf8" }));
+        plate(q.toUpperCase(), isLuci ? "#ffd166" : "#bfe3f2");
+        data = { name: q.toUpperCase(), kind: "shop", keeper: isLuci ? "Luci" : "Cassini", zone: zone.id };
+      } else if (q === "kari") {
+        node.add(makeDog({ coat: "#e8c476", belly: "#f4e9d8", accent: "#8a7a63", eye: "#181a1f", ear: "flop", tail: "up", scale: 0.95 }));
+        plate("KARI", "#ffd166");
+        data = { name: "KARI", kind: "sage", line: ["Small dogs. Big shadows. Same heart."], zone: zone.id };
+      } else if (q === "oona" || q === "hunter") {
+        const big = q === "hunter";
+        node.add(makeDog({ coat: big ? "#dfa94e" : "#e3b356", belly: "#f4d58a", accent: "#b97f2e", eye: "#181a1f", ear: "flop", tail: "up", scale: big ? 1.28 : 1 }));
+        plate(q.toUpperCase(), big ? "#7ec8e3" : "#e88ca0");
+        data = { name: q.toUpperCase(), kind: "labpair", line: big ? "If it looks like food, I'm interested." : "Check the journal if you lose track of what you're doing. Press J.", zone: zone.id };
+      } else if (q === "marlowe") {
+        node.add(makeHuman({ skin: "#d9a878", shirt: "#d9b23a", pants: "#3a3f4a", hair: "#8a8f7a", hat: true }));
+        plate("MARLOWE", "#ffd166");
+        data = { name: "MARLOWE", kind: "fisher", zone: zone.id };
+      } else if (q === "keeper") {
+        node.add(makeHuman({ skin: "#d9a878", shirt: zone.trail === "clover" ? "#2f6f8f" : "#7a3a22", pants: "#3a3f4a", hair: "#4a3524", hat: true }));
+        plate(zone.npc, "#ffd166");
+        const mark = makeQuestMark(); mark.position.y = 2.55; node.add(mark);
+        data = { name: zone.npc, kind: "info", line: KEEPER_LINES[zone.id] || ["Keep your dog close and your treats closer."], zone: zone.id };
+      } else if (q === "pet" || q === "lola" || q === "lou" || q === "lab" || q === "stray") {
+        const pal = q === "lou"
+          ? { coat: "#cd8500", belly: "#deb887", accent: "#b5651d", eye: "#181a1f", ear: "perky", tail: "curl", name: "LOU" }
+          : q === "lab"
+            ? { coat: "#e3b356", belly: "#f4d58a", accent: "#b97f2e", eye: "#181a1f", ear: "flop", tail: "up", name: "LAB" }
+            : { coat: "#1b1d23", belly: "#fbf6ea", accent: "#111318", eye: "#8b4513", ear: "flop", tail: "up", name: q === "lola" ? "LOLA" : "STRAY" };
+        const dog = makeDog({ ...pal, scale: 1.1 });
+        node.add(dog);
+        plate(pal.name, "#7ee081");
+        debugPets.push({ node, parts: dog.userData.parts, gait: 0, idx: debugPets.length });
+        data = { name: pal.name, kind: "pet", line: ["*tail wagging furiously*"], zone: zone.id };
+      } else return null;
+      addHitProxy(node, 0, 1, 0, 1.5);
+      node.traverse((o) => { o.userData.npc = data; });
+      group.add(node);
+      interactables.push(node);
+      obstacles.push({ x, z, r: 0.5 });
+      return data.name;
+    },
+    spawnNodeAt(kind, x, z) {
+      const lamS = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: false });
+      const node = new THREE.Group();
+      if (kind === "flower") {
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.34, 5), lamS("#3e7a36")); stem.position.y = 0.17; node.add(stem);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 7, 6), lamS(zone.flowers[0])); head.position.y = 0.4; node.add(head);
+      } else if (kind === "branch") {
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.85, 5), lamS("#7a5a3a")); br.rotation.z = 1.25; br.position.y = 0.16; node.add(br);
+      } else if (kind === "stone") {
+        const st = makeRock({ color: zone.rock, scale: 0.65 }); st.position.y = 0.22; node.add(st);
+      } else if (kind === "apple") {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.5, 6), lamS("#6b4a2a")); trunk.position.y = 0.25; node.add(trunk);
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.26, 7, 6), lamS("#3e7a36")); leaf.position.y = 0.62; leaf.scale.y = 0.75; node.add(leaf);
+        const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.08, 7, 6), lamS("#e63946")); fruit.position.set(0.18, 0.55, 0.1); node.add(fruit);
+      } else return null;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.03, 5, 16), lamS("#ffd166"));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; node.add(ring);
+      const homeY = heightAt(zone, x, z);
+      node.position.set(x, homeY, z);
+      addHitProxy(node, 0, 0.55, 0, 1.15);
+      node.traverse((o) => { o.userData.gather = { kind, node }; });
+      group.add(node);
+      nodes.push({ node, kind, homeY });
+      return kind;
+    },
+    despawnPets() {
+      for (const p of debugPets) if (p.node.parent) p.node.parent.remove(p.node);
+      debugPets.length = 0;
+    },
+    despawnAll() {
+      this.despawnPets();
+      for (const n of debugSpawned) if (n.parent) n.parent.remove(n);
+      debugSpawned.length = 0;
     },
     update(dt, playerPos) {
       // mobs idle + slow wander, always facing where they're walking
@@ -1241,6 +1807,131 @@ export function createZone(scene, zone) {
         idleDogTails.forEach((t, i) => { t.rotation.y = Math.sin(now / 500 + i * 1.7) * 0.3; });
       }
 
+      // wind sway on trees, drifting clouds, chimney smoke
+      {
+        const nowT = performance.now() / 1000;
+        for (const t of swayTrees) t.node.rotation.z = Math.sin(nowT * 0.9 + t.phase) * 0.018;
+        for (const sp of clouds) { sp.position.x += dt * 1.1; if (sp.position.x > 140) sp.position.x = -140; }
+        if (smoke) {
+          const arr = smoke.geometry.attributes.position.array;
+          smokeData.forEach((d, i) => {
+            const ph = (nowT * 0.13 + d.off) % 1;
+            arr[i * 3] = d.src.x + d.drift * ph + Math.sin(nowT * 0.7 + i * 1.3) * 0.18 * ph;
+            arr[i * 3 + 1] = heightAt(zone, d.src.x, d.src.z) + d.src.dy + ph * 3.4;
+            arr[i * 3 + 2] = d.src.z + ph * 0.9;
+          });
+          smoke.geometry.attributes.position.needsUpdate = true;
+        }
+      }
+
+      // Rita paddles in place: bob + wobble, tail endless (idleDogTails)
+      for (const s of swimmers) {
+        const nowT2 = performance.now() / 1000;
+        s.node.position.y = s.baseY + Math.sin(nowT2 * 1.9 + s.phase) * 0.06;
+        s.node.rotation.x = Math.sin(nowT2 * 1.5 + s.phase) * 0.09;
+        s.node.rotation.z = Math.sin(nowT2 * 1.2 + s.phase) * 0.06;
+      }
+
+      // ambient fauna: butterflies/fireflies drift in small loops (no collision, no grit)
+      {
+        const nowC = performance.now() / 1000;
+        for (const c of critters) {
+          const a = nowC * c.spd + c.phase;
+          c.node.position.x = c.cx + Math.cos(a) * c.rad;
+          c.node.position.z = c.cz + Math.sin(a * 0.8) * c.rad;
+          c.node.position.y = c.baseY + Math.sin(a * 1.6) * 0.35;
+          c.node.rotation.y = -a + Math.PI / 2;
+          const wings = c.node.userData.wings;
+          if (wings) {
+            const flap = Math.sin(nowC * 10 + c.phase) * 0.55;
+            wings[0].rotation.y = Math.PI / 2 + flap;
+            wings[1].rotation.y = -Math.PI / 2 - flap;
+          } else {
+            // firefly pulse
+            c.node.children[0].material.opacity = 0.35 + (Math.sin(nowC * 3 + c.phase) * 0.25 + 0.25);
+          }
+        }
+      }
+
+      // gentle fishing-spot water life (subtle ring pulse)
+      if (fishSpots?.length) {
+        const nowW = performance.now() / 1000;
+        for (const s of fishSpots) {
+          if (!s.ring) continue;
+          const k = 1 + Math.sin(nowW * 1.4 + s.id) * 0.06;
+          s.ring.scale.set(k, k, 1);
+          s.ring.material.opacity = 0.55 + Math.sin(nowW * 1.1 + s.id) * 0.12;
+        }
+      }
+
+      // debug-spawned pets trot after the player in a loose ring
+      for (const p of debugPets) {
+        if (!p.node.parent) continue;
+        const a = p.idx * 2.1 + performance.now() / 4000;
+        const tx = playerPos.x + Math.cos(a) * 1.7, tz = playerPos.z + Math.sin(a) * 1.7;
+        const cur = p.node.position;
+        const dx = tx - cur.x, dz = tz - cur.z, dist = Math.hypot(dx, dz);
+        if (dist > 0.35) {
+          cur.x += (dx / dist) * Math.min(dist, 7 * dt);
+          cur.z += (dz / dist) * Math.min(dist, 7 * dt);
+          p.node.rotation.y = Math.atan2(dx, dz);
+          p.gait += dt * 12;
+        }
+        cur.y = heightAt(zone, cur.x, cur.z);
+        if (p.parts?.legs) {
+          const sw = dist > 0.35 ? Math.sin(p.gait) * 0.55 : 0;
+          const tg = [sw, -sw, -sw, sw];
+          p.parts.legs.forEach((leg, li) => { leg.rotation.x += ((tg[li] || 0) - leg.rotation.x) * Math.min(1, dt * 10); });
+        }
+        if (p.parts?.tail) p.parts.tail.rotation.y = Math.sin(performance.now() / 220) * 0.45;
+      }
+
+      // ambient townsfolk stroll the starter-town path, pausing at the ends
+      for (const f of townsfolk) {
+        if (f.pause > 0) f.pause -= dt;
+        else {
+          f.s += dt * 1.15 * f.dir;
+          if (f.s >= 38) { f.s = 38; f.dir = -1; f.pause = 2.4; }
+          if (f.s <= 0) { f.s = 0; f.dir = 1; f.pause = 2.4; }
+        }
+        const z = 12 - f.s;
+        const x = Math.sin(z * 0.16) * 2.6 + f.side;
+        f.node.position.set(x, heightAt(zone, x, z), z);
+        const mvx = Math.cos(z * 0.16) * 0.42 * -f.dir, mvz = -f.dir;
+        f.node.rotation.y = Math.atan2(mvx, mvz);
+        f.gait += dt * (f.pause > 0 ? 0 : 7);
+        const sw = f.pause > 0 ? 0 : Math.sin(f.gait) * 0.5;
+        if (f.human?.legs) {
+          f.human.legs[0].rotation.x += ((sw) - f.human.legs[0].rotation.x) * Math.min(1, dt * 10);
+          if (f.human.legs[1]) f.human.legs[1].rotation.x += ((-sw) - f.human.legs[1].rotation.x) * Math.min(1, dt * 10);
+        }
+        if (f.human?.arms) {
+          f.human.arms[0].rotation.x += ((-sw * 0.7) - f.human.arms[0].rotation.x) * Math.min(1, dt * 10);
+          if (f.human.arms[1]) f.human.arms[1].rotation.x += ((sw * 0.7) - f.human.arms[1].rotation.x) * Math.min(1, dt * 10);
+        }
+        if (f.dog?.legs) {
+          const dsw = f.pause > 0 ? 0 : Math.sin(f.gait * 1.6) * 0.55;
+          const tg = [dsw, -dsw, -dsw, dsw];
+          f.dog.legs.forEach((leg, li) => { leg.rotation.x += ((tg[li] || 0) - leg.rotation.x) * Math.min(1, dt * 10); });
+        }
+        if (f.dog?.tail) f.dog.tail.rotation.y = Math.sin(performance.now() / 260 + f.s) * 0.4;
+      }
+
+      // nearby NPCs turn to face the player (keepers, cats, labs, sage, fisher, signs)
+      {
+        if (!faceTargetsCache) {
+          faceTargetsCache = interactables.filter((n) => {
+            const d = n.userData.npc;
+            return d && (d.name === zone.npc || ["shop", "sage", "fisher", "labpair", "trailhead", "person", "dogfriend"].includes(d.kind));
+          });
+        }
+        for (const n of faceTargetsCache) {
+          if (n.visible === false) continue;
+          const dx = playerPos.x - n.position.x, dz = playerPos.z - n.position.z;
+          if (Math.hypot(dx, dz) < 6.5) turnToward(n, Math.atan2(dx, dz), 4);
+        }
+      }
+
       // gulls circle overhead on the coast routes
       for (const gu of gulls) {
         gu.ang += dt * gu.spd;
@@ -1264,8 +1955,8 @@ export function createZone(scene, zone) {
         }
         if (arr[i + 1] < 0) {
           arr[i + 1] = 20;
-          arr[i] = playerPos.x + (R() - 0.5) * 92;
-          arr[i + 2] = playerPos.z + (R() - 0.5) * 92;
+          arr[i] = playerPos.x + (R() - 0.5) * 220;
+          arr[i + 2] = playerPos.z + (R() - 0.5) * 220;
         }
         if (arr[i + 1] > 22) arr[i + 1] = 0;
       }
@@ -1371,3 +2062,5 @@ export function heightAt(zone, x, z) {
   const ridge = Math.max(0, (d - 18) / 24);
   return h * flat + Math.sin((x - z) * 0.09 + s * 3) * ridge * 2.2;
 }
+
+
